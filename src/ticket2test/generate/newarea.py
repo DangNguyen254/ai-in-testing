@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import ast
 import re
+from collections import Counter
 
 from ticket2test.config import Settings
 from ticket2test.index.catalog import ClassEntry
@@ -91,15 +92,45 @@ def area_base(draft: TestCaseDraft, index: IndexData, settings: Settings) -> Cla
     return chosen
 
 
+def import_line(base: ClassEntry, index: IndexData) -> str | None:
+    """How the suite imports the area base: the ``from M import Name`` its own files write most
+    often (a module path can hold a folder name that isn't a Python name, e.g. with a hyphen,
+    and the suite then imports from a root on its path); else the module path when it is a
+    dotted name; else None."""
+    seen: Counter[str] = Counter()
+    for record in index.files.values():
+        for statement in record.info.imports if record.info else []:
+            try:
+                tree = ast.parse(statement.strip())
+            except SyntaxError:
+                continue
+            for node in tree.body:
+                if (
+                    isinstance(node, ast.ImportFrom)
+                    and node.level == 0
+                    and node.module
+                    and any(a.name == base.name and a.asname is None for a in node.names)
+                ):
+                    seen[node.module] += 1
+    if seen:
+        module = min(seen, key=lambda m: (-seen[m], m))
+        return f"from {module} import {base.name}"
+    if all(part.isidentifier() for part in base.module.split(".")):
+        return f"from {base.module} import {base.name}"
+    return None
+
+
 def area_context(base: ClassEntry, index: IndexData) -> str:
     """What the writer needs to know about the area base: what it is, and its own methods
     (the area's helpers), with their signatures and the first line of their docstrings."""
     record = index.files.get(base.file_path)
     info = record.info if record else None
     cls = next((c for c in info.classes if c.name == base.name), None) if info else None
+    line = import_line(base, index)
+    where = f"imported with `{line}`" if line else f"module `{base.module}`"
     lines = [
         f"This feature's area has no tests yet. Its base class in the framework is "
-        f"`{base.name}` (module `{base.module}`): the new test class inherits it, not the "
+        f"`{base.name}` ({where}): the new test class inherits it, not the "
         "template's base class. Use its methods for the steps they cover; the template shows "
         "the suite's style, not this area's steps."
     ]
@@ -112,9 +143,10 @@ def area_context(base: ClassEntry, index: IndexData) -> str:
     return "\n".join(lines)
 
 
-def with_area_base(code: str, base: ClassEntry, test_prefix: str) -> str:
-    """The generated module's test class inherits the area base (and imports it). Code that
-    doesn't parse, or has no single test class, is left as written."""
+def with_area_base(code: str, base: ClassEntry, test_prefix: str, line: str | None) -> str:
+    """The generated module's test class inherits the area base (and imports it with ``line``,
+    from ``import_line``). Code that doesn't parse, has no single test class, or would need an
+    import with no ``line`` to write, is left as written."""
     try:
         tree = ast.parse(code)
     except SyntaxError:
@@ -129,6 +161,12 @@ def with_area_base(code: str, base: ClassEntry, test_prefix: str) -> str:
         return code
     if any((b.end_lineno or b.lineno) != cls.lineno for b in cls.bases) or cls.keywords:
         return code  # bases over several lines, or a metaclass: left as written
+    imported = any(
+        isinstance(n, ast.ImportFrom) and any((a.asname or a.name) == base.name for a in n.names)
+        for n in tree.body
+    )
+    if not imported and line is None:
+        return code
     lines = code.split("\n")
     head = lines[cls.lineno - 1]
     start = head.index(f"class {cls.name}")
@@ -138,11 +176,7 @@ def with_area_base(code: str, base: ClassEntry, test_prefix: str) -> str:
         else head[head.index(")", start) + 1 :]
     )
     lines[cls.lineno - 1] = f"{head[:start]}class {cls.name}({base.name}){tail}"
-    imported = any(
-        isinstance(n, ast.ImportFrom) and any((a.asname or a.name) == base.name for a in n.names)
-        for n in tree.body
-    )
-    if not imported:
+    if not imported and line is not None:
         after = max(
             (
                 n.end_lineno or n.lineno
@@ -151,5 +185,5 @@ def with_area_base(code: str, base: ClassEntry, test_prefix: str) -> str:
             ),
             default=0,
         )
-        lines.insert(after, f"from {base.module} import {base.name}")
+        lines.insert(after, line)
     return "\n".join(lines)

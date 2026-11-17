@@ -10,7 +10,13 @@ import pytest
 
 from tests.test_generate import STANDIN, _draft
 from ticket2test.config import Settings
-from ticket2test.generate.newarea import area_base, area_context, with_area_base, words
+from ticket2test.generate.newarea import (
+    area_base,
+    area_context,
+    import_line,
+    with_area_base,
+    words,
+)
 from ticket2test.index.indexer import IndexData, update_index
 
 
@@ -27,6 +33,11 @@ def area(tmp_path_factory: pytest.TempPathFactory) -> tuple[IndexData, Settings]
         "      return name\n\n"
         "   def check_stock(self, expected):\n"
         "      return expected\n",
+        encoding="utf-8",
+    )
+    (repo / "framework" / "inventory_hooks.py").write_text(  # imports it, as a suite would
+        "from framework.inventory_base import InventoryBase\n\n\n"
+        "def hook():\n   return InventoryBase\n",
         encoding="utf-8",
     )
     settings = Settings.model_validate({"paths": {"cache_dir": str(tmp / "cache")}})
@@ -56,7 +67,7 @@ def test_an_area_base_no_test_uses_is_found_by_the_component(
     assert area_base(_component("rules"), index, settings) is None
     assert area_base(_component("unknown"), index, settings) is None
     text = area_context(found, index)
-    assert "`InventoryBase` (module `framework.inventory_base`)" in text
+    assert "(imported with `from framework.inventory_base import InventoryBase`)" in text
     assert "- `open_inventory(self, name)`: Open the inventory page" in text
 
 
@@ -70,14 +81,29 @@ def test_the_test_class_is_rebased_onto_the_area_base(area: tuple[IndexData, Set
         "class TestInventoryAdd(BaseTest):\n"
         "   def test_add(self):\n      self.open_inventory('x')\n"
     )
-    out = with_area_base(code, base, "Test")
+    line = import_line(base, index)
+    assert line == "from framework.inventory_base import InventoryBase"
+    out = with_area_base(code, base, "Test", line)
     tree = ast.parse(out)
     cls = next(n for n in tree.body if isinstance(n, ast.ClassDef))
     assert [ast.unparse(b) for b in cls.bases] == ["InventoryBase"]
     assert "from framework.inventory_base import InventoryBase" in out
-    assert with_area_base(out, base, "Test") == out  # once is enough
+    assert with_area_base(out, base, "Test", line) == out  # once is enough
     two = code + "\n\nclass TestOther(BaseTest):\n   pass\n"
-    assert with_area_base(two, base, "Test") == two  # not a single test class: left alone
+    assert with_area_base(two, base, "Test", line) == two  # not a single test class: left alone
+    assert with_area_base(code, base, "Test", None) == code  # no import to write: left alone
+
+
+def test_the_import_line_is_the_one_the_suite_writes(area: tuple[IndexData, Settings]) -> None:
+    """A base under a folder whose name isn't a Python name (a hyphen) is imported from a root
+    on the suite's path; the suite's own import is copied, never the module path."""
+    index, _settings = area
+    base = index.catalog.class_named("InventoryBase")
+    assert base is not None
+    odd = base.model_copy(update={"module": "ui-tests.framework.inventory_base"})
+    assert import_line(odd, index) == "from framework.inventory_base import InventoryBase"
+    stranger = odd.model_copy(update={"name": "NobodyImportsThis"})
+    assert import_line(stranger, index) is None
 
 
 def test_a_confirmed_new_area_gives_a_module_there_on_its_base(

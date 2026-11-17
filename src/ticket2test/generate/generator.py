@@ -28,7 +28,7 @@ from ticket2test.generate.context import (
 from ticket2test.generate.conventions import Conventions, convention_sections, with_conventions
 from ticket2test.generate.entries import build_entry, function_of, relabel
 from ticket2test.generate.inspect import data_use
-from ticket2test.generate.newarea import with_area_base
+from ticket2test.generate.newarea import import_line, with_area_base
 from ticket2test.index.catalog import ClassEntry, SymbolCatalog
 from ticket2test.index.datafile import function_data_path, layout_of, module_data_path
 from ticket2test.index.extract import ClassInfo, module_name
@@ -243,9 +243,20 @@ def assemble(
 
     code, shell_note, shell_helpers = with_template_shell(code, setup)
     if setup.area_base is not None:
-        rebased = with_area_base(code, setup.area_base, settings.index.test_class_prefix)
+        rebased = with_area_base(
+            code,
+            setup.area_base,
+            settings.index.test_class_prefix,
+            import_line(setup.area_base, setup.index),
+        )
+        formatted = None
         if rebased != code:
-            code = format_python(rebased, style, first_party(setup.index, settings))
+            try:
+                formatted = format_python(rebased, style, first_party(setup.index, settings))
+            except FormatError:  # the rewrite must never lose the run: keep the code as it was
+                formatted = None
+        if formatted is not None:
+            code = formatted
             shell_note = f"{shell_note}; base class from the area: {setup.area_base.name}".strip(
                 "; "
             )
