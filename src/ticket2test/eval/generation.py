@@ -41,7 +41,7 @@ from ticket2test.llm.base import LLMClient, LLMError
 from ticket2test.llm.factory import model_name
 from ticket2test.llm.meter import Usage, usage_of
 from ticket2test.models.chunk import Chunk
-from ticket2test.models.draft import DraftResult, TestCaseDraft
+from ticket2test.models.draft import DraftArea, DraftResult, TestCaseDraft
 from ticket2test.models.gaps import GapVerdict
 from ticket2test.models.retrieval import RetrievalResult, TemplateRef
 from ticket2test.models.ticket import Ticket
@@ -388,6 +388,7 @@ def _one(
     prepared: tuple[Path, IndexData, set[str]] | None = None,
     pin_class: tuple[str, str] | None = None,
     oracle_steps: list[str] | None = None,
+    oracle_area: tuple[str, str] | None = None,
 ) -> GenerationPairResult:
     """``capture``: receives the generated test (``"generated"``) and the index it was
     generated against (``"index"``), for scorers. ``prepared``: the leave-one-out copy, its
@@ -428,6 +429,17 @@ def _one(
             result.status = "insufficient_info"
             return _finish(result, started)
         primary = next(d for d in drafts.drafts if d.kind == "primary")
+        if oracle_area is not None:  # eval.oracle_area: the reviewed draft confirms the area
+            primary = primary.model_copy(
+                update={
+                    "area": DraftArea(
+                        folder=oracle_area[0],
+                        base_class=oracle_area[1],
+                        confirmed=True,
+                        why="eval.oracle_area",
+                    )
+                }
+            )
         result.test_kind = primary.test_kind
         retrieval = retrieve(ticket, used_index, settings, client, primary)
         result.llm_calls += retrieval.llm_calls

@@ -28,7 +28,8 @@ from ticket2test.generate.context import (
 from ticket2test.generate.conventions import Conventions, convention_sections, with_conventions
 from ticket2test.generate.entries import build_entry, function_of, relabel
 from ticket2test.generate.inspect import data_use
-from ticket2test.index.catalog import SymbolCatalog
+from ticket2test.generate.newarea import with_area_base
+from ticket2test.index.catalog import ClassEntry, SymbolCatalog
 from ticket2test.index.datafile import function_data_path, layout_of, module_data_path
 from ticket2test.index.extract import ClassInfo, module_name
 from ticket2test.index.indexer import IndexData
@@ -117,6 +118,9 @@ class GenerationSetup:
     conventions: Conventions = field(default_factory=Conventions)  # sections every entry has
     entry_chunk: Chunk | None = None  # whose entry is the base, when not the template's own
     siblings: dict[str, dict[str, Any]] = field(default_factory=dict)  # the class's entries
+    # A confirmed new area (generate/newarea.py): the class inherits its base, in its folder.
+    area_base: ClassEntry | None = None
+    area_folder: str | None = None
 
 
 def prepare_generation(
@@ -125,6 +129,7 @@ def prepare_generation(
     index: IndexData,
     settings: Settings,
     conventions: str | None = None,
+    area: tuple[ClassEntry, str] | None = None,
 ) -> GenerationSetup:
     gen, data = settings.generate, settings.data
     chunks = {c.id: c for c in index.chunks}
@@ -204,6 +209,8 @@ def prepare_generation(
         conventions=conventions_,
         prompt_version=prompt.version,
         input_redactions=draft_scrub.redacted + context_scrub.redacted,
+        area_base=area[0] if area else None,
+        area_folder=area[1] if area else None,
     )
 
 
@@ -235,6 +242,13 @@ def assemble(
         notes = f"{notes} (not formatted: {exc})".strip()
 
     code, shell_note, shell_helpers = with_template_shell(code, setup)
+    if setup.area_base is not None:
+        rebased = with_area_base(code, setup.area_base, settings.index.test_class_prefix)
+        if rebased != code:
+            code = format_python(rebased, style, first_party(setup.index, settings))
+            shell_note = f"{shell_note}; base class from the area: {setup.area_base.name}".strip(
+                "; "
+            )
     try:
         order = {test_id: n for n, test_id in enumerate(_ids(code, settings))}
     except ValueError as exc:  # the LLM's code parsed; a step in code broke it: a bug to report
@@ -278,7 +292,9 @@ def assemble(
     if fixes:
         notes = f"{notes} Fixed in code: {'; '.join(fixes)}.".strip()
 
-    folder = PurePosixPath(setup.template_chunk.file_path).parent
+    folder = PurePosixPath(setup.area_folder or setup.template_chunk.file_path).parent
+    if setup.area_folder:  # the area's folder itself, not its parent
+        folder = PurePosixPath(setup.area_folder)
     file_name = str(folder / f"{response.module_name}.py")
     checklist = list(dict.fromkeys([*gen.review_checklist_defaults, *response.review_checklist]))
     if shell_helpers:

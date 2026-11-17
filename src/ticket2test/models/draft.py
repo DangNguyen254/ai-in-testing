@@ -180,6 +180,18 @@ class DraftSupport(_Frozen):
     ungrounded_variants: list[str] = Field(default_factory=list)
 
 
+class DraftArea(_Frozen):
+    """Where the new test goes, proposed in the draft for the person to confirm or correct:
+    the folder, and the base class its class inherits. For a feature with no tests yet the
+    tool can't know these from the ticket and the code alone (docs/design-step-status.md,
+    2026-11-17), so the draft carries them as a proposal like any other missing information."""
+
+    folder: str  # repo-relative, e.g. "tests/inventory"
+    base_class: str  # the class name the new test class inherits
+    confirmed: bool = False  # True once a person (or the eval's oracle) confirmed it
+    why: str = ""
+
+
 class TestCaseDraft(_Frozen):
     __test__ = False  # not a pytest test class
 
@@ -196,6 +208,7 @@ class TestCaseDraft(_Frozen):
     variants: list[Variant]
     prompt_version: str
     support: DraftSupport | None = None  # checked in code (draft/support.py)
+    area: DraftArea | None = None  # where the test goes, proposed or confirmed (see DraftArea)
 
     @model_validator(mode="before")
     @classmethod

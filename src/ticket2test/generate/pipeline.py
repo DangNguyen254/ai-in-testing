@@ -26,6 +26,7 @@ from ticket2test.config import Settings
 from ticket2test.gaps import check_pieces, from_generated, from_hints
 from ticket2test.generate.coverage import judge_coverage
 from ticket2test.generate.domain import choose_domain
+from ticket2test.generate.newarea import area_context
 from ticket2test.generate.patch import (
     PatchError,
     method_patch,
@@ -36,6 +37,7 @@ from ticket2test.generate.patch import (
 from ticket2test.generate.planner import make_plan, plan_context, unmade
 from ticket2test.generate.reuse import ReuseDecision, decide
 from ticket2test.guides.context import area_guide_text
+from ticket2test.index.catalog import ClassEntry
 from ticket2test.index.indexer import IndexData
 from ticket2test.llm.base import LLMClient, LLMError
 from ticket2test.llm.structured import StructuredOutputError
@@ -171,6 +173,13 @@ def _generate_reusing(
             outcome.notes.append(f"variant not possible: {exc}; trying a new method")
             kind = "method"
 
+    area = _confirmed_area(draft, index, settings) if kind in ("method", "module") else None
+    if area is not None:  # a confirmed new area: a module there, on the area's base
+        outcome.notes.append(f"new area: a module in its folder on its base {area[0].name}")
+        kind = "module"
+        text = area_context(area[0], index)
+        conventions = f"{conventions}\n\n{text}" if conventions else text
+
     if settings.generate.planner.enabled and kind in ("method", "module"):
         outcome.plan = _plan(
             outcome, draft, decision, kind, retrieval, index, settings, client, repo_root
@@ -179,7 +188,7 @@ def _generate_reusing(
         if text:
             conventions = f"{conventions}\n\n{text}" if conventions else text
 
-    if kind == "method":
+    if kind == "method" and area is None:
         method = _method_target(decision)
         if method is None:
             outcome.notes.append("no class to add a method to; writing a new module")
@@ -230,7 +239,7 @@ def _generate_reusing(
         except PatchError:
             steered = retrieval
     repaired = generate_with_repair(
-        draft, steered, index, settings, client, provider, model, conventions
+        draft, steered, index, settings, client, provider, model, conventions, area=area
     )
     outcome.attempt_pieces = list(repaired.attempt_pieces)
     return _module(outcome, repaired.generated, repaired.report)
@@ -508,6 +517,23 @@ def _plan(
         return None
     outcome.notes.append(f"plan: {plan.summary()}")
     return plan
+
+
+def _confirmed_area(
+    draft: TestCaseDraft, index: IndexData, settings: Settings
+) -> tuple[ClassEntry, str] | None:
+    """The draft's confirmed area when ``generate.area_scaffold`` is on, its base class is in the
+    catalog, and its folder has no test yet (an area with tests keeps the template path)."""
+    area = draft.area
+    if not settings.generate.area_scaffold or area is None or not area.confirmed:
+        return None
+    base = index.catalog.class_named(area.base_class)
+    if base is None:
+        return None
+    folder = area.folder.strip("/")
+    if any(c.kind == "test" and c.file_path.rpartition("/")[0] == folder for c in index.chunks):
+        return None
+    return base, folder
 
 
 def _method_target(decision: ReuseDecision) -> tuple[str, str] | None:

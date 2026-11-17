@@ -78,3 +78,50 @@ def test_the_test_class_is_rebased_onto_the_area_base(area: tuple[IndexData, Set
     assert with_area_base(out, base, "Test") == out  # once is enough
     two = code + "\n\nclass TestOther(BaseTest):\n   pass\n"
     assert with_area_base(two, base, "Test") == two  # not a single test class: left alone
+
+
+def test_a_confirmed_new_area_gives_a_module_there_on_its_base(
+    area: tuple[IndexData, Settings],
+) -> None:
+    """``generate.area_scaffold``: the reviewed draft confirms a folder with no tests and its
+    base class; the test is a new module in that folder whose class inherits the base, and the
+    writer is told about the base and its methods. Off, or unconfirmed: the template path."""
+    from tests.test_generate import TEMPLATE_CHUNK, TEMPLATE_ID, _reply
+    from tests.test_patch import _ticketed
+    from ticket2test.models.retrieval import TemplateRef
+
+    def pinned(d):  # type: ignore[no-untyped-def]
+        ref = TemplateRef(chunk_id=TEMPLATE_CHUNK, entry_key=TEMPLATE_ID, why="pinned for tests")
+        return _ticketed(on, index, d).model_copy(update={"templates": [ref]})
+
+    from ticket2test.generate.pipeline import generate_reusing
+    from ticket2test.llm import FakeLLMClient
+    from ticket2test.models.draft import DraftArea
+
+    index, settings = area
+    on = settings.model_copy(
+        update={"generate": settings.generate.model_copy(update={"area_scaffold": True})}
+    )
+    draft = _component("inventory").model_copy(
+        update={
+            "area": DraftArea(folder="tests/inventory", base_class="InventoryBase", confirmed=True)
+        }
+    )
+    fake = FakeLLMClient([_reply()] * 4)
+    outcome = generate_reusing(draft, pinned(draft), index, on, fake, "f", "m", STANDIN)
+    generated = outcome.generated
+    assert generated is not None and generated.file_name.startswith("tests/inventory/")
+    tree = ast.parse(generated.code)
+    cls = next(n for n in tree.body if isinstance(n, ast.ClassDef))
+    assert [ast.unparse(b) for b in cls.bases] == ["InventoryBase"]
+    assert "from framework.inventory_base import InventoryBase" in generated.code
+    asked = "\n".join(m.content for m in fake.requests[0].messages)
+    assert "Its base class in the framework is `InventoryBase`" in asked
+    assert any(n.startswith("new area:") for n in outcome.notes)
+
+    unconfirmed = draft.model_copy(
+        update={"area": draft.area.model_copy(update={"confirmed": False})}  # type: ignore[union-attr]
+    )
+    fake = FakeLLMClient([_reply()] * 4)
+    plain = generate_reusing(unconfirmed, pinned(unconfirmed), index, on, fake, "f", "m", STANDIN)
+    assert plain.generated is not None and "InventoryBase" not in plain.generated.code

@@ -116,6 +116,9 @@ class EvalSettings(_Section):
     # test goes first among the templates (eval/generation.py ``pin_template``), to measure
     # what the right template alone gains.
     oracle_template: bool = False
+    # Diagnostic: the reviewed draft confirms the reference's folder and base class, as the
+    # person reviewing a draft would (generate.area_scaffold reads it). Never on by default.
+    oracle_area: bool = False
     # A second diagnostic for golden runs, never for real use: the calls the reference test
     # makes are given to the generator as text (eval/generation.py ``steps_context``), to
     # measure what generation does when the choice of members is already right.
@@ -439,6 +442,9 @@ class GenerateSettings(_Section):
     seed_floor: bool = True
     planner: PlannerSettings = PlannerSettings()
     pick: PickSettings = PickSettings()
+    # A confirmed draft area whose folder has no tests: the new test is a module in that folder
+    # whose class inherits the area's base (generate/newarea.py), not another area's class.
+    area_scaffold: bool = False
     # Team conventions for tests (Markdown). Always placed in the context when set.
     conventions_doc: Path | None = None
     # Always on the reviewer checklist: things only a real run can confirm.

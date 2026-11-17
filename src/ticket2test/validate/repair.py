@@ -20,6 +20,7 @@ from ticket2test.generate.generator import (
     first_party,
     prepare_generation,
 )
+from ticket2test.index.catalog import ClassEntry
 from ticket2test.index.indexer import IndexData
 from ticket2test.llm.base import LLMClient, Message
 from ticket2test.llm.masking import masker_of
@@ -73,11 +74,12 @@ def generate_with_repair(
     model: str,
     conventions: str | None = None,
     check: Callable[[GeneratedTest], tuple[GeneratedTest, ValidationReport] | None] | None = None,
+    area: tuple[ClassEntry, str] | None = None,
 ) -> RepairResult:
     """``check``: how each attempt is judged, when not as a new module. A new method in an
     existing class is judged inside that class (the patched file), so the class's own helpers
     resolve; ``None`` from it falls back to judging the attempt as a module."""
-    setup = prepare_generation(draft, retrieval, index, settings, conventions)
+    setup = prepare_generation(draft, retrieval, index, settings, conventions, area)
 
     def judged(attempt: GeneratedTest) -> tuple[GeneratedTest, ValidationReport]:
         found = check(attempt) if check is not None else None

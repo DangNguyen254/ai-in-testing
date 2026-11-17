@@ -101,6 +101,19 @@ def _value(run: GoldenRun, name: str) -> bool | None:
     return bool(run.scores.get(name))
 
 
+def reference_area(facts: ReferenceFacts, index: IndexData) -> tuple[str, str] | None:
+    """The reference's folder and the first base class of its class (eval.oracle_area)."""
+    record = index.files.get(facts.file_path)
+    info = record.info if record else None
+    cls = next((c for c in info.classes if c.name == facts.class_name), None) if info else None
+    if cls is None or not cls.bases:
+        return None
+    base = index.catalog.resolve_type(cls.bases[0], info.module) if info else None
+    if base is None:
+        return None
+    return facts.file_path.rpartition("/")[0], base.name
+
+
 def run_golden(
     pair_set: PairSet,
     project_root: Path,
@@ -150,9 +163,14 @@ def run_golden(
     index: IndexData | None = update_index(repo, settings)[0]
     assert index is not None
     prepared: list[tuple[EvalPair, ReferenceFacts | None, Path, set[str]]] = []
+    areas: dict[str, tuple[str, str]] = {}  # eval.oracle_area: the reference's folder and base
     for number, pair in enumerate(todo, start=1):
         linked = {manifest_test_to_chunk_id(t) for t in pair.tests} | hidden_tests(pair.hide, index)
         facts = reference_facts(pair.tests, index, settings, linked)
+        if settings.eval.oracle_area and facts is not None:
+            found = reference_area(facts, index)
+            if found is not None:
+                areas[pair.id] = found
         copy = loo_copy(pair, repo, index, linked, settings, whole=collect)
         say(f"[{number}/{len(todo)}] {pair.id}: copy without {len(linked)} test(s) ready")
         prepared.append((pair, facts, copy, linked))
@@ -196,6 +214,7 @@ def run_golden(
             else None
         )
         steps = sorted(facts.calls) if settings.eval.oracle_steps and facts is not None else None
+        area = areas.get(pair.id)
         pending = [run for run in range(1, repeat + 1) if (pair.id, run) not in have]
 
         def make(
@@ -206,6 +225,7 @@ def run_golden(
             used_index: IndexData = used_index,
             pin: tuple[str, str] | None = pin,
             steps: list[str] | None = steps,
+            area: tuple[str, str] | None = area,
         ) -> tuple[int, Any, dict[str, Any], float]:
             """One run, kept in its own staging folder so runs made together don't collide."""
             stage = keep_dir / pair.id / f".stage-r{run}"
@@ -219,6 +239,7 @@ def run_golden(
                 prepared=(copy, used_index, linked),
                 pin_class=pin,
                 oracle_steps=steps,
+                oracle_area=area,
             )  # fmt: skip
             return run, result, capture, time.monotonic() - run_started
 
@@ -237,6 +258,7 @@ def run_golden(
                     + (f", template pinned: {capture['pinned']}" if "pinned" in capture else "")
                     + (f", calls given: {len(steps)}" if steps is not None else "")
                     + (f", plan: {result.plan}" if result.plan else "")
+                    + (", area given" if area is not None else "")
                 )
                 kept = stage / pair.id
                 if kept.exists():  # _one writes <stage>/<pair id>: move it to the run's folder
@@ -411,6 +433,8 @@ def config_snapshot(settings: Settings) -> dict[str, Any]:
         "repair.warning_checks": list(settings.repair.warning_checks),
         "proposals.enabled": settings.proposals.enabled,
         "eval.oracle_template": settings.eval.oracle_template,
+        "eval.oracle_area": settings.eval.oracle_area,
+        "generate.area_scaffold": settings.generate.area_scaffold,
         "eval.oracle_steps": settings.eval.oracle_steps,
     }
 

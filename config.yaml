@@ -54,6 +54,7 @@ eval:
   max_golden_repeat: 10           # `golden --repeat` is capped here
   golden_parallel: 1              # runs of one ticket made at the same time (1 = in turn)
   oracle_template: false          # diagnostic: the reference class's nearest test as template
+  oracle_area: false              # diagnostic: the draft confirms the reference's folder and base
   oracle_steps: false             # diagnostic: the reference's calls given to the generator
 
 tickets:
@@ -192,6 +193,7 @@ generate:
   pick:                           # members picked from the usage table, one call (measured alone)
     prompt: pick_v1
     max_rows: 40                  # rows of the class's and folder's table shown
+  area_scaffold: false            # a confirmed new area: the scaffold from its base class
   conventions_doc: null          # e.g. standin/CONVENTIONS.md; always included when set
   review_checklist_defaults:      # always on the reviewer checklist ("needs a real run")
     - Expected backend responses are not from a real capture; confirm them in a real run.
