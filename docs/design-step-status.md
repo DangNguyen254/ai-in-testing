@@ -520,6 +520,38 @@ Reading: if the base and folder land but the routine and calls don't move, the s
 where the no-template loss is, and the specific steps need the person's input too. If they
 move, a confirmed area is a small, high-value human touch for a new feature.
 
+**Result (2026-11-17, `area-confirmed`, free scoring).** 22 of 30 runs made a test. **The 8
+failures (a01, a05, a06, a07, both runs) were a tool bug**: those bases sit under a folder
+whose name has a hyphen, so the rewrite's `from <module path> import` didn't parse and the
+re-format raised. Fixed (the import is now copied from how the suite's own files import the
+base; a rewrite that doesn't format is dropped, never the run); `.scratch/area_rebase_check.py`
+shows all 15 now format. Those four tickets are not re-run yet. Over the 22 runs, against
+`cold-area` (loose line-by-line; the per-ticket comparison covers the 11 tickets both have):
+
+| Measure | `cold-area` | area confirmed | Predicted | |
+|---|---|---|---|---|
+| New file in the reference's folder | 0 of 30 | **20 of 22** | 24 of 30 | met in rate |
+| Reference's base: same set / shares one | 2 / 8 of 30 | 4 / 12 of 22 | 24 of 30 | **not met** |
+| Setup rows kept (asked) | 34 of 90 | 60 of 60 | | |
+| Routine rows kept | 44% | **73%** | 60% | met |
+| Asked calls kept | 6% | 12.5% | 15% | not met |
+| Asked checks / data kept | 12% / 22% | 16% / 20% | | flat |
+| Reachable reference calls made (`agent_pages.py`) | 1 of 26 | 3 of 20 | | |
+| C2 mean | 0.00 | 0.00 | above 0.10 | not measurable: C2 is 0 by construction for a new class |
+
+Per ticket (asked rows, loose), 9 of 11 up, 1 flat, 1 slightly down (0.38 to 0.33); most of
+the gain is the setup rows, which the scaffold makes.
+
+**Reading.** The confirmed area does what a place can do: the folder, the scaffold and the
+class's routine land (routine 44% to 73%). The specific part of the test does not move: the
+calls and checks the draft asks for stay low (12% / 16%), data is flat, and of the reference
+calls that exist in the copy the tool makes 3 of 20. That is the prediction's first branch:
+**the scaffold is not where the no-template loss is; the specific steps need the person's
+input too** (or a draft that proposes them). The base count is lower than the rewrite should
+give (12 of 22 share a base): the comparison is by written name, and references carry mixins
+or aliased names; not chased, since the place itself lands. Kept as is, both switches off by
+default; next is the draft proposing the specific steps (the 40 "decision" items).
+
 **The new-area base by code: checked free, not wired (2026-11-17).** `generate/newarea.py`
 (an area base: a framework class leading to a suite base, used by no test yet, named by the
 draft's component) was built and tested on the stand-in, then checked on the no-template
