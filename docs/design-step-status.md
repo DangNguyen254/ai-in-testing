@@ -474,6 +474,23 @@ the missing area helpers as proposals, and the data sections from entries elsewh
 values flagged. The template path stays for tickets that have neighbours; the measure is
 `cold-area`, line by line, and the agent's no-template run.
 
+**The new-area base by code: checked free, not wired (2026-11-17).** `generate/newarea.py`
+(an area base: a framework class leading to a suite base, used by no test yet, named by the
+draft's component) was built and tested on the stand-in, then checked on the no-template
+copies before any run: **it fired on 0 of 15** (and, rightly, 0 of 15 on the normal set).
+**Correction:** the earlier "9 area bases named by the component or the folder" came mostly
+from the folder's name, which a new feature doesn't have; against the component only a few
+share a word. On the copies (`.scratch/unused_bases.py`, `.scratch/base_rule.py`):
+- the reference's base is a base no test of the copy uses in 4 of 15; in the other 11 it is
+  a shared base other tests use (several area bases are `Test`-named framework classes listed
+  as allowed bases, and some second bases are mixins);
+- a general rule (an unused base sharing a word with the draft, else the most used base) is
+  right on 3 of 15; the most used base alone on 0; one of the three most used on 4.
+So which base a new area's test inherits is not readable from the draft and the suite by
+these means; the review's finding agrees (the folder decides the base and the data). The
+module stays, unwired. What it suggests: for a new feature the place (the folder, hence the
+base) is a decision a person gives, like the template was for the warm case.
+
 **What the ticketed skipif means (2026-11-17, the step-truth session; 30 tests with one and
 30 without, 7 folders, seeded random, golden tests excluded).** **No: it is how the team
 switches a test off while a ticket is open, not how it writes a test for a bug.** Of the 235
