@@ -495,6 +495,31 @@ stand in, cheapest first:
 3. Drafts reverse-written from the reference tests by the suite-reading session: what a
    draft should have said for that test to follow. Model-made, so a proxy only.
 
+**The tool's drafts against the step truth, by kind of line (2026-11-17, free,
+`.scratch/draft_lines_vs_truth.py`).** Of 119 draft lines, the reference does nothing for
+only 11 (5 of 37 preconditions, 6 of 67 steps, 0 of 15 expected outcomes): **what the drafts
+say is mostly right.** Correction to the earlier "32 none": that counted rows, and a line
+with other rows too is done. What they leave out is the specific part: the reference does
+40 things for this test that no draft line names (data 16, calls 12, setup 11, a write and a
+check), besides 103 routine rows. Those 40 are the likely "decision" lines a person adds, the
+part of the draft to propose as questions or best guesses.
+
+**Prediction for `cold-area` with the area confirmed (written before the run, 2026-11-17):**
+`eval.oracle_area` + `generate.area_scaffold`, 15 x 2, Haiku API, against `cold-area`. The
+area is given for 14 of 15 (one reference's base is gone with its folder).
+
+| Measure | `cold-area` | Predicted |
+|---|---|---|
+| Reference's base class carried | 2 of 30 | 24 of 30 or more |
+| C1 (a new file in the reference's folder) | 0 of 30 | 24 of 30 or more |
+| Routine rows kept (line by line, loose) | 44% | 60% or more |
+| Asked calls kept | 6% | 15% or more |
+| C2 mean recall | 0.00 | above 0.10 |
+
+Reading: if the base and folder land but the routine and calls don't move, the scaffold isn't
+where the no-template loss is, and the specific steps need the person's input too. If they
+move, a confirmed area is a small, high-value human touch for a new feature.
+
 **The new-area base by code: checked free, not wired (2026-11-17).** `generate/newarea.py`
 (an area base: a framework class leading to a suite base, used by no test yet, named by the
 draft's component) was built and tested on the stand-in, then checked on the no-template
