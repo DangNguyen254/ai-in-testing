@@ -440,6 +440,40 @@ suite as a whole, but possibly the normal shape of a test for a bug ticket here.
 generated test for a bug should carry that decorator too; the tool doesn't know it. A
 question for the human, not a change.
 
+**Back to the goal: the no-template case, measured line by line (2026-11-17, free).** The
+human's reminder the same evening: the goal is an acceptable test from a ticket with no
+template, for a new feature; not a better template adapter or placer. So the checks below
+read the `cold-area` set (every test file of the reference's folder removed).
+
+| Share of the reference's rows the output does (loose) | Warm | Cold class | **Cold area** |
+|---|---|---|---|
+| Routine for the class, no line asks | 81% | 73% | **44%** (setup 54%, data 13%) |
+| Asked by a draft line | 65% | 46% | **18%** |
+| ...calls / checks / data | 58% / 34% / 75% | 39% / 21% / 46% | **6% / 12% / 22%** |
+
+The routine collapses too: with no neighbour the tool adapts another area's test and brings
+that area's scaffold. **The scaffold is reachable from the framework** (`.scratch/routine_sources.py`,
+`.scratch/scaffold_match.py`, `.scratch/base_kinds.py`):
+- the reference class's bases are defined outside the removed folder for 18 of 19, its class
+  decorators for 53 of 53, and 35 of its 37 data sections occur in entries elsewhere;
+- yet the outputs carry the reference's base class 2 of 30 times (warm: 25 of 30) and 74% of
+  its class decorators (warm: 94%);
+- of the 19 bases, 10 are shared bases (20 to 76 other test classes use them) and **9 are an
+  area base that no remaining test uses, all 9 named by a word of the draft's component or
+  the folder**: the framework has the area's base, and only its name points to it.
+- the test body's calls: 18 on classes outside the folder, 18 on classes inside it (the
+  area's own helpers, gone with it: the "helpers first" case, proposals), 20 the catalog
+  can't type.
+
+**Next for the goal (not built; prediction to be written first):** the scaffold of a test
+with no template made by code from the framework, not copied from another area's test: the
+area base found by the draft's component among bases no test uses yet (else the suite's
+shared base for the test kind), the suite's common decorator stack, the base's own setup.
+Then the specific steps against the framework's pages (the usage table's definitions), with
+the missing area helpers as proposals, and the data sections from entries elsewhere with
+values flagged. The template path stays for tickets that have neighbours; the measure is
+`cold-area`, line by line, and the agent's no-template run.
+
 **What the ticketed skipif means (2026-11-17, the step-truth session; 30 tests with one and
 30 without, 7 folders, seeded random, golden tests excluded).** **No: it is how the team
 switches a test off while a ticket is open, not how it writes a test for a bug.** Of the 235
