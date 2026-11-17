@@ -474,6 +474,27 @@ the missing area helpers as proposals, and the data sections from entries elsewh
 values flagged. The template path stays for tickets that have neighbours; the measure is
 `cold-area`, line by line, and the agent's no-template run.
 
+**Rethink (the human, 2026-11-17, end of day): minimize the human's part, don't remove it.**
+The original design kept a person in the loop at the draft and asked the tool to make that
+touch small; the work since has tried to make the tool decide everything alone (placement,
+members, base class), and each attempt hit something the ticket and the code can't say. The
+direction now: **the draft is where the tool proposes everything it can't know for sure (the
+area and base class, missing information, the specific steps and checks, the data values) and
+the person confirms or corrects only those; the tool does the rest.** Improving the draft is
+the work. Built the same day: `draft.area` (folder and base class, proposed and confirmed)
+and `generate.area_scaffold`, which builds a new area's test on the confirmed base; measured
+with `eval.oracle_area` standing in for the person.
+
+**The draft has no yardstick.** No draft written by a person exists to compare with. What can
+stand in, cheapest first:
+1. The step truth already says how a draft lines up with the reference test: of 119 draft
+   lines, 32 (27%) are not done by the reference; the reference does 41 specific things no
+   line names (and 103 routine ones, which a draft need not name).
+2. A measure of the human's touch: how many draft fields a person has to change before the
+   test is right. The person's own corrections are then the ground truth.
+3. Drafts reverse-written from the reference tests by the suite-reading session: what a
+   draft should have said for that test to follow. Model-made, so a proxy only.
+
 **The new-area base by code: checked free, not wired (2026-11-17).** `generate/newarea.py`
 (an area base: a framework class leading to a suite base, used by no test yet, named by the
 draft's component) was built and tested on the stand-in, then checked on the no-template
