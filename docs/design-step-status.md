@@ -584,6 +584,11 @@ of 90.
 `t2t-private/output/ticket-ids.csv`):** 611 distinct ids; 227 in a test's docstring or
 comment (the likeliest "written for this ticket"), 78 only in a skip or skipif (parked), 264
 in no test (module text or data values; some are not tickets at all).
+`.scratch/golden_candidates.py` checks the test side by code (cited by 1 to 3 tests, all
+present and not switched off, on the suite's base classes, 3 or more statements using self,
+not in the golden set): 42 good and 2 maybe of 93 ids cited in a test, in 5 areas, 24 reading
+a data entry; list in `t2t-private/output/golden-candidates.csv`. The human checks only the
+tickets (`docs/golden-ticket-criteria.md`).
 
 ## The plan from 2026-11-18 (agreed with the human)
 
@@ -637,6 +642,28 @@ still chooses badly: the usage table and the draft's specific steps (plan steps 
 carry it, not the planner. If lookups stay low, the form of the conversation (a JSON reply
 each turn) is still not the agent loop, and the next question is the API's native tool use.
 Cost: measured on the two tickets first (each turn re-sends the history).
+
+**Planner v3 measured (2026-11-18, `planner-v3-pinned`, g06 and g13, one run each, 48 calls,
+0.20 USD): the prediction failed.**
+
+| | g06 | g13 | Predicted |
+|---|---|---|---|
+| Lookups (v1; v2; the agent) | 6 (27; 0; 11) | 3 (26; 7; 11) | 8 or more each |
+| Reference calls in the plan (v1; v2; the agent) | 1 of 4 (0; 0; 4) | 1 of 6 (2; 1; 4) | 3 of 4, 4 of 6 |
+| Turns; how it stopped | 9 of 30; round cap | 4 of 30; done | |
+| Members named and refused by the check | 8 of 10 (all `self.<helper>` that don't exist) | 0 of 3 | |
+| C2 of the written test (without the planner) | 0.25 (0.25) | 0.67 (0.75) | |
+
+The conversation didn't make it look: it stopped after 6 and 3 lookups with 21 and 26 turns
+left, and on g06 it named eight helpers that don't exist after looking (the check refused
+them all, and they became gaps). By the rule written before the run ("if lookups stay low,
+the form of the conversation, a JSON reply each turn, is still not the agent loop"), what is
+left between this and the agent is the form of each turn: here every reply is forced into
+one JSON object (structured output), its reasoning a field inside it; the agent writes free
+text and calls tools in the format it was trained on (native tool use). Testing that needs the
+API's tool use: the CLI stand-in has no custom tools without its own (CLI-only) mechanisms,
+which the human ruled out. Three versions of the planner have now failed on these two
+tickets; no prompt change is tried on them (method point 8). The switch stays off.
 
 **The new-area base by code: checked free, not wired (2026-11-17).** `generate/newarea.py`
 (an area base: a framework class leading to a suite base, used by no test yet, named by the
