@@ -654,6 +654,26 @@ reverse-extrapolation) in 6 areas, about 3 a area, 7 in the human's. Two flags o
 `build_sets.py`, accepted: one test parked by another ticket (like p04), and two different
 tickets whose answer is the same test (both kept). 11 near-twins listed, all found.
 
+**Reference drafts for the training set (2026-11-18, `docs/reverse-draft-prompt.md`,
+`t2t-private/output/reverse-drafts-train.json`; read by code, counts only).** Lines of
+preconditions, steps, expected and other, by source; "not covered" lines (the ticket asks, the
+test doesn't) counted apart:
+
+| Pairs | Lines | ticket | decision | routine | Not covered |
+|---|---|---|---|---|---|
+| Real tickets (9) | 112 | 32% | **51%** | 17% | 20 |
+| Test-plan items (2) | 35 | 46% | 37% | 17% | 4 |
+| Reverse-written (11) | 128 | 58% | 28% | 14% | 3 |
+
+Reading: for a real ticket, half of what its test does is a person's decision; the draft must
+propose these. Real tickets ask for more than their test does (20 lines), so a draft line
+beyond the test is not wrong. Reverse tickets carry more than real ones (deployment came out
+"from the ticket" in 9 of 11 reverse pairs, a decision in 8 of 9 real ones): reverse pairs are
+read apart, never pooled. The human's test-plan items are about 18 words against about 17
+reference lines: a person's test case is terse and the decisions are made while automating, so
+the reference drafts describe the test, not what a person writes; the draft should propose the
+decisions for the person to confirm. Next: the draft score (`.scratch/draft_vs_reverse.py`).
+
 ## The plan from 2026-11-18 (agreed with the human)
 
 Grouped from the ideas since 2026-11-17; each step's prediction is written before it runs.
