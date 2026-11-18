@@ -747,6 +747,31 @@ steps and the usage table carry it). Lookups flat because it runs into the caps 
 again and again: the turn's form is the next suspect, and that needs the API's tool use.
 Cost: about 0.10 USD a ticket on v3, so about 0.60 for the six.
 
+**Evidence-checked plans measured (2026-11-18, `planner-evidence`, six tickets, template
+pinned, one run each, 141 calls, 0.62 USD): the model now looks, and still chooses badly.**
+
+| Pair | Lookups (v3) | Stopped | Reference calls in the plan | C2 (the agent; `right-template`) |
+|---|---|---|---|---|
+| g04 | 21 | done | 1 of 5 | 0.20 (0.40; 0.20) |
+| g05 | 14 | done, round 2 | 3 of 4 | 0.75 (1.00; 1.00) |
+| g06 | 18 (6) | round cap | 1 of 4 (1) | 0.25 (1.00; 0.25) |
+| g10 | | failed: a model call timed out (300 s) | | 0.00 (0.40; 0.00) |
+| g13 | 5 (3) | done | 2 of 6 (1) | 0.67 (0.67; 0.75) |
+| g15 | 9 | done, round 2 | 2 of 3 | 0.67 (0.67; 0.33) |
+
+Against the prediction: lookups 8 or more (median 14): **met**; runs stopped by a cap at most
+one: **met**; C2 of the other four 0.55 or more: **not met** (0.54 over the three made, 0.40
+with g10's failure as 0); g06 0.50 or more: **not met**; gap rows on g06 3 or fewer: not met
+(6, four of them members that don't exist). By the reading written before the run, this is
+the second branch: **lookups up, C2 flat. Closing the exit made it look (g06 6 to 18 lookups)
+but not choose the reference's members**: 9 of 22 reference calls in the plans, against the
+agent's C2 of 0.69 on the same six. One ticket (g15) rose to the agent's level; one (g05) fell.
+So the planner's looking is not the limit; what it picks is. The draft's specific steps
+(plan step 3) and the person's confirmation carry that, as the earlier reading said. The
+switches stay off. Also: a long conversation can exceed the model call's 300 s time-out (g10).
+Caveat: measured on the old golden pairs, whose references are mostly parked tests; the
+comparison between methods holds, the absolute numbers don't.
+
 **The new-area base by code: checked free, not wired (2026-11-17).** `generate/newarea.py`
 (an area base: a framework class leading to a suite base, used by no test yet, named by the
 draft's component) was built and tested on the stand-in, then checked on the no-template
