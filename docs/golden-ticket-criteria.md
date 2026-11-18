@@ -8,8 +8,10 @@ tracker.
 
 ## Keep the ticket when
 
-1. **It says what should be true at the end**: an Expected result, or acceptance criteria.
-   This is the one must.
+1. **What should be true at the end is clear**: an Expected result, acceptance criteria, or
+   an expectation the ticket makes obvious without writing it ("The save button does
+   nothing" means it should save). This is the one must. Drop it only when a reader can't
+   tell what "working" would look like.
 2. **It says what to do**, or it can be read from the ticket: steps to reproduce for a bug;
    for a feature, steps, a "how it should work" part, or a test plan.
 3. **The behaviour is in text**: not only in a screenshot, a video or a call.
@@ -20,6 +22,15 @@ Not needed:
 - **Actual result**: only a bug has one. Feature, story and task tickets without it are fine.
 - Preconditions, components, labels: good to have; the tool proposes what is missing.
 - The area or page and exact values: the tool proposes these for you to confirm.
+
+## Real and reverse-written tickets
+
+Perfect tickets are rare, so a set may mix real tickets with tickets reverse-written from a
+test (by a session that reads the suite, using one or two real tickets as the style to copy,
+including their gaps). Mark each pair `real` or `reverse` when you add it:
+- Training: any mix.
+- Validation: mostly real; at most a third reverse.
+- Blind: real only.
 
 ## Drop the ticket when
 
