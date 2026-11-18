@@ -642,6 +642,18 @@ interpolation 7 in 4 areas, extrapolation 3 in one area with no real pair;
 `.scratch/reverse_targets.py` picked 10 typical tests, none an old golden test). The pair
 check checks reverse tickets too, with the leak check for them.
 
+**The new sets are built (2026-11-18): `t2t-private/sets/train.json` (22) and `val.json`
+(6).** Real: 17 pairs (4 test-plan items and 13 real tickets: the old set's usable five, 9
+from the candidates, 3 cases of one of the human's tickets); reverse-written: 11 (in the
+style of 3 of the human's real tickets, own sections copied; the free leak scan
+`.scratch/reverse_leaks.py` found no test identifier or data key in any; the pair check kept
+all 11, no leak). Assigned by `.scratch/assign_sets.py` (seeded): validation 6, all real (2
+test-plan, 4 real tickets, 3 areas, at most half of an area's real tickets, a ticket's cases
+together); training 22 (2 test-plan, 9 real, 8 reverse-interpolation, 3
+reverse-extrapolation) in 6 areas, about 3 a area, 7 in the human's. Two flags of
+`build_sets.py`, accepted: one test parked by another ticket (like p04), and two different
+tickets whose answer is the same test (both kept). 11 near-twins listed, all found.
+
 ## The plan from 2026-11-18 (agreed with the human)
 
 Grouped from the ideas since 2026-11-17; each step's prediction is written before it runs.
