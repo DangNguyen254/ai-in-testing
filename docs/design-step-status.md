@@ -612,7 +612,13 @@ of 15 references are parked by their own ticket (g01, g04-g11, g13): a feature t
 ticket broke, not one written for it; those pairs are not valid as "the test for this ticket"
 (their areas still are). The other 5 (g02, g03, g12, g14, g15) are not parked, but no test
 names its ticket, so code can't confirm them: the human checks each in the tracker (a fix or
-link that added that test). The 44 candidates sit in 5 folders: 16 in the folder of g02, g03,
+link that added that test). **The human's answer (2026-11-18):** four of the five are
+items of a feature's test plan, copied word for word, whose tests were written for them: valid,
+marked `test-plan` (the input is a QE's test case, closer to a draft than a ticket; scored
+apart, and the only person-written drafts we have, so also the style examples for reverse-
+written tickets and drafts). The fifth has a real ticket (a title that makes the behaviour
+clear) and a test not parked: valid as `real`. So 5 usable pairs today; the other 10 keep
+only their areas. The 44 candidates sit in 5 folders: 16 in the folder of g02, g03,
 g14 and g15; 7 in g08's; 8 in g09's and g10's; 13 outside every golden folder; none in the
 folders of the other seven pairs.
 

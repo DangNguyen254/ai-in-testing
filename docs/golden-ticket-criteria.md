@@ -27,7 +27,8 @@ Not needed:
 
 Perfect tickets are rare, so a set may mix real tickets with tickets reverse-written from a
 test (by a session that reads the suite, using one or two real tickets as the style to copy,
-including their gaps). Mark each pair `real` or `reverse` when you add it:
+including their gaps). Mark each pair `real`, `test-plan` (a test-plan item copied as written, with the test made
+for it) or `reverse` when you add it:
 - Training: any mix.
 - Validation: mostly real; at most a third reverse.
 - Blind: real only.
