@@ -707,6 +707,30 @@ folder: the area's own helpers, inside its test files, which a new feature doesn
 with the robust parser and the cold run is rescored; module-level calls counted, resolved to
 what they name, plumbing left out; then the candidate check again.
 
+**The no-template baseline measured and rescored (2026-11-18, `train-cold-area`, 22 x 2, area
+confirmed, Haiku via the CLI; 39 of 44 generated, 5 lost to the 300 s time-out, made again by
+the queued resume).** Scored with the fixed scorer (the index's parser; calls, writes and
+checks through module-level names counted, plumbing left out; means leave out shares over
+nothing, the Runs column says how many count):
+
+| Measure | First scoring | Fixed scorer | Runs that count |
+|---|---|---|---|
+| C2 calls recall | 0.20 | **0.14** | 39 |
+| calls and writes recall | 0.19 | 0.14 | 39 |
+| checks recall | 0.95 | 0.50 | **4** (the other references check nothing through a chain or helper) |
+| calls precision | 0.21 | 0.15 | 38 |
+| C3 data blocks recall | 0.64 | **0.41** | **24** (15 runs' references have no data: their 1.0 was free) |
+| C3 precision | 0.62 | 0.40 | 25 |
+| C2 pass; C1; C7 | 11%; 89%; 73% | **0%**; 89%; 73% | |
+
+Reading: the first numbers were lifted by shares over nothing (t12, t15, t17's free C2 1.0;
+data-less references' free C3). With the area given, placement is right (C1 89%) and the calls
+almost never: C2 is 0 on every real pair but two runs (0.29, 0.33). Counting module-level
+calls moved no pair up: the tool doesn't make the reference's helper calls either. The checks
+recall can't be read yet (4 runs). By kind (ta01-02 test-plan, ta03-11 real, ta12-22 reverse):
+reverse pairs score higher (ta12 0.75, ta17 0.60, ta18 0.17/0.67, ta19 0.71), real ones near 0.
+This is the yardstick for the two re-runs below.
+
 **Two switch re-runs queued on the no-template set (the human, 2026-11-18): predictions, written
 before the runs.** The old switches were judged on the old golden set, whose references are
 mostly parked tests, so a low score may have been the set's. Two re-run, not all:
