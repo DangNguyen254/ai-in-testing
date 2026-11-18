@@ -555,3 +555,58 @@ def test_property_writes_count_in_the_write_aware_helper_score(index: IndexData)
     less = score(as_generated(dropped), facts, settings, [], True, None, index)
     assert less.c2_recall == same.c2_recall  # calls unchanged
     assert less.c2w_recall < 1.0 and len(less.missing_writes) == 1
+
+
+def test_the_review_fixes_new_class_checks_and_precision(index: IndexData) -> None:
+    """The review of 2026-11-18: the same calls in a new class still count (they don't resolve
+    there); what the reference checks is scored apart; extra calls and extra data blocks lower
+    the precisions, not the recalls."""
+    from ticket2test.eval.reference import _checked, _function
+
+    settings = Settings()
+    chunk = next(c for c in index.chunks if c.id == TEMPLATE_CHUNK)
+    facts = reference_facts([REFERENCE], index, settings)
+    assert facts is not None
+    assert _checked(_function(chunk.code), settings) == {"nav.rules.confirm.pending"}
+    assert facts.checks == frozenset({"nav.rules.confirm.pending"})
+
+    code = (STANDIN / chunk.file_path).read_text(encoding="utf-8")
+    same = score(_as_generated(index, code, []), facts, settings, [], True, None, index)
+    assert (same.c2_recall, same.c2_precision, same.checks_recall, same.c3_precision) == (
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+    )
+
+    renamed = code.replace("class TestRules(", "class TestRulesNewArea(", 1)
+    assert renamed != code
+    moved = score(_as_generated(index, renamed, []), facts, settings, [], True, None, index)
+    assert moved.c2_recall == 1.0 and moved.checks_recall == 1.0  # written forms match
+
+    line = '      self.check.assertEqual([self.params["delete_name"]], confirm.pending)\n'
+    assert line in chunk.code
+    unchecked = code.replace(chunk.code, chunk.code.replace(line, "", 1), 1)
+    less = score(_as_generated(index, unchecked, []), facts, settings, [], True, None, index)
+    assert less.c2_recall == 1.0 and less.checks_recall == 0.0  # C2 can't see the check
+    assert less.missing_checks
+
+    extra = code.replace(
+        chunk.code,
+        chunk.code.replace(
+            "      top_bar.save()\n", "      top_bar.save()\n      top_bar.reset()\n", 1
+        ),
+        1,
+    )
+    more = score(_as_generated(index, extra, []), facts, settings, [], True, None, index)
+    assert more.c2_recall == 1.0 and more.c2_precision < 1.0
+
+    seeded = _as_generated(index, code, []).model_copy(
+        update={
+            "data_entries": [
+                {**_as_generated(index, code, []).data_entries[0], "extra_block": {"a": 1}}
+            ]
+        }
+    )
+    over = score(seeded, facts, settings, [], True, None, index)
+    assert over.c3_recall == 1.0 and over.c3_precision < 1.0

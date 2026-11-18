@@ -523,6 +523,27 @@ def render_report(report: GoldenReport) -> str:
     for key in ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8"]:
         row = summary[key]
         lines.append(f"| {names[key]} | {_fmt(row['pass@1'])} | {_fmt(row['pass^k'])} |")
+    made = [r.scores for r in report.runs if r.result.status == "generated"]
+    means = {
+        "calls recall (C2)": "c2_recall",
+        "calls and writes recall": "c2w_recall",
+        "checks recall": "checks_recall",
+        "calls precision": "c2_precision",
+        "data blocks recall (C3)": "c3_recall",
+        "data blocks precision": "c3_precision",
+    }
+    lines += [
+        "",
+        f"Means over the {len(made)} generated runs:",
+        "",
+        "| Score | Mean |",
+        "|---|---|",
+    ]
+    for label, key in means.items():
+        values = [float(s[key]) for s in made if key in s]
+        lines.append(
+            f"| {label} | {sum(values) / len(values):.2f} |" if values else f"| {label} | - |"
+        )
     lines += [
         "",
         "Reading C8 with C2/C3: C8 fails -> retrieval missed it; C8 passes but C2/C3 fail -> "

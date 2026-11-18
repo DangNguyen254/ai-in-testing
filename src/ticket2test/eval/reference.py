@@ -16,6 +16,15 @@ yardstick, docs/design-step-plan.md). Binary criteria, all graded by code:
   but C2/C3 fail -> the model had it and didn't use it.
 
 C6 (the checks cover the expected outcome) is a person's yes/no, merged in from a sheet.
+
+Recalls and precisions beside the pass/fail criteria (the review of 2026-11-18,
+docs/review-2026-11-18.md S2-S4): a reference call counts as made when the output makes it as
+resolved **or** as written (a call in a new class doesn't resolve, so resolved forms alone
+gave a new class 0); ``checks_recall`` is the share of what the reference checks (the
+``self`` chains read inside its assertions) that the output checks too, which C2 can't see
+(it leaves the assertion object out); ``c2_precision`` and ``c3_precision`` are the shares of
+the output's calls and data blocks the reference also has (extra calls and over-seeding cost
+nothing in a recall).
 """
 
 from __future__ import annotations
@@ -53,6 +62,10 @@ class Scores:
     # (2026-11-17) found C2 blind to them, and UI tests set page fields by assignment.
     c2w_recall: float = 0.0
     missing_writes: list[str] = field(default_factory=list)
+    c2_precision: float = 0.0  # of the output's calls, the share the reference makes too
+    checks_recall: float = 0.0  # of what the reference checks, the share the output checks
+    missing_checks: list[str] = field(default_factory=list)
+    c3_precision: float = 0.0  # of the output's data blocks, the share the reference has
     inlined: list[str] = field(default_factory=list)
     missing_helpers: list[str] = field(default_factory=list)
     missing_blocks: list[str] = field(default_factory=list)
@@ -81,6 +94,7 @@ class ReferenceFacts:
     new_class_expected: bool = False
     writes: frozenset[str] = frozenset()  # property writes, as written, ending in "="
     write_keys: frozenset[str] = frozenset()  # what each resolves to (``call_key``) + "="
+    checks: frozenset[str] = frozenset()  # self chains read inside assertions, as written
 
 
 def reference_facts(
@@ -102,6 +116,7 @@ def reference_facts(
     cls = next((c for c in info.classes if c.name == first.class_name), None) if info else None
     calls = set().union(*(_calls(_function(c.code), settings) for c in refs))
     writes = set().union(*(_writes(_function(c.code)) for c in refs))
+    checks = set().union(*(_checked(_function(c.code), settings) for c in refs))
     gone = (hidden or set()) | {c.id for c in refs}
     others = [
         c
@@ -125,6 +140,7 @@ def reference_facts(
         write_keys=frozenset(
             call_key(w.removesuffix("="), first.class_name, full_index) + "=" for w in writes
         ),
+        checks=frozenset(checks),
     )
 
 
@@ -208,13 +224,23 @@ def score(
     new = _new_functions(generated)
     gen_calls = set().union(*(_calls(fn, settings) for _, fn in new)) if new else set()
     resolve = index is not None and bool(facts.call_keys)
-    if resolve:
-        ref_keys = set(facts.call_keys)
-        gen_keys = {
-            call_key(c, cls or None, index) for cls, fn in new for c in _calls(fn, settings)
-        }
-    else:
-        ref_keys, gen_keys = set(facts.calls), gen_calls
+
+    def resolved(call: str, cls: str | None, idx: IndexData | None) -> str:
+        return call_key(call, cls, idx) if resolve else call
+
+    # each call as (written, resolved); a match on either form counts (a new class's calls
+    # don't resolve, so resolved forms alone never match the reference's)
+    ref_calls = {(c, resolved(c, facts.class_name, index)) for c in facts.calls}
+    gen_pairs = {
+        (c, resolved(c, cls or None, index)) for cls, fn in new for c in _calls(fn, settings)
+    }
+    gen_forms = {f for pair in gen_pairs for f in pair}
+    ref_forms = {f for pair in ref_calls for f in pair}
+    made = {pair for pair in ref_calls if pair[0] in gen_forms or pair[1] in gen_forms}
+    found.c2_recall = round(len(made) / len(ref_calls), 3) if ref_calls else 1.0
+    found.missing_helpers = sorted(key for raw, key in ref_calls - made)
+    kept = sum(raw in ref_forms or key in ref_forms for raw, key in gen_pairs)
+    found.c2_precision = round(kept / len(gen_pairs), 3) if gen_pairs else 1.0
 
     classes = {cls for cls, _ in new}
     if facts.new_class_expected:  # a new file next to the reference counts as the right place
@@ -224,27 +250,34 @@ def score(
         found.c1 = generated.file_name == facts.file_path and facts.class_name in classes
     if not found.c1:
         found.c1_why = c1_why(generated, facts)
-    found.c2_recall = _share(ref_keys, gen_keys)
-    found.missing_helpers = sorted(ref_keys - gen_keys)
-    missing_raw = sorted(
-        c
-        for c in facts.calls
-        if (call_key(c, facts.class_name, index) if resolve else c) not in gen_keys
-    )
+    missing_raw = sorted(raw for raw, _ in ref_calls - made)
     found.inlined = _inlined(missing_raw, gen_calls, dict(facts.class_methods))
     found.c2 = found.c2_recall == 1.0 and not found.inlined
-    gen_writes = set().union(*(_writes(fn) for _, fn in new)) if new else set()
-    if resolve:
-        ref_w = set(facts.write_keys)
-        gen_w = {
-            call_key(w.removesuffix("="), cls or None, index) + "="
-            for cls, fn in new
-            for w in _writes(fn)
-        }
-    else:
-        ref_w, gen_w = set(facts.writes), gen_writes
-    found.c2w_recall = _share(ref_keys | ref_w, gen_keys | gen_w)
-    found.missing_writes = sorted(ref_w - gen_w)
+
+    ref_w = {
+        (w, resolved(w.removesuffix("="), facts.class_name, index) + "=") for w in facts.writes
+    }
+    gen_w = {
+        (w, resolved(w.removesuffix("="), cls or None, index) + "=")
+        for cls, fn in new
+        for w in _writes(fn)
+    }
+    gen_w_forms = {f for pair in gen_w for f in pair}
+    made_w = {pair for pair in ref_w if pair[0] in gen_w_forms or pair[1] in gen_w_forms}
+    both = len(ref_calls) + len(ref_w)
+    found.c2w_recall = round((len(made) + len(made_w)) / both, 3) if both else 1.0
+    found.missing_writes = sorted(key for raw, key in ref_w - made_w)
+
+    ref_checks = {(c, resolved(c, facts.class_name, index)) for c in facts.checks}
+    gen_checks = {
+        f
+        for cls, fn in new
+        for c in _checked(fn, settings)
+        for f in (c, resolved(c, cls or None, index))
+    }
+    hit = {pair for pair in ref_checks if pair[0] in gen_checks or pair[1] in gen_checks}
+    found.checks_recall = round(len(hit) / len(ref_checks), 3) if ref_checks else 1.0
+    found.missing_checks = sorted(key for raw, key in ref_checks - hit)
 
     id_field = settings.data.id_field
     ref_entries = list(facts.entries)
@@ -257,6 +290,7 @@ def score(
         set().union(*(block_paths(e, id_field) for e in gen_entries)) if gen_entries else set()
     )
     found.c3_recall = _share(ref_paths, gen_paths)
+    found.c3_precision = _share(gen_paths, ref_paths)
     found.missing_blocks = sorted(ref_paths - gen_paths)
     found.c3 = found.c3_recall == 1.0
 
@@ -410,6 +444,64 @@ def _writes(fn: ast.FunctionDef | None) -> set[str]:
             if name.startswith("self.") and name.count(".") >= 2:
                 found.add(name.removeprefix("self.") + "=")
     return found
+
+
+def _checked(fn: ast.FunctionDef | None, settings: Settings) -> set[str]:
+    """What a test checks: the ``self`` chains (``self.`` dropped, locals bound to a chain
+    resolved) read inside its assertions: calls on the assertion objects or ``assert*`` and
+    bare ``assert`` statements. ``assertEqual(page.count, 3)`` with ``page = self.nav.x`` gives
+    ``nav.x.count``; a chain read through a call gives the call (``nav.x.rows()``)."""
+    if fn is None:
+        return set()
+    v = settings.validation
+    objects = {o.removeprefix("self.") for o in [v.assertion_object, *v.extra_assertion_objects]}
+    bound: dict[str, str] = {}
+    for node in ast.walk(fn):
+        if (
+            isinstance(node, ast.Assign)
+            and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+        ):
+            value = node.value
+            target = value.func if isinstance(value, ast.Call) else value
+            if isinstance(target, ast.Attribute):
+                name = dotted(target)
+                head, _, rest = name.partition(".")
+                if head in bound and rest:
+                    name = f"{bound[head]}.{rest}"
+                if name.startswith("self."):
+                    bound[node.targets[0].id] = name + ("()" if isinstance(value, ast.Call) else "")
+    found: set[str] = set()
+
+    def read(expr: ast.AST) -> None:
+        for node in ast.walk(expr):
+            if not isinstance(node, ast.Attribute):
+                continue
+            name = dotted(node)
+            head, _, rest = name.partition(".")
+            if head in bound and rest:
+                name = f"{bound[head]}.{rest}"
+            elif head in bound and not rest:
+                name = bound[head]
+            if name.startswith("self.") and name.count(".") >= 2:
+                short = name.removeprefix("self.")
+                if short.split(".")[0] not in objects:
+                    found.add(short)
+        for node in ast.walk(expr):  # a bare local bound to a chain: assertTrue(rows)
+            if isinstance(node, ast.Name) and node.id in bound and bound[node.id].count(".") >= 2:
+                found.add(bound[node.id].removeprefix("self."))
+
+    for node in ast.walk(fn):
+        if isinstance(node, ast.Assert):
+            read(node.test)
+        elif isinstance(node, ast.Call):
+            name = dotted(node.func).removeprefix("self.")
+            owner, _, method = name.rpartition(".")
+            if (owner in objects or not owner) and method.startswith("assert"):
+                for arg in [*node.args, *(k.value for k in node.keywords)]:
+                    read(arg)
+    # only the longest form of a chain: ``nav.x.count`` read whole, not also ``nav.x``
+    return {c for c in found if not any(o != c and o.startswith(c + ".") for o in found)}
 
 
 def _inlined(missing: list[str], gen_calls: set[str], methods: dict[str, str]) -> list[str]:
