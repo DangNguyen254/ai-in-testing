@@ -610,3 +610,49 @@ def test_the_review_fixes_new_class_checks_and_precision(index: IndexData) -> No
     )
     over = score(seeded, facts, settings, [], True, None, index)
     assert over.c3_recall == 1.0 and over.c3_precision < 1.0
+
+
+def test_module_level_calls_count_and_empty_shares_leave_the_means() -> None:
+    """2026-11-18: about 30% of the real references' calls go through module-level names
+    (imported helpers and classes), which C2 didn't see. They count now, prefixed ``::``,
+    plumbing (stdlib, builtins, pytest, loggers) left out; a local made by a module-level
+    class is followed. A share over nothing is left out of the report's means."""
+    import ast
+
+    from ticket2test.eval.golden import render_report
+    from ticket2test.eval.reference import MODULE, _calls, _checked, _writes
+
+    code = """
+@pytest.mark.parametrize("n", [1])
+def test_x(self, n):
+    page = RulesPage(self.driver)
+    page.name = "a"
+    page.save()
+    open_rules(self.nav, n)
+    rows = self.nav.rules.list
+    time.sleep(1)
+    logger.info("x")
+    print(len(rows.items))
+    local = n + 1
+    self.check.assertTrue(shown(page))
+    self.check.assertEqual(page.count, local)
+"""
+    fn = next(n for n in ast.walk(ast.parse(code)) if isinstance(n, ast.FunctionDef))
+    settings = Settings()
+    calls = _calls(fn, settings)
+    assert {f"{MODULE}RulesPage", f"{MODULE}RulesPage().save", f"{MODULE}open_rules"} <= calls
+    assert f"{MODULE}shown" in calls
+    assert not any(c.startswith(MODULE + p) for c in calls for p in ("time", "logger", "print"))
+    assert not any("pytest" in c for c in calls)  # decorators are not the body
+    assert _writes(fn) == {f"{MODULE}RulesPage().name="}
+    checks = _checked(fn, settings)
+    assert {f"{MODULE}shown", f"{MODULE}RulesPage().count"} <= checks
+
+    runs = [_run("a", 1, True), _run("b", 1, True)]
+    runs[0].scores.update(checks_recall=1.0, sizes={"checks_recall": 0})
+    runs[1].scores.update(checks_recall=0.5, sizes={"checks_recall": 2})
+    report = GoldenReport(
+        label="x", set_name="s", created_at=datetime.now(UTC), repeat=1, runs=runs
+    )
+    table = render_report(report)
+    assert "| checks recall | 0.50 | 1 |" in table

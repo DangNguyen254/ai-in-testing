@@ -30,7 +30,8 @@ nothing in a recall).
 from __future__ import annotations
 
 import ast
-import textwrap
+import builtins
+import sys
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -38,6 +39,7 @@ from ticket2test.config import Settings
 from ticket2test.eval.retrieval import manifest_test_to_chunk_id
 from ticket2test.generate.entries import function_of
 from ticket2test.index.indexer import IndexData
+from ticket2test.index.usage import _function as _first_function
 from ticket2test.models.generated import GeneratedTest
 from ticket2test.validate.code import dotted
 
@@ -66,6 +68,10 @@ class Scores:
     checks_recall: float = 0.0  # of what the reference checks, the share the output checks
     missing_checks: list[str] = field(default_factory=list)
     c3_precision: float = 0.0  # of the output's data blocks, the share the reference has
+    # How many items each recall and precision is over (the reference's for a recall, the
+    # output's for a precision). A share over nothing is 1.0 by definition; the report's means
+    # leave those runs out, so a reference with no checks doesn't lift the checks mean.
+    sizes: dict[str, int] = field(default_factory=dict)
     inlined: list[str] = field(default_factory=list)
     missing_helpers: list[str] = field(default_factory=list)
     missing_blocks: list[str] = field(default_factory=list)
@@ -186,10 +192,26 @@ def call_key(call: str, class_name: str | None, index: IndexData | None) -> str:
     """What a call (``self.`` dropped) resolves to: the class its chain leads to and the member
     (``RulesListPage.open``), or the class defining a helper (``BaseTest.verify_targets``), so
     the same page action reached by another chain or a page a helper returns counts the same.
-    The call as written when it doesn't resolve."""
-    if index is None or class_name is None:
+    The call as written when it doesn't resolve. A call through a module-level class
+    (``::RulesPage().open``, ``::RulesPage.load``) resolves from that class the same way."""
+    if index is None:
         return call
     catalog = index.catalog
+    if call.startswith(MODULE):
+        head, *steps = call.removeprefix(MODULE).split(".")
+        start = catalog.class_named(head.removesuffix("()"))
+        if start is None or not steps:
+            return call
+        member = steps.pop().removesuffix("()")
+        if not steps:
+            found = catalog.member(start.qualname, member)
+            return f"{found[0].name}.{member}" if found is not None else call
+        resolution = catalog.resolve_chain(start.qualname, steps)
+        last = resolution.types[-1] if resolution.ok and resolution.types else None
+        entry = catalog.classes.get(last) if last else None
+        return f"{entry.name}.{member}" if entry is not None else call
+    if class_name is None:
+        return call
     *steps, member = call.split(".")
     member = member.removesuffix("()")
     if not steps:
@@ -304,6 +326,14 @@ def score(
     found.c8_helpers = _share(helper_names, names)
     found.c8_blocks = _share(block_names, names)
     found.c8 = found.c8_helpers == 1.0 and found.c8_blocks == 1.0
+    found.sizes = {
+        "c2_recall": len(ref_calls),
+        "c2w_recall": both,
+        "checks_recall": len(ref_checks),
+        "c3_recall": len(ref_paths),
+        "c2_precision": len(gen_pairs),
+        "c3_precision": len(gen_paths),
+    }
     if not generated.context_names:
         found.note = "no context names recorded (generated before the context report)"
     return found
@@ -328,18 +358,10 @@ def _share(wanted: set[str], have: set[str]) -> float:
 
 
 def _function(code: str) -> ast.FunctionDef | None:
-    """The first function in a chunk's code. A method's code starts at its first character
-    while its other lines keep the class indent: the first line gets the next line's indent."""
-    lines = code.splitlines()
-    following = next((ln for ln in lines[1:] if ln.strip()), "")
-    indent = following[: len(following) - len(following.lstrip())]
-    if lines and not lines[0].startswith((" ", "\t")):
-        lines[0] = indent + lines[0]
-    try:
-        tree = ast.parse(textwrap.dedent("\n".join(lines)))
-    except SyntaxError:
-        return None
-    return next((n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)), None)
+    """The first function in a chunk's code, read as the index reads it (``usage._function``:
+    a test chunk or a bare definition, whichever parses). The scorer's own reader failed on some
+    real references, which then made no calls and scored a free 1.0 (2026-11-18)."""
+    return _first_function(code)
 
 
 def _new_functions(generated: GeneratedTest) -> list[tuple[str, ast.FunctionDef]]:
@@ -362,71 +384,119 @@ def _new_functions(generated: GeneratedTest) -> list[tuple[str, ast.FunctionDef]
     return found
 
 
+# A call or read through a module-level name (an imported helper function or class, or one the
+# test's module defines) is written with this prefix: ``::open_rules(page)`` -> "::open_rules",
+# ``page = RulesPage(d)`` then ``page.open()`` -> "::RulesPage().open". About 30% of the real
+# references' calls go this way (2026-11-18); C2 saw only ``self`` chains before.
+MODULE = "::"
+# Plumbing left out of the module-level calls: the standard library, builtins, pytest itself,
+# and the usual logger names.
+_PLUMBING = frozenset({"pytest", "logger", "log", "LOGGER", "LOG", "logging"})
+
+
+def _body(fn: ast.FunctionDef) -> list[ast.AST]:
+    """The nodes of a function's body (its decorators and signature left out)."""
+    return [node for stmt in fn.body for node in ast.walk(stmt)]
+
+
+def _locals(fn: ast.FunctionDef) -> set[str]:
+    a = fn.args
+    names = {x.arg for x in [*a.posonlyargs, *a.args, *a.kwonlyargs]}
+    names |= {x.arg for x in (a.vararg, a.kwarg) if x is not None}
+    for node in _body(fn):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store | ast.Del):
+            names.add(node.id)
+        elif isinstance(
+            node, ast.ExceptHandler | ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef
+        ):
+            names.add(node.name or "")
+        elif isinstance(node, ast.Global | ast.Nonlocal):
+            names -= set(node.names)
+    return names
+
+
+def _module_name(name: str, local: set[str]) -> bool:
+    return (
+        bool(name)
+        and name != "self"
+        and name not in local
+        and not hasattr(builtins, name)
+        and name not in sys.stdlib_module_names
+        and name not in _PLUMBING
+    )
+
+
+class _Names:
+    """Resolves dotted names in a test body: ``self`` chains, locals bound to one or to what a
+    module-level name returns, and module-level names (``MODULE`` prefix)."""
+
+    def __init__(self, fn: ast.FunctionDef) -> None:
+        self.local = _locals(fn)
+        self.bound: dict[str, str] = {}
+        for node in _body(fn):
+            if not (
+                isinstance(node, ast.Assign)
+                and len(node.targets) == 1
+                and isinstance(node.targets[0], ast.Name)
+            ):
+                continue
+            value = node.value
+            called = isinstance(value, ast.Call)
+            target = value.func if isinstance(value, ast.Call) else value
+            if not isinstance(target, ast.Attribute | ast.Name):
+                continue
+            name = self.chain(dotted(target), whole=False)
+            if name.startswith("self.") or (name.startswith(MODULE) and len(name) > 2):
+                self.bound[node.targets[0].id] = name + ("()" if called else "")
+
+    def chain(self, name: str, whole: bool) -> str:
+        """``name`` with its head resolved: "self.<...>", MODULE + "<...>", or "" (a plain
+        local, a builtin, plumbing). ``whole``: a bound local alone resolves too."""
+        head, _, rest = name.partition(".")
+        if head in self.bound:
+            if rest:
+                return f"{self.bound[head]}.{rest}"
+            return self.bound[head] if whole else ""
+        if head == "self":
+            return name
+        return MODULE + name if _module_name(head, self.local) else ""
+
+
 def _calls(fn: ast.FunctionDef | None, settings: Settings) -> set[str]:
     """``self.<...>`` call names (``self.`` dropped), the assertion objects' calls aside. A call
     on a local bound to a ``self`` chain (``rules = self.nav.rules.list`` then ``rules.open()``)
-    counts as the chain's call (``nav.rules.list.open``)."""
+    counts as the chain's call (``nav.rules.list.open``). Calls through module-level names keep
+    the ``MODULE`` prefix (``::open_rules``, ``::RulesPage().open``); plumbing is left out."""
     if fn is None:
         return set()
     v = settings.validation
     skip = {o.removeprefix("self.") for o in [v.assertion_object, *v.extra_assertion_objects]}
-    bound: dict[str, str] = {}
-    for node in ast.walk(fn):  # locals bound to a self chain, or to what a self call returns
-        if not (
-            isinstance(node, ast.Assign)
-            and len(node.targets) == 1
-            and isinstance(node.targets[0], ast.Name)
-        ):
-            continue
-        value = node.value
-        called = isinstance(value, ast.Call)
-        target = value.func if isinstance(value, ast.Call) else value
-        if not isinstance(target, ast.Attribute):
-            continue
-        name = dotted(target)
-        head, _, rest = name.partition(".")
-        if head in bound and rest:
-            name = f"{bound[head]}.{rest}"
-        if name.startswith("self."):
-            bound[node.targets[0].id] = name + ("()" if called else "")
+    names = _Names(fn)
     found: set[str] = set()
-    for node in ast.walk(fn):
-        if isinstance(node, ast.Call):
-            name = dotted(node.func)
-            head, _, rest = name.partition(".")
-            if head in bound and rest:
-                name = f"{bound[head]}.{rest}"
-            if name.startswith("self.") and name.count(".") >= 1:
-                short = name.removeprefix("self.")
-                if short.split(".")[0] not in skip and not short.startswith("assert"):
-                    found.add(short)
+    for node in _body(fn):
+        if not isinstance(node, ast.Call):
+            continue
+        name = names.chain(dotted(node.func), whole=False)
+        if name.startswith("self.") and name.count(".") >= 1:
+            short = name.removeprefix("self.")
+            if short.split(".")[0] not in skip and not short.startswith("assert"):
+                found.add(short)
+        elif name.startswith(MODULE) and len(name) > len(MODULE):
+            found.add(name)
     return found
 
 
 def _writes(fn: ast.FunctionDef | None) -> set[str]:
     """Property writes on a ``self`` chain (``self.nav.page.field = x``, or ``page.field = x``
     with ``page = self.nav.page``), ``self.`` dropped, ending in "=". Plain attributes of
-    ``self`` itself (``self.x = ...``) are not page writes and are left out."""
+    ``self`` itself (``self.x = ...``) are not page writes and are left out. A write on an
+    object a module-level name made (``page = RulesPage(d)``; ``page.name = x``) keeps the
+    ``MODULE`` prefix."""
     if fn is None:
         return set()
-    bound: dict[str, str] = {}
-    for node in ast.walk(fn):
-        if (
-            isinstance(node, ast.Assign)
-            and len(node.targets) == 1
-            and isinstance(node.targets[0], ast.Name)
-        ):
-            value = node.value
-            target = value.func if isinstance(value, ast.Call) else value
-            if isinstance(target, ast.Attribute):
-                name = dotted(target)
-                head, _, rest = name.partition(".")
-                if head in bound and rest:
-                    name = f"{bound[head]}.{rest}"
-                if name.startswith("self."):
-                    bound[node.targets[0].id] = name + ("()" if isinstance(value, ast.Call) else "")
+    names = _Names(fn)
     found: set[str] = set()
-    for node in ast.walk(fn):
+    for node in _body(fn):
         targets = (
             node.targets
             if isinstance(node, ast.Assign)
@@ -437,12 +507,11 @@ def _writes(fn: ast.FunctionDef | None) -> set[str]:
         for target in targets:
             if not isinstance(target, ast.Attribute):
                 continue
-            name = dotted(target)
-            head, _, rest = name.partition(".")
-            if head in bound and rest:
-                name = f"{bound[head]}.{rest}"
+            name = names.chain(dotted(target), whole=False)
             if name.startswith("self.") and name.count(".") >= 2:
                 found.add(name.removeprefix("self.") + "=")
+            elif name.startswith(MODULE) and name.count(".") >= 1:
+                found.add(name + "=")
     return found
 
 
@@ -450,48 +519,35 @@ def _checked(fn: ast.FunctionDef | None, settings: Settings) -> set[str]:
     """What a test checks: the ``self`` chains (``self.`` dropped, locals bound to a chain
     resolved) read inside its assertions: calls on the assertion objects or ``assert*`` and
     bare ``assert`` statements. ``assertEqual(page.count, 3)`` with ``page = self.nav.x`` gives
-    ``nav.x.count``; a chain read through a call gives the call (``nav.x.rows()``)."""
+    ``nav.x.count``; a chain read through a call gives the call (``nav.x.rows()``). Reads and
+    calls through module-level names keep the ``MODULE`` prefix (``::count_rows``)."""
     if fn is None:
         return set()
     v = settings.validation
     objects = {o.removeprefix("self.") for o in [v.assertion_object, *v.extra_assertion_objects]}
-    bound: dict[str, str] = {}
-    for node in ast.walk(fn):
-        if (
-            isinstance(node, ast.Assign)
-            and len(node.targets) == 1
-            and isinstance(node.targets[0], ast.Name)
-        ):
-            value = node.value
-            target = value.func if isinstance(value, ast.Call) else value
-            if isinstance(target, ast.Attribute):
-                name = dotted(target)
-                head, _, rest = name.partition(".")
-                if head in bound and rest:
-                    name = f"{bound[head]}.{rest}"
-                if name.startswith("self."):
-                    bound[node.targets[0].id] = name + ("()" if isinstance(value, ast.Call) else "")
+    names = _Names(fn)
     found: set[str] = set()
+
+    def keep(name: str) -> None:
+        if name.startswith("self.") and name.count(".") >= 2:
+            short = name.removeprefix("self.")
+            if short.split(".")[0] not in objects:
+                found.add(short)
+        elif name.startswith(MODULE) and "." in name:
+            found.add(name)
 
     def read(expr: ast.AST) -> None:
         for node in ast.walk(expr):
-            if not isinstance(node, ast.Attribute):
-                continue
-            name = dotted(node)
-            head, _, rest = name.partition(".")
-            if head in bound and rest:
-                name = f"{bound[head]}.{rest}"
-            elif head in bound and not rest:
-                name = bound[head]
-            if name.startswith("self.") and name.count(".") >= 2:
-                short = name.removeprefix("self.")
-                if short.split(".")[0] not in objects:
-                    found.add(short)
-        for node in ast.walk(expr):  # a bare local bound to a chain: assertTrue(rows)
-            if isinstance(node, ast.Name) and node.id in bound and bound[node.id].count(".") >= 2:
-                found.add(bound[node.id].removeprefix("self."))
+            if isinstance(node, ast.Attribute):
+                keep(names.chain(dotted(node), whole=True))
+            elif isinstance(node, ast.Name) and node.id in names.bound:
+                keep(names.bound[node.id])  # a bare local bound to a chain: assertTrue(rows)
+            elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                name = names.chain(node.func.id, whole=False)
+                if name.startswith(MODULE):
+                    found.add(name)  # a module-level helper's answer: assertTrue(shown(x))
 
-    for node in ast.walk(fn):
+    for node in _body(fn):
         if isinstance(node, ast.Assert):
             read(node.test)
         elif isinstance(node, ast.Call):

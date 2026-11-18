@@ -534,15 +534,20 @@ def render_report(report: GoldenReport) -> str:
     }
     lines += [
         "",
-        f"Means over the {len(made)} generated runs:",
+        f"Means over the {len(made)} generated runs (runs whose reference, or output for a "
+        "precision, has nothing of that kind are left out; Runs says how many count):",
         "",
-        "| Score | Mean |",
-        "|---|---|",
+        "| Score | Mean | Runs |",
+        "|---|---|---|",
     ]
     for label, key in means.items():
-        values = [float(s[key]) for s in made if key in s]
+        values = [
+            float(s[key]) for s in made if key in s and (s.get("sizes") or {}).get(key, 1) > 0
+        ]
         lines.append(
-            f"| {label} | {sum(values) / len(values):.2f} |" if values else f"| {label} | - |"
+            f"| {label} | {sum(values) / len(values):.2f} | {len(values)} |"
+            if values
+            else f"| {label} | - | 0 |"
         )
     lines += [
         "",
