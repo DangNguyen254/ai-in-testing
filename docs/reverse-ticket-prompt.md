@@ -6,12 +6,12 @@ the style of a few real tickets and test-plan items, gaps included. Isolated on 
 isn't told what the tickets are for. Run it in a **new** session opened on the real suite's
 folder. Paste everything between the lines, unchanged.
 
-Before running it:
-1. Pick the targets: `.scratch/reverse_targets.py` writes
-   `t2t-private/output/reverse-targets.csv` (area, mode, test) from your areas list.
-2. Write `t2t-private/style-examples.txt`: one path per line, relative to `t2t-private`, to
-   the pasted real tickets and test-plan items to copy the style of (2 to 5; mix bugs and
-   features if you have both).
+Before running it (both are done by code, see the status doc of 2026-11-18):
+1. The targets: `.scratch/reverse_targets.py` writes `t2t-private/output/reverse-targets.csv`
+   (area, mode, test) from `t2t-private/output/reverse-areas.csv` (how many per area).
+2. The style: `t2t-private/style-examples.txt`, a few of the kept real tickets (one line
+   each: the ticket file's path), picked by code: a mix, with one or more that leave out the
+   expected result.
 
 ---
 
@@ -22,8 +22,8 @@ a feature request, which then led to the test. Work read-only, except for the fi
 the end. Don't run anything.
 
 Inputs:
-- t2t-private/style-examples.txt: paths (relative to t2t-private) of real tickets and test-plan
-  items. Read them first. They are the style to copy: their length, their wording, their level
+- t2t-private/style-examples.txt: paths (full paths, or relative to t2t-private) of real
+  tickets. Read them first. They are the style to copy: their length, their wording, their level
   of detail, and also what they leave out (many don't write out the expected result when it is
   obvious, or skip the steps, or name the page loosely). Copy that, gaps included.
 - t2t-private/output/reverse-targets.csv: columns area, mode, test. For each row, read the test

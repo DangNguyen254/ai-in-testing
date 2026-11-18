@@ -31,6 +31,11 @@ Inputs:
   (file::class::test); a row with a "class" but no "test" means the class was written for the
   ticket: its tests are the candidates. For a pair, take the test among these that checks that
   file's case.
+- If t2t-private/output/extra-tickets.csv exists (columns key, area): each row is a pasted
+  ticket file (<key>.md in the same tickets folder) with no test named anywhere. Find its test
+  yourself: the test in the "area" folder written for that case (search the folder for the
+  case's behaviour). If no test there does it, the verdict is drop. Check only the rows not yet
+  in pairs-checked.csv.
 - If t2t-private/output/reverse-tickets.csv exists (tickets written afterwards from a test):
   each of its rows is a pair too; the ticket is t2t-private/tickets-reverse/<key>.md and the
   test is given. Check only the rows not yet in pairs-checked.csv.
