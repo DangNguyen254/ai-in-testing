@@ -632,6 +632,16 @@ only a test's own skips, not its class's: a gap to fix. So 10 usable new pairs, 
 the old set (4 test-plan, 1 real): 15 real, suggested 9 training and 6 validation, with
 reverse-written tickets only to top up training.
 
+**Real tickets used up (2026-11-18).** A wider candidate pass (`golden_candidates.py --wide`:
+tickets named at a class, base-class check only a "maybe") gave 21 more; the human read them
+and none was usable. One was dropped in the first round (p01). So the sets have 14 real pairs
+(4 test-plan in the human's area, 10 real tickets) in 5 areas, and no more test-plan items
+from the same feature (it would skew the sets toward it). Plan: validation 5 real; training 9
+real plus 10 reverse-written tickets (`.scratch/make_areas.py`: about 3 pairs per area,
+interpolation 7 in 4 areas, extrapolation 3 in one area with no real pair;
+`.scratch/reverse_targets.py` picked 10 typical tests, none an old golden test). The pair
+check checks reverse tickets too, with the leak check for them.
+
 ## The plan from 2026-11-18 (agreed with the human)
 
 Grouped from the ideas since 2026-11-17; each step's prediction is written before it runs.
