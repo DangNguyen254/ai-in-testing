@@ -17,16 +17,22 @@ the reasons listed below. Work read-only, except for the two files named at the 
 run anything.
 
 Inputs:
-- t2t-private/output/golden-candidates.csv: candidate tickets. Use the rows whose "verdict" is
-  good or maybe (columns "id", "area").
+- t2t-private/output/golden-candidates.csv and, if it exists,
+  t2t-private/output/golden-candidates-2.csv: candidate tickets. Use the rows whose "verdict" is
+  good or maybe (columns "id", "area", "notes"). If t2t-private/output/pairs-checked.csv
+  already exists, leave out the pasted files it already has a row for, and add your rows to
+  it instead of rewriting it.
 - The pasted tickets: Markdown files in one folder, whose path is the value of
   "tickets_dir" under "paths:" in t2t-private/company.yaml (open that file only to read that
   one line). A ticket is pasted as <id>.md, or split into cases as <id>-001.md, <id>-002.md,
   ... (one case per file). Each pasted file is one pair. Skip candidates with no pasted file.
-- t2t-private/output/ticket-ids.csv: the tests that cite each id (rows with that "id" whose
-  "kinds_here" includes docstring or comment; the test is file::class::test). For a pair, take
-  the test among these that checks that file's case.
-Number the pairs p01, p02, ... in the order of the file names. Never open anything else under
+- t2t-private/output/ticket-ids.csv: where each id is named (rows with that "id" whose
+  "kinds_here" includes docstring or comment). A row with a "test" names the test
+  (file::class::test); a row with a "class" but no "test" means the class was written for the
+  ticket: its tests are the candidates. For a pair, take the test among these that checks that
+  file's case.
+Number the pairs in the order of the file names, continuing after the last number already in
+pairs-checked.csv (p01, p02, ... when it doesn't exist). Never open anything else under
 t2t-private.
 
 Many tickets here have no Expected and no Actual section. That is normal and never a reason to
