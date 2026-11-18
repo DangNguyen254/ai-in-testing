@@ -41,7 +41,15 @@ For each pair write one description with these fields:
 - expected_outcome: what must be true at the end, as the test checks it (on the page and in
   the backend).
 - variants: if the test runs several cases (parametrize, several data entries), what varies.
-- Every line of preconditions, steps and expected_outcome gets a source:
+- test_kind: "ui" (it drives the product's pages), "api" (only backend calls) or "hybrid".
+- deployment: where the test runs, as its class and decorators decide it: "cloud",
+  "on_prem" or "both", and the browsers or platforms it is limited to, if any.
+- markers: the test's priority and component, as the test is marked.
+- other: any further thing the test decides that fits none of the fields above (a role or
+  user it runs as, a tenant, a setting it needs on, a time or size limit, ...), one per line.
+  Empty when there is none.
+- Every line of preconditions, steps, expected_outcome and other, and each of test_kind,
+  deployment and markers, gets a source:
   "ticket": the ticket says it, or it follows directly from what the ticket says;
   "decision": the ticket doesn't say it; a person had to decide it (a value, a choice of
   case, where to check, the area);
@@ -61,7 +69,12 @@ Write:
 1. t2t-private/output/reverse-drafts-train.json, exactly this shape:
    {"pairs": {"<id>": {"intent": "...", "area": {"words": "...", "folder": "...",
      "base_class": "..."}, "preconditions": [{"text": "...", "source": "...", "note": ""}],
-     "steps": [...same...], "expected_outcome": [...same...], "variants": ["..."]}}}
+     "steps": [...same...], "expected_outcome": [...same...], "variants": ["..."],
+     "test_kind": {"value": "...", "source": "...", "note": ""},
+     "deployment": {"value": "...", "source": "...", "note": ""},
+     "markers": {"priority": "...", "component": "...", "source": "...", "note": ""},
+     "other": [{"text": "...", "source": "...", "note": ""}]}}}
+   Use only these fields; anything the test decides that fits none of them goes in "other".
 2. t2t-private/output/reverse-drafts-train.md: the same, readable.
 
 Then reply in the chat with ONLY counts, no names of classes, helpers, files, keys, values,
