@@ -590,6 +590,40 @@ log (the model's `thought` was dropped), asked for up to four lookups at once be
 result, and for the whole plan every turn. The agent sessions that found the calls worked in
 one conversation, one lookup at a time.
 
+**Planner v3: the design and the prediction (written before any code, 2026-11-18).**
+`generate.planner.conversation` (off by default), prompt `planner_v3`. Only the loop changes;
+the tools (read, grep, list over the copy), the code check, the rows and the hand-over stay.
+- One conversation, as API messages (system, then user and assistant turns), not a new
+  one-shot prompt per turn. The model's own replies, its reasoning included, stay in the
+  history. Nothing CLI-only (no CLI sessions): the API takes the same messages; the CLI
+  client only stands in for it.
+- One lookup a turn, chosen after seeing the last output. The plan is asked for once, when
+  the model says it has looked enough (or on a forced last turn), not every turn.
+- No "a gap is a correct answer" exit: a gap needs a cited lookup of where the step would be.
+- The first message holds the class's usage table (its calls and its folder's, 40 rows): a
+  start, not a menu.
+- Rows the check sends back go back as a message in the same conversation.
+- Caps from config: about 30 turns (the agent runs used 11 to 15 lookups), a history budget
+  (old tool outputs cut first, the model's replies kept), a forced plan on the last turn.
+
+Prediction, the two tickets of the earlier checks (g06, g13, right template pinned), then the
+agent's six no-template tickets with the area given (a04 a05 a06 a10 a13 a15):
+
+| Measure | v1; v2 | The agent | Predicted v3 |
+|---|---|---|---|
+| Lookups, g06 / g13 | 27 / 26; 0 / 7 | 11 / 11 | 8 or more each |
+| Reference calls in the plan, g06 | 0 of 4; 0 of 4 | 4 of 4 | 3 of 4 or more |
+| Reference calls in the plan, g13 | 2 of 6; 1 of 6 | 4 of 6 | 4 of 6 or more |
+| Reachable reference calls made, the six, no template | tool 1 of 24 (2 runs) | 6 of 12 | 5 of 12 or more (one run each) |
+| Runs stopped by a cap | | | at most one in eight |
+
+If the two pinned tickets reach the agent's numbers, the loop was the difference and the six
+no-template tickets follow. If lookups rise but the right calls don't, the model looks and
+still chooses badly: the usage table and the draft's specific steps (plan steps 2 and 3)
+carry it, not the planner. If lookups stay low, the form of the conversation (a JSON reply
+each turn) is still not the agent loop, and the next question is the API's native tool use.
+Cost: measured on the two tickets first (each turn re-sends the history).
+
 **The new-area base by code: checked free, not wired (2026-11-17).** `generate/newarea.py`
 (an area base: a framework class leading to a suite base, used by no test yet, named by the
 draft's component) was built and tested on the stand-in, then checked on the no-template
