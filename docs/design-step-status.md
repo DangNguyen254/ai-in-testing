@@ -674,6 +674,15 @@ reference lines: a person's test case is terse and the decisions are made while 
 the reference drafts describe the test, not what a person writes; the draft should propose the
 decisions for the person to confirm. Next: the draft score (`.scratch/draft_vs_reverse.py`).
 
+**The warm baseline stopped, the scoring fixed (2026-11-18).** The warm run on the training set
+was stopped after 9 of 44 runs (the human: it re-measures the neighbour case and blocked the
+fixes; it is re-run fresh later, not resumed). Scoring changes (`eval/reference.py`, review
+S2-S4): a reference call counts when the output makes it as resolved or as written (a new class
+scored near 0 before); new `checks_recall` (the `self` chains the reference's assertions read,
+which C2 leaves out), `c2_precision` and `c3_precision`; the report prints the means of all.
+**Numbers from before this are not comparable** on C2 for new classes. Then the no-template
+baseline started (`train-cold-area`, area confirmed, 22 x 2, Haiku API).
+
 ## The plan from 2026-11-18 (agreed with the human)
 
 Grouped from the ideas since 2026-11-17; each step's prediction is written before it runs.
