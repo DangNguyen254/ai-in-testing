@@ -31,6 +31,9 @@ Inputs:
   (file::class::test); a row with a "class" but no "test" means the class was written for the
   ticket: its tests are the candidates. For a pair, take the test among these that checks that
   file's case.
+- If t2t-private/output/reverse-tickets.csv exists (tickets written afterwards from a test):
+  each of its rows is a pair too; the ticket is t2t-private/tickets-reverse/<key>.md and the
+  test is given. Check only the rows not yet in pairs-checked.csv.
 Number the pairs p01, p02, ... in the order of the file names; when pairs-checked.csv already
 existed, number the new ones q01, q02, ... instead. Never open anything else under
 t2t-private.
@@ -51,24 +54,28 @@ it checks), then:
    only in a value or two, or an older or newer copy of the same test in another class or file.
    List them as path::Class::test_method (or a whole file path). Not merely tests of the same
    area: those are fine. Empty when there are none.
-4. verdict:
+4. leak, only for a ticket from reverse-tickets.csv: "yes" if it names what a real ticket
+   wouldn't (class, method, page-object or data-key names, internal values or paths, the exact
+   check), else "no". User-visible labels and values a user would type are fine.
+5. verdict:
    - "keep" when covers is yes;
    - "keep (unclear)" when covers is yes and clear is no (still useful, as a ticket that says
      too little);
    - "drop" only when covers is no, the ticket isn't about a behaviour (a refactor, a
-     deployment or triage item), or the test is switched off for a reason unrelated to the
-     ticket.
+     deployment or triage item), the test is switched off for a reason unrelated to the
+     ticket, or leak is yes.
 
 Write:
 1. t2t-private/output/pairs-checked.csv with columns key,test,kind,set,verdict,hide: key is
-   the pasted file's name without .md; test is path::Class::test_method; kind is real; set is
+   the pasted file's name without .md; test is path::Class::test_method; kind is real (for a
+   row of reverse-tickets.csv, its kind); set is
    empty; hide is the near-twins separated by "; ". One row per pair (added after the rows
    already there, if the file existed).
 2. t2t-private/output/pair-check.md: per pair, the verdict and one line of why (what in the
    test matches the ticket, or why it was dropped).
 
 Then reply in the chat with ONLY pair ids and the short words (covers, clear, how many
-near-twins, verdict), one line per pair, and totals. No names of classes, helpers, files,
+near-twins, leak where checked, verdict), one line per pair, and totals. No names of classes, helpers, files,
 keys, values, tickets or features, and no quotes.
 ```
 
