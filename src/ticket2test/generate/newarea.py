@@ -17,6 +17,7 @@ from __future__ import annotations
 import ast
 import re
 from collections import Counter
+from pathlib import Path, PurePosixPath
 
 from ticket2test.config import Settings
 from ticket2test.index.catalog import ClassEntry
@@ -92,41 +93,117 @@ def area_base(draft: TestCaseDraft, index: IndexData, settings: Settings) -> Cla
     return chosen
 
 
-def import_line(base: ClassEntry, index: IndexData) -> str | None:
-    """How the suite imports the area base: the ``from M import Name`` its own files write most
-    often (a module path can hold a folder name that isn't a Python name, e.g. with a hyphen,
-    and the suite then imports from a root on its path); else the module path when it is a
-    dotted name; else None."""
+def import_line(base: ClassEntry, index: IndexData, test_folder: str | None = None) -> str | None:
+    """How a new test in ``test_folder`` imports the area base, first that applies:
+    - the ``from M import Name`` the suite's own files write most often;
+    - pytest's own rule (its default "prepend" import mode): a test file's first folder that
+      is not a package (no ``__init__.py``) is put on the import path, so a module there, or
+      in a package below it, is imported by its path from that folder;
+    - a relative import when the test's folder is a package holding the base;
+    - the base's module path with one of the suite's import roots taken off (``import_roots``:
+      a module under a folder whose name isn't a Python name, e.g. with a hyphen);
+    - the module path itself when it is a dotted name;
+    else None."""
     seen: Counter[str] = Counter()
+    for node in _absolute_from_imports(index):
+        if any(a.name == base.name and a.asname is None for a in node.names):
+            seen[node.module or ""] += 1
+    if seen:
+        module = min(seen, key=lambda m: (-seen[m], m))
+        return f"from {module} import {base.name}"
+    if test_folder is not None:
+        local = _from_test_basedir(base, index, test_folder)
+        if local is not None:
+            return f"from {local} import {base.name}"
+        relative = _relative_in_package(base, index, test_folder)
+        if relative is not None:
+            return f"from {relative} import {base.name}"
+    for root in import_roots(index):
+        if base.module.startswith(f"{root}."):
+            rest = base.module[len(root) + 1 :]
+            if all(part.isidentifier() for part in rest.split(".")):
+                return f"from {rest} import {base.name}"
+    if all(part.isidentifier() for part in base.module.split(".")):
+        return f"from {base.module} import {base.name}"
+    return None
+
+
+def _from_test_basedir(base: ClassEntry, index: IndexData, test_folder: str) -> str | None:
+    """The base's module as pytest's prepend mode makes it importable from a test in
+    ``test_folder``: relative to the test's basedir (its first folder upwards with no
+    ``__init__.py``); None when the base isn't below that folder or the path isn't Python."""
+    root = Path(index.repo_root)
+    folder = PurePosixPath(test_folder.strip("/"))
+    while str(folder) not in ("", ".") and (root / folder / "__init__.py").is_file():
+        folder = folder.parent
+    base_path = PurePosixPath(base.file_path)
+    try:
+        rest = base_path.relative_to(folder) if str(folder) not in ("", ".") else base_path
+    except ValueError:
+        return None
+    parts = [*rest.parent.parts, rest.stem] if rest.stem != "__init__" else [*rest.parent.parts]
+    if not parts or not all(p.isidentifier() for p in parts):
+        return None
+    return ".".join(parts)
+
+
+def _relative_in_package(base: ClassEntry, index: IndexData, test_folder: str) -> str | None:
+    """``.module`` when the test's folder is a package and the base sits in it or below it
+    (a package whose path above can't be written as a dotted name still imports relatively)."""
+    root = Path(index.repo_root)
+    folder = PurePosixPath(test_folder.strip("/"))
+    if not (root / folder / "__init__.py").is_file():
+        return None
+    try:
+        rest = PurePosixPath(base.file_path).relative_to(folder)
+    except ValueError:
+        return None
+    parts = [*rest.parent.parts, rest.stem]
+    if rest.stem == "__init__" or not all(p.isidentifier() for p in parts):
+        return None
+    return "." + ".".join(parts)
+
+
+def import_roots(index: IndexData) -> list[str]:
+    """The folder prefixes the suite's imports leave out, most used first: ``from a.b import x``
+    written where the file is module ``root.a.b`` makes ``root`` an import root."""
+    modules = {r.info.module for r in index.files.values() if r.info}
+    by_tail: dict[str, list[str]] = {}
+    for module in modules:
+        parts = module.split(".")
+        for i in range(1, len(parts)):
+            by_tail.setdefault(".".join(parts[i:]), []).append(".".join(parts[:i]))
+    roots: Counter[str] = Counter()
+    for node in _absolute_from_imports(index):
+        name = node.module or ""
+        if name in modules:
+            continue  # imported by its full path: no root left out
+        for root in by_tail.get(name, []):
+            roots[root] += 1
+    return sorted(roots, key=lambda r: (-roots[r], r))
+
+
+def _absolute_from_imports(index: IndexData) -> list[ast.ImportFrom]:
+    found: list[ast.ImportFrom] = []
     for record in index.files.values():
         for statement in record.info.imports if record.info else []:
             try:
                 tree = ast.parse(statement.strip())
             except SyntaxError:
                 continue
-            for node in tree.body:
-                if (
-                    isinstance(node, ast.ImportFrom)
-                    and node.level == 0
-                    and node.module
-                    and any(a.name == base.name and a.asname is None for a in node.names)
-                ):
-                    seen[node.module] += 1
-    if seen:
-        module = min(seen, key=lambda m: (-seen[m], m))
-        return f"from {module} import {base.name}"
-    if all(part.isidentifier() for part in base.module.split(".")):
-        return f"from {base.module} import {base.name}"
-    return None
+            found += [
+                n for n in tree.body if isinstance(n, ast.ImportFrom) and n.level == 0 and n.module
+            ]
+    return found
 
 
-def area_context(base: ClassEntry, index: IndexData) -> str:
+def area_context(base: ClassEntry, index: IndexData, test_folder: str | None = None) -> str:
     """What the writer needs to know about the area base: what it is, and its own methods
     (the area's helpers), with their signatures and the first line of their docstrings."""
     record = index.files.get(base.file_path)
     info = record.info if record else None
     cls = next((c for c in info.classes if c.name == base.name), None) if info else None
-    line = import_line(base, index)
+    line = import_line(base, index, test_folder)
     where = f"imported with `{line}`" if line else f"module `{base.module}`"
     lines = [
         f"This feature's area has no tests yet. Its base class in the framework is "
@@ -144,23 +221,25 @@ def area_context(base: ClassEntry, index: IndexData) -> str:
 
 
 def with_area_base(code: str, base: ClassEntry, test_prefix: str, line: str | None) -> str:
-    """The generated module's test class inherits the area base (and imports it with ``line``,
-    from ``import_line``). Code that doesn't parse, has no single test class, or would need an
-    import with no ``line`` to write, is left as written."""
+    """Every test class of the generated module inherits the area base (imported with ``line``,
+    from ``import_line``). Code that doesn't parse, has no test class to change, or would need
+    an import with no ``line`` to write, is left as written; so is a class whose bases span
+    lines or carry a keyword (a metaclass)."""
     try:
         tree = ast.parse(code)
     except SyntaxError:
         return code
-    classes = [
-        n for n in tree.body if isinstance(n, ast.ClassDef) and n.name.startswith(test_prefix)
+    todo = [
+        n
+        for n in tree.body
+        if isinstance(n, ast.ClassDef)
+        and n.name.startswith(test_prefix)
+        and [ast.unparse(b) for b in n.bases] != [base.name]
+        and not n.keywords
+        and all((b.end_lineno or b.lineno) == n.lineno for b in n.bases)
     ]
-    if len(classes) != 1:
+    if not todo:
         return code
-    cls = classes[0]
-    if [ast.unparse(b) for b in cls.bases] == [base.name]:
-        return code
-    if any((b.end_lineno or b.lineno) != cls.lineno for b in cls.bases) or cls.keywords:
-        return code  # bases over several lines, or a metaclass: left as written
     imported = any(
         isinstance(n, ast.ImportFrom) and any((a.asname or a.name) == base.name for a in n.names)
         for n in tree.body
@@ -168,14 +247,15 @@ def with_area_base(code: str, base: ClassEntry, test_prefix: str, line: str | No
     if not imported and line is None:
         return code
     lines = code.split("\n")
-    head = lines[cls.lineno - 1]
-    start = head.index(f"class {cls.name}")
-    tail = (
-        head[head.index(":", start + len(f"class {cls.name}")) :]
-        if "(" not in head[start:]
-        else head[head.index(")", start) + 1 :]
-    )
-    lines[cls.lineno - 1] = f"{head[:start]}class {cls.name}({base.name}){tail}"
+    for cls in todo:  # one line each: the line numbers stay valid
+        head = lines[cls.lineno - 1]
+        start = head.index(f"class {cls.name}")
+        tail = (
+            head[head.index(":", start + len(f"class {cls.name}")) :]
+            if "(" not in head[start:]
+            else head[head.index(")", start) + 1 :]
+        )
+        lines[cls.lineno - 1] = f"{head[:start]}class {cls.name}({base.name}){tail}"
     if not imported and line is not None:
         after = max(
             (

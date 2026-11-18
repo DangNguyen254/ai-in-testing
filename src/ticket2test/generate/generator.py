@@ -247,7 +247,7 @@ def assemble(
             code,
             setup.area_base,
             settings.index.test_class_prefix,
-            import_line(setup.area_base, setup.index),
+            import_line(setup.area_base, setup.index, setup.area_folder),
         )
         formatted = None
         if rebased != code:

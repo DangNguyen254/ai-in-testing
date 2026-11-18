@@ -14,6 +14,7 @@ from ticket2test.generate.newarea import (
     area_base,
     area_context,
     import_line,
+    import_roots,
     with_area_base,
     words,
 )
@@ -90,7 +91,14 @@ def test_the_test_class_is_rebased_onto_the_area_base(area: tuple[IndexData, Set
     assert "from framework.inventory_base import InventoryBase" in out
     assert with_area_base(out, base, "Test", line) == out  # once is enough
     two = code + "\n\nclass TestOther(BaseTest):\n   pass\n"
-    assert with_area_base(two, base, "Test", line) == two  # not a single test class: left alone
+    both = with_area_base(two, base, "Test", line)  # every test class gets the base
+    bases = [
+        [ast.unparse(b) for b in n.bases]
+        for n in ast.parse(both).body
+        if isinstance(n, ast.ClassDef)
+    ]
+    assert bases == [["InventoryBase"], ["InventoryBase"]]
+    assert both.count("from framework.inventory_base import InventoryBase") == 1
     assert with_area_base(code, base, "Test", None) == code  # no import to write: left alone
 
 
@@ -151,3 +159,73 @@ def test_a_confirmed_new_area_gives_a_module_there_on_its_base(
     fake = FakeLLMClient([_reply()] * 4)
     plain = generate_reusing(unconfirmed, pinned(unconfirmed), index, on, fake, "f", "m", STANDIN)
     assert plain.generated is not None and "InventoryBase" not in plain.generated.code
+
+
+def test_a_base_nobody_imports_yet_gets_the_suites_import_root(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> None:
+    """A new area's base under a folder that isn't a Python name: no file imports it yet, so
+    the import root is learnt from how the suite imports its other modules."""
+    repo = tmp_path_factory.mktemp("roots") / "suite"
+    fw = repo / "ui-tests" / "framework"
+    fw.mkdir(parents=True)
+    (fw / "__init__.py").write_text("", encoding="utf-8")
+    (fw / "base.py").write_text("class SuiteBase:\n    pass\n", encoding="utf-8")
+    (fw / "area_base.py").write_text(
+        "from framework.base import SuiteBase\n\n\nclass AreaBase(SuiteBase):\n    pass\n",
+        encoding="utf-8",
+    )
+    tests = repo / "ui-tests" / "tests"
+    tests.mkdir()
+    (tests / "test_other.py").write_text(
+        "from framework.base import SuiteBase\n\n\nclass TestOther(SuiteBase):\n"
+        "    def test_one(self):\n        pass\n",
+        encoding="utf-8",
+    )
+    settings = Settings.model_validate({"paths": {"cache_dir": str(repo.parent / "cache")}})
+    index = update_index(repo, settings)[0]
+    assert index is not None
+    base = index.catalog.class_named("AreaBase")
+    assert base is not None and not base.module.split(".")[0].isidentifier()
+    assert import_roots(index) == [base.module.split(".")[0]]
+    assert import_line(base, index) == "from framework.area_base import AreaBase"
+
+
+def test_a_base_in_the_tests_own_folder_is_imported_as_pytest_would(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> None:
+    """pytest's prepend mode puts a test's first non-package folder on the import path: a base
+    in that folder that nothing imports yet is imported by its file name."""
+    repo = tmp_path_factory.mktemp("basedir") / "suite"
+    area = repo / "new-area"
+    area.mkdir(parents=True)
+    (area / "area_base.py").write_text("class AreaBase:\n    pass\n", encoding="utf-8")
+    (repo / "other").mkdir()
+    (repo / "other" / "test_other.py").write_text(
+        "class TestOther:\n    def test_one(self):\n        pass\n", encoding="utf-8"
+    )
+    settings = Settings.model_validate({"paths": {"cache_dir": str(repo.parent / "cache")}})
+    index = update_index(repo, settings)[0]
+    assert index is not None
+    base = index.catalog.class_named("AreaBase")
+    assert base is not None
+    assert import_line(base, index) is None  # nothing to copy, and the path isn't Python
+    assert import_line(base, index, "new-area") == "from area_base import AreaBase"
+    assert import_line(base, index, "other") is None  # not below that test's folder
+
+
+def test_a_base_in_the_tests_package_is_imported_relatively(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> None:
+    repo = tmp_path_factory.mktemp("package") / "suite"
+    area = repo / "ui-tests" / "area"
+    area.mkdir(parents=True)
+    for folder in (repo / "ui-tests", area):
+        (folder / "__init__.py").write_text("", encoding="utf-8")
+    (area / "area_base.py").write_text("class AreaBase:\n    pass\n", encoding="utf-8")
+    settings = Settings.model_validate({"paths": {"cache_dir": str(repo.parent / "cache")}})
+    index = update_index(repo, settings)[0]
+    assert index is not None
+    base = index.catalog.class_named("AreaBase")
+    assert base is not None
+    assert import_line(base, index, "ui-tests/area") == "from .area_base import AreaBase"
