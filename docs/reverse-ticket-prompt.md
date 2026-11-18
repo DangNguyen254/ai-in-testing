@@ -53,6 +53,9 @@ For each target, write one ticket:
   ## Actual
   ## Acceptance criteria
   KEY is REV-001, REV-002, ... in the order of the targets.
+  Only these sections, never any other: no Test plan, Comments, Attachments, Links or Labels,
+  even when an example has them. Write what a ticket's author knew before the test existed,
+  nothing more: don't add cases, values or checks the examples' level of detail wouldn't have.
 
 Write:
 1. One file per ticket: t2t-private/tickets-reverse/<KEY>.md
