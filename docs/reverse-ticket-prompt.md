@@ -43,19 +43,17 @@ For each target, write one ticket:
   unless the examples do.
 - Don't list every check the test makes: write what a person would have expected; leave the
   rest out, as the examples do.
-- Use this file layout, with only the sections the examples would fill:
-  # <KEY>: <title>
-  ## Type
-  ## Components
-  ## Description
-  ## Steps to reproduce
-  ## Expected
-  ## Actual
-  ## Acceptance criteria
-  KEY is REV-001, REV-002, ... in the order of the targets.
-  Only these sections, never any other: no Test plan, Comments, Attachments, Links or Labels,
-  even when an example has them. Write what a ticket's author knew before the test existed,
-  nothing more: don't add cases, values or checks the examples' level of detail wouldn't have.
+- Use the examples' layout: the same sections, with the same headings and in the same order
+  (feature type, deployment target, browsers, and whatever else they have), each as a
+  "## <heading>" section, under a first line "# <KEY>: <title>". Fill each section the way the
+  examples do, from what the test shows (for a deployment target or a browser, what the test
+  runs on). Leave a section empty or out when the examples often do. KEY is REV-001, REV-002,
+  ... in the order of the targets.
+- A test plan section, if the examples have one: write it at their level of detail, as its
+  author would have before the test existed; don't copy the test's steps and checks one for
+  one.
+- Write what a ticket's author knew before the test existed, nothing more: don't add cases,
+  values or checks the examples' level of detail wouldn't have.
 
 Write:
 1. One file per ticket: t2t-private/tickets-reverse/<KEY>.md
