@@ -683,6 +683,16 @@ which C2 leaves out), `c2_precision` and `c3_precision`; the report prints the m
 **Numbers from before this are not comparable** on C2 for new classes. Then the no-template
 baseline started (`train-cold-area`, area confirmed, 22 x 2, Haiku API).
 
+**The code-built list and the picker: parked, not dropped (the human, 2026-11-18).** The
+picking measured 0.42 against a list holding 0.75-0.80, but it chose for draft lines that don't
+name the specific steps, in one call, warm, scored with the old C2 (blind to checks and
+writes). It stays a part of the design: the code-built list as the planner's input in place of
+raw file search, the confirmed draft saying what each step is, the chooser picking per
+confirmed step, code checking every pick, unfilled slots as `<<NEEDS: ...>>` sentinels the
+validator rejects (from the design session's review). Measured together, with the fixed score.
+The free check running now (`.scratch/candidate_recall.py`) asks whether code can build such a
+list with no test to copy.
+
 ## The plan from 2026-11-18 (agreed with the human)
 
 Grouped from the ideas since 2026-11-17; each step's prediction is written before it runs.
