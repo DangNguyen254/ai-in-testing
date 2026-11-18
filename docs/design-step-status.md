@@ -590,6 +590,23 @@ not in the golden set): 42 good and 2 maybe of 93 ids cited in a test, in 5 area
 a data entry; list in `t2t-private/output/golden-candidates.csv`. The human checks only the
 tickets (`docs/golden-ticket-criteria.md`).
 
+**Two free checks on the other session's no-neighbour ideas (2026-11-18).**
+- **The contract card** (`.scratch/card_coverage.py`, the no-template copies, the area's base
+  given): of 98 routine rows, the base's own members hold 42% and a card built by code (the
+  base's lineage, plus the family's majority decorators, common calls, ending calls and data
+  paths) 54%: setup 52 of 75, data 0 of 15, calls 0 of 5. Of 44 setup rows a draft line asks
+  for, base 86%, card 93%. In 4 of 14 pairs the base has no other test class at all, so the
+  family has nothing to give, and data never comes from it. The card adds about 12 points over
+  the confirmed base, all of it decorators; not built as its own step (a cheap add to the area
+  note later, if anything).
+- **The stricter draft's four slots** (`.scratch/decision_slots.py`): of the 41 specific rows
+  no draft line names, 6 are backend (an expectation section or a validation check) and none
+  register as a UI path (calls through a local don't start at the page root, so that is a
+  floor); the rest are helper calls 13, setup 11, starting state 7, custom data keys 4. So a
+  draft that asks only for the UI path, backend path, sample response and flow order covers a
+  minority; it should also propose the starting state and the setup variant, and the helper
+  calls are the planner's job.
+
 ## The plan from 2026-11-18 (agreed with the human)
 
 Grouped from the ideas since 2026-11-17; each step's prediction is written before it runs.
