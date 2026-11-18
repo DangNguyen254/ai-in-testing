@@ -2,7 +2,7 @@
 
 The tool's draft (the step a person reviews) has nothing to be judged against: no draft
 written by a person exists. This asks a session that reads the real suite to write, for each
-golden ticket, the test-case description a Quality Engineer would have written for the test
+training pair (`t2t-private/sets/train.json`), the test-case description a Quality Engineer would have written for the test
 the team really has, and to mark which lines come from the ticket and which are decisions a
 person adds. It is model-made, so a proxy, not ground truth.
 
@@ -14,19 +14,18 @@ that ran an earlier prompt. Paste everything between the lines, unchanged.
 ---
 
 ```text
-You are a Quality Engineer. For 15 tickets of this product, a test was already automated in
+You are a Quality Engineer. For 22 tickets of this product, a test was already automated in
 this repository. For each one, write the test-case description a careful QE would have
 written before automating it: the description that test implements.
 
 Work read-only, except for the two files named at the end. Don't run anything.
 
 Inputs:
-- t2t-private/golden.json: a list "pairs". For each pair use ONLY "id", "ticket" and "tests".
-  The ticket's text is in the folder named by "tickets_dir" in the same file, as
+- t2t-private/sets/train.json: a list "pairs". For each pair use ONLY "id", "ticket" and
+  "tests". The ticket's text is in the folder named by "tickets_dir" in the same file, as
   <ticket>.md. "tests" names the automated test as path::Class::test_method, in this
-  repository. IGNORE every other field, and never open anything under t2t-private/output, nor
-  any folder outside this repository and that one file and folder. In particular do not open
-  "draft_file" or any file it names.
+  repository. IGNORE every other field, and never open anything else under t2t-private, nor
+  any folder outside this repository and that one file and folder.
 - For each test: read it, its class (setup, decorators, base classes), the helpers it calls,
   and its data entry (the JSON file next to the test file; the entry whose id field equals the
   test's name, with a parametrize suffix if any).
@@ -59,11 +58,11 @@ Rules:
   mark the lines "decision".
 
 Write:
-1. t2t-private/output/reverse-drafts.json, exactly this shape:
+1. t2t-private/output/reverse-drafts-train.json, exactly this shape:
    {"pairs": {"<id>": {"intent": "...", "area": {"words": "...", "folder": "...",
      "base_class": "..."}, "preconditions": [{"text": "...", "source": "...", "note": ""}],
      "steps": [...same...], "expected_outcome": [...same...], "variants": ["..."]}}}
-2. t2t-private/output/reverse-drafts.md: the same, readable.
+2. t2t-private/output/reverse-drafts-train.md: the same, readable.
 
 Then reply in the chat with ONLY counts, no names of classes, helpers, files, keys, values,
 tickets or features, and no quotes:
