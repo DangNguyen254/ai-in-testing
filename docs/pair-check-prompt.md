@@ -28,13 +28,18 @@ Inputs:
 Number the pairs p01, p02, ... in the order of the file names. Never open anything else under
 t2t-private.
 
+Many tickets here have no Expected and no Actual section. That is normal and never a reason to
+drop or downgrade a pair: read the expected result from the ticket's title and description
+("Rule not saved after edit" means it should be saved after edit; "the button does
+nothing" means it should work).
+
 For each pair, read the ticket and the test (and enough of its class and data entry to see what
 it checks), then:
 1. covers: "yes" if the test checks the behaviour the ticket is about, also when it checks more,
    or checks it in its own way; "no" only if it tests a different behaviour.
-2. clear: "yes" if a reader can tell what to do and what should be true at the end, also when
-   it is only implied (a title like "the button does nothing" means it should work; steps may be
-   loose); "no" if it can't be told at all.
+2. clear: "yes" if a reader can tell what to do and what should be true at the end, from any
+   part of the ticket, the title included; steps may be loose or only implied. "no" only if
+   neither can be told at all.
 3. near-twins: other tests the answer could be copied from: a test that differs from this one
    only in a value or two, or an older or newer copy of the same test in another class or file.
    List them as path::Class::test_method (or a whole file path). Not merely tests of the same
