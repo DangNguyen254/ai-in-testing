@@ -19,9 +19,10 @@ run anything.
 Inputs:
 - t2t-private/output/golden-candidates.csv: candidate tickets. Use the rows whose "verdict" is
   good or maybe (columns "id", "area").
-- The pasted tickets: the folder named by "tickets_dir" in t2t-private/golden.json. A ticket is
-  pasted as <id>.md, or split into cases as <id>-001.md, <id>-002.md, ... (one case per file).
-  Each pasted file is one pair. Skip candidates with no pasted file.
+- The pasted tickets: Markdown files in one folder, whose path is the value of
+  "tickets_dir" under "paths:" in t2t-private/company.yaml (open that file only to read that
+  one line). A ticket is pasted as <id>.md, or split into cases as <id>-001.md, <id>-002.md,
+  ... (one case per file). Each pasted file is one pair. Skip candidates with no pasted file.
 - t2t-private/output/ticket-ids.csv: the tests that cite each id (rows with that "id" whose
   "kinds_here" includes docstring or comment; the test is file::class::test). For a pair, take
   the test among these that checks that file's case.
