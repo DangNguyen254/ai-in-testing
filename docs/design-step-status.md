@@ -693,6 +693,20 @@ validator rejects (from the design session's review). Measured together, with th
 The free check running now (`.scratch/candidate_recall.py`) asks whether code can build such a
 list with no test to copy.
 
+**The cold candidate-list check is void; it found two measurement gaps (2026-11-18).**
+`.scratch/candidate_recall.py` read the references with the scorer's `_function`, which fails on
+3 of the 22 training references (t12, t15, t17: the index's `usage._function` reads them), so
+**those pairs score C2, writes and checks as a free 1.0**; and it built candidates from page
+chains and the base only. Not to be read. What it showed by the way: the 22 references make
+226 calls; C2 sees those through `self` (91) and through locals bound to a `self` chain (52);
+**64 (about 30%) go through module-level names (imported helper functions and classes) and
+are invisible to C2, the usage table and the catalog's chains**; 11 are builtins, 7 on locals
+from a constructor or call. And for most real pairs the reference's members went with the
+folder: the area's own helpers, inside its test files, which a new feature doesn't have yet
+(the missing-piece proposals' case). To do after the cold run (src changes): the scorer reads
+with the robust parser and the cold run is rescored; module-level calls counted, resolved to
+what they name, plumbing left out; then the candidate check again.
+
 ## The plan from 2026-11-18 (agreed with the human)
 
 Grouped from the ideas since 2026-11-17; each step's prediction is written before it runs.
