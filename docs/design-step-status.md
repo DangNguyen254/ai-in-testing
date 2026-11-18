@@ -552,6 +552,44 @@ give (12 of 22 share a base): the comparison is by written name, and references 
 or aliased names; not chased, since the place itself lands. Kept as is, both switches off by
 default; next is the draft proposing the specific steps (the 40 "decision" items).
 
+**The four lost tickets re-run (2026-11-18, `area-confirmed-fix`, 8 runs, 3 timed out and
+were resumed): all 30 runs now made.** Over the 30 (loose): folder 28 of 30; setup rows 90 of
+90; routine 78% (`cold-area` 44%); asked 32% (18%); asked calls 17 of 154, 11% (6%); checks
+15% (12%); data 25% (22%); reachable reference calls made 3 of 26 (1 of 26). The reading above
+stands: the place and the routine land, the specific steps don't.
+
+**The base class: the rewrite applied in only 12 of 30 (`.scratch/rebase_why.py`, counts
+only).** Every reference writes the given base, so the base measure was not the cause. The
+other 18:
+- 8 (a01, a05, a06, a07): no import line in the copy. The only files importing the base were
+  in the removed folder, and its module path isn't importable (a hyphen). This is the real
+  new-area case too: nobody imports the base yet.
+- 8 (a04, a11, a12, a13): the writer made two test classes; the rewrite only handles one.
+- 2 (a09): the base is defined inside the removed folder; not in the copy at all.
+Two general fixes, not fitted to tickets: learn the import roots from how the suite imports
+any module (the folder prefix its imports strip), and rewrite every test class that lacks
+the base. Free to check with `rebase_why.py` ("would apply now"); no paid run needed to see
+whether it applies. The step-truth numbers would barely move: setup is already 90 of 90.
+
+## The plan from 2026-11-18 (agreed with the human)
+
+Grouped from the ideas since 2026-11-17; each step's prediction is written before it runs.
+
+| # | Step | Status |
+|---|---|---|
+| 0 | `area-confirmed` scored: the no-template baseline with the area given | done (above) |
+| 1 | **A valid golden set**: references written for their ticket, not parked tests (11 of 15 today are a feature test a bug broke). The human's own ticket-test pairs first; tickets reverse-written from typical tests for breadth (diagnosis only). Re-measure the baselines on it | needs the human |
+| 2 | **The draft's yardstick**: reverse drafts on the new set, scored harder: how many of the decision items (data, calls, setup, checks) the draft proposes; a "missing" flag counts only when neither the ticket nor the suite answers it; a proposal counts when the person keeps it | after 1 |
+| 3 | **The draft proposes** the area (built), the specific steps, data and checks, as best guesses or questions | after 2 |
+| 4 | **Planner v3, one conversation**: the model's own turns stay in the history, one lookup a turn chosen from the last result, explore first and return the plan at the end, no "a gap is correct" exit, starts from the usage table; the code check stays. Caps from config: turns (about 30, like the agent runs), history size (old outputs cut first, the model's notes kept), a last turn that forces the plan. The client already sends a message history. Two tickets first, then 15 x 2 | stand-in first, free |
+| 5 | Data from entries elsewhere, values flagged | later |
+| 6 | Held-out set once, then the blind try | last |
+
+Why planner v3 differs from v1/v2: they sent a new one-shot call each turn with only the tool
+log (the model's `thought` was dropped), asked for up to four lookups at once before any
+result, and for the whole plan every turn. The agent sessions that found the calls worked in
+one conversation, one lookup at a time.
+
 **The new-area base by code: checked free, not wired (2026-11-17).** `generate/newarea.py`
 (an area base: a framework class leading to a suite base, used by no test yet, named by the
 draft's component) was built and tested on the stand-in, then checked on the no-template
