@@ -682,6 +682,36 @@ API's tool use: the CLI stand-in has no custom tools without its own (CLI-only) 
 which the human ruled out. Three versions of the planner have now failed on these two
 tickets; no prompt change is tried on them (method point 8). The switch stays off.
 
+**The human's reading (2026-11-18): the exit was never closed.** v3 changed the prompt ("never
+make a gap of a line you haven't looked for") but not the code that accepts the plan: a gap
+row passes with any note, a plan of gaps after three lookups passes, and refused members
+become gaps at the round cap. So stopping early cost the model nothing in all three versions,
+and the JSON form of a turn is not shown to be the cause. The fix is in the passing
+conditions, by code, not in the prompt.
+
+**Evidence-checked plans: the prediction, written before the code (2026-11-18).**
+`generate.planner.require_evidence` (off by default), with `min_lookups`:
+- a gap row passes only with evidence from this conversation: a lookup about its line (a
+  search pattern or a path read that shares a word with the line's text) or a note that names
+  a file read or searched; otherwise it goes back as `no_evidence`;
+- a plan returned after fewer than `min_lookups` lookups goes back unread ("look first");
+- a call or check row still needs its member shown in an output (as before).
+Measured with v3 (the conversation), template pinned, one run each, on the six tickets the
+agent ran with neighbours. g06 and g13 are reported apart: the idea came from them.
+
+| Measure | v3 on g06, g13 | The agent (six) | Predicted, the other four (g04 g05 g10 g15) | Predicted, g06 g13 |
+|---|---|---|---|---|
+| Lookups a ticket (median) | 6, 3 | 13 | 8 or more | 8 or more |
+| Gap rows a plan | 8, 2 | | half of v1's or fewer | 3 or fewer each |
+| C2 of the written test, mean (the agent; `right-template`) | 0.25, 0.67 | 0.69 (0.42) | 0.55 or more | g06 0.50 or more |
+| Runs stopped by a cap | | | at most 1 of 4 | at most 1 of 2 |
+
+Reading: lookups and C2 up together: the open exit was the cause, and the 15 x 2 run follows.
+Lookups up, C2 flat: the model now looks and still chooses badly (then the draft's specific
+steps and the usage table carry it). Lookups flat because it runs into the caps returning gaps
+again and again: the turn's form is the next suspect, and that needs the API's tool use.
+Cost: about 0.10 USD a ticket on v3, so about 0.60 for the six.
+
 **The new-area base by code: checked free, not wired (2026-11-17).** `generate/newarea.py`
 (an area base: a framework class leading to a suite base, used by no test yet, named by the
 draft's component) was built and tested on the stand-in, then checked on the no-template
