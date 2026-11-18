@@ -31,8 +31,8 @@ Inputs:
   (file::class::test); a row with a "class" but no "test" means the class was written for the
   ticket: its tests are the candidates. For a pair, take the test among these that checks that
   file's case.
-Number the pairs in the order of the file names, continuing after the last number already in
-pairs-checked.csv (p01, p02, ... when it doesn't exist). Never open anything else under
+Number the pairs p01, p02, ... in the order of the file names; when pairs-checked.csv already
+existed, number the new ones q01, q02, ... instead. Never open anything else under
 t2t-private.
 
 Many tickets here have no Expected and no Actual section. That is normal and never a reason to
@@ -62,7 +62,8 @@ it checks), then:
 Write:
 1. t2t-private/output/pairs-checked.csv with columns key,test,kind,set,verdict,hide: key is
    the pasted file's name without .md; test is path::Class::test_method; kind is real; set is
-   empty; hide is the near-twins separated by "; ". One row per pair.
+   empty; hide is the near-twins separated by "; ". One row per pair (added after the rows
+   already there, if the file existed).
 2. t2t-private/output/pair-check.md: per pair, the verdict and one line of why (what in the
    test matches the ticket, or why it was dropped).
 
