@@ -177,12 +177,12 @@ def _generate_reusing(
     if area is not None:  # a confirmed new area: a module there, on the area's base
         outcome.notes.append(f"new area: a module in its folder on its base {area[0].name}")
         kind = "module"
-        text = area_context(area[0], index)
+        text = area_context(area[0], index, area[1])
         conventions = f"{conventions}\n\n{text}" if conventions else text
 
     if settings.generate.planner.enabled and kind in ("method", "module"):
         outcome.plan = _plan(
-            outcome, draft, decision, kind, retrieval, index, settings, client, repo_root
+            outcome, draft, decision, kind, retrieval, index, settings, client, repo_root, area
         )
         text = plan_context(outcome.plan, draft) if outcome.plan is not None else ""
         if text:
@@ -482,10 +482,11 @@ def _plan(
     settings: Settings,
     client: LLMClient,
     repo_root: Path,
+    area: tuple[ClassEntry, str] | None = None,
 ) -> Plan | None:
-    """The planning step, for the class the test goes into (a method) or is built like (a new
-    module). A plan that can't be made is a note, never a failed run: the test is then written
-    as without the planner."""
+    """The planning step, for the class the test goes into (a method), is built like (a new
+    module), or is built on (a confirmed new area: its base class). A plan that can't be made
+    is a note, never a failed run: the test is then written as without the planner."""
     from ticket2test.generate.generator import GenerationError, _template
 
     try:
@@ -500,11 +501,15 @@ def _plan(
         if decision.kind == "module" and decision.target
         else (template.class_name if template is not None else None)
     )
+    if area is not None:  # a new area: its tests will be built on the confirmed base
+        class_name, class_file = area[0].name, area[0].file_path
     if not class_name:
         outcome.notes.append("planner: no class to plan in")
         return None
     class_file = (
-        method[1]
+        class_file
+        if area is not None
+        else method[1]
         if method is not None
         else decision.target_file or (template.file_path if template is not None else "")
     )

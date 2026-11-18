@@ -48,6 +48,18 @@ class PlannerStep(BaseModel):
     done: bool
 
 
+class ConversationStep(BaseModel):
+    """One reply in the planner's conversation (``prompts/planner_v3.md``): one lookup while
+    looking, or the whole plan when done."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    thought: str = Field(max_length=1500)
+    action: list[PlanAction] = Field(max_length=1)
+    done: bool
+    rows: list[PlanRow] = Field(max_length=60)
+
+
 class CheckedRow(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 

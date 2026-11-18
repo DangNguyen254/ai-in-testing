@@ -24,6 +24,7 @@ from ticket2test.config import Settings
 from ticket2test.generate.entries import function_of
 from ticket2test.generate.filetools import FileTools
 from ticket2test.index.indexer import IndexData
+from ticket2test.index.usage import render_scope
 from ticket2test.llm.base import LLMClient, LLMRequest, Message
 from ticket2test.llm.factory import model_name
 from ticket2test.llm.schema import strict_schema
@@ -31,7 +32,15 @@ from ticket2test.llm.structured import complete_structured
 from ticket2test.models.chunk import Chunk
 from ticket2test.models.draft import TestCaseDraft
 from ticket2test.models.generated import GeneratedTest
-from ticket2test.models.plan import CheckedRow, Plan, PlannerStep, PlanRow, PlanStop, RowVerdict
+from ticket2test.models.plan import (
+    CheckedRow,
+    ConversationStep,
+    Plan,
+    PlannerStep,
+    PlanRow,
+    PlanStop,
+    RowVerdict,
+)
 from ticket2test.prompts import load_prompt
 from ticket2test.retrieve.investigator import _Transcript
 from ticket2test.security import scrub_text
@@ -143,6 +152,8 @@ def make_plan(
     class is built like, and its file. ``template``: the closest existing test, named as a
     second place to read. ``repo_root``: the copy of the suite the tools read."""
     cfg = settings.generate.planner
+    if cfg.conversation:
+        return converse(draft, template, class_name, class_file, index, settings, client, repo_root)
     prompt = load_prompt(cfg.prompt, settings.paths.prompts_dir)
     tools = FileTools(repo_root, settings)
     transcript = _Transcript(cfg.max_transcript_chars)
@@ -306,3 +317,176 @@ def unmade(plan: Plan, generated: GeneratedTest) -> list[str]:
         if r.kind in ("call", "check")
         and r.member.removesuffix("()").rpartition(".")[2] not in names
     ]
+
+
+def _final(checked: list[CheckedRow]) -> list[CheckedRow]:
+    """A member that isn't there is a gap, named, never a guess."""
+    return [
+        row
+        if row.verdict not in ("missing", "no_member", "unseen")
+        else row.model_copy(update={"kind": "gap"})
+        for row in checked
+    ]
+
+
+def _usage(index: IndexData, settings: Settings, class_name: str, class_file: str) -> str:
+    """The class's usage table (its tests' calls, then its folder's), for the first message."""
+    from ticket2test.generate.pick import table_rows  # pick imports this module
+
+    limit = settings.generate.planner.usage_rows
+    if not class_file or limit == 0:
+        return "(not shown)"
+    rows = table_rows(index, settings, class_file, class_name)
+    return render_scope(rows, limit) if rows else "(no tests here yet: nothing to start from)"
+
+
+def _fit(messages: list[Message], tool_turns: list[int], budget: int) -> int:
+    """Cut the oldest tool outputs (never the model's own replies, never the first message)
+    until the tool outputs fit ``budget`` characters. Returns how many are cut so far."""
+    total = sum(len(messages[i].content) for i in tool_turns)
+    cut = 0
+    for i in tool_turns:
+        text = messages[i].content
+        if text.startswith("(output removed"):
+            cut += 1
+            continue
+        if total <= budget or i == tool_turns[-1]:
+            break
+        head = text.split("\n", 1)[0]
+        short = f"(output removed to fit; what you wrote about it stands) {head}"
+        total -= len(text) - len(short)
+        messages[i] = Message(role="user", content=short)
+        cut += 1
+    return cut
+
+
+def converse(
+    draft: TestCaseDraft,
+    template: Chunk | None,
+    class_name: str,
+    class_file: str,
+    index: IndexData,
+    settings: Settings,
+    client: LLMClient,
+    repo_root: Path,
+) -> Plan:
+    """The planner as one conversation (``generate.planner.conversation``): the model's own
+    replies stay in the history, it asks for one lookup a turn and returns the plan once; code
+    checks the plan and sends failing rows back in the same conversation. Capped by
+    ``conversation_turns`` over all rounds (the last turn asks for the plan) and
+    ``max_rounds``; tool outputs beyond ``max_transcript_chars`` are cut, oldest first."""
+    cfg = settings.generate.planner
+    prompt = load_prompt(cfg.conversation_prompt, settings.paths.prompts_dir)
+    tools = FileTools(repo_root, settings)
+    lines = draft_lines(draft)
+    start = (
+        f"{template.file_path}, lines {template.start_line}-{template.end_line} "
+        f"({template.symbol_name})"
+        if template is not None
+        else "(none)"
+    )
+    messages: list[Message] = [
+        Message(role="system", content=prompt.system),
+        Message(
+            role="user",
+            content=prompt.render_user(
+                intent=scrub_text(draft.intent),
+                draft_lines=scrub_text("\n".join(f"{label}. {text}" for label, text in lines)),
+                class_name=class_name,
+                class_file=class_file or "(not known)",
+                starting_point=scrub_text(start),
+                usage=scrub_text(_usage(index, settings, class_name, class_file)),
+                max_turns=str(cfg.conversation_turns),
+            ),
+        ),
+    ]
+    tool_turns: list[int] = []  # positions of the messages that carry a tool output
+    shown: set[str] = set()
+    seen: set[tuple[str, str]] = set()
+    sent_back: Counter[str] = Counter()
+    checked: list[CheckedRow] = []
+    turns = rounds = llm_calls = tool_calls = outputs_cut = dropped = 0
+    stopped: PlanStop = "turn_budget"
+    planned = False
+    while turns < cfg.conversation_turns:
+        turns += 1
+        dropped = _fit(messages, tool_turns, cfg.max_transcript_chars)
+        result = complete_structured(
+            client,
+            LLMRequest(
+                messages=tuple(messages),
+                temperature=settings.llm.temperature,
+                seed=settings.llm.seed,
+                max_output_tokens=min(settings.llm.max_output_tokens, 4000),
+                json_schema=strict_schema(ConversationStep),
+                model=model_name(settings, "plan"),
+            ),
+            ConversationStep,
+            max_retries=settings.llm.max_retries_on_bad_json,
+        )
+        llm_calls += result.attempts
+        step = result.value
+        messages.append(Message(role="assistant", content=step.model_dump_json()))
+        left = cfg.conversation_turns - turns
+        last = "\n\nThis is your last turn: return the plan now (done true)." if left == 1 else ""
+        if step.done:
+            rounds += 1
+            planned = True
+            checked = check_rows(list(step.rows), lines, class_name, index, shown)
+            failing = [r for r in checked if r.verdict in _SENT_BACK]
+            if not failing:
+                stopped = "done"
+                break
+            if rounds >= cfg.max_rounds or left == 0:
+                stopped = "round_cap" if rounds >= cfg.max_rounds else "turn_budget"
+                break
+            sent_back.update(r.verdict for r in failing)
+            messages.append(
+                Message(
+                    role="user",
+                    content="The check sent these rows back:\n"
+                    + _feedback(failing)
+                    + "\nLook up what you need (one lookup a turn), then return the whole plan."
+                    + last,
+                )
+            )
+            continue
+        if not step.action:
+            messages.append(
+                Message(
+                    role="user",
+                    content="Ask for one lookup, or return the plan with done true." + last,
+                )
+            )
+            continue
+        action = step.action[0]
+        call = f"{action.tool}({action.arg!r})"
+        if (action.tool, action.arg) in seen:
+            output = "(already run; its output is earlier in this conversation)"
+        else:
+            seen.add((action.tool, action.arg))
+            output = tools.run(action)
+            tool_calls += 1
+            outputs_cut += "... (cut at " in output[-60:]
+            shown |= set(_WORD.findall(output))
+        tool_turns.append(len(messages))
+        messages.append(
+            Message(role="user", content=f"> {call}\n<tool_output>\n{output}\n</tool_output>{last}")
+        )
+    if not planned:
+        checked = check_rows([], lines, class_name, index, shown)
+    return Plan(
+        class_name=class_name,
+        rows=_final(checked),
+        turns=turns,
+        max_turns=cfg.conversation_turns,
+        rounds=rounds,
+        max_rounds=cfg.max_rounds,
+        stopped=stopped,
+        near_cap=turns >= cfg.conversation_turns - 1 or rounds >= cfg.max_rounds > 1,
+        sent_back=dict(sent_back),
+        tool_calls=tool_calls,
+        outputs_cut=outputs_cut,
+        outputs_dropped=dropped,
+        llm_calls=llm_calls,
+    )

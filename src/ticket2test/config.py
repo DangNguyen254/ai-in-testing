@@ -422,6 +422,12 @@ class PlannerSettings(_Section):
     grep_hits: int = Field(default=60, ge=5)  # lines one grep returns
     max_output_chars: int = Field(default=16000, ge=500)  # per lookup
     max_transcript_chars: int = Field(default=120000, ge=2000)  # older output is dropped
+    # One conversation instead of a new prompt each turn (prompt planner_v3): the model's own
+    # replies stay in the history, one lookup a turn, the plan returned once at the end.
+    conversation: bool = False
+    conversation_prompt: str = "planner_v3"
+    conversation_turns: int = Field(default=30, ge=2, le=60)  # over all rounds
+    usage_rows: int = Field(default=40, ge=0, le=200)  # the class's usage table in the start
 
 
 class PickSettings(_Section):

@@ -233,3 +233,90 @@ def test_a_member_the_catalog_cant_type_needs_to_have_been_shown(index: IndexDat
     assert seen[1].verdict == "unknown"
     unseen = check_rows(rows, lines, "TestRules", index, {"params"})
     assert unseen[1].verdict == "unseen"
+
+
+def _say(
+    rows: list[dict[str, str]] | None = None,
+    action: tuple[str, str] | None = None,
+    done: bool = False,
+) -> str:
+    return json.dumps(
+        {
+            "thought": "noted",
+            "action": [{"tool": action[0], "arg": action[1]}] if action else [],
+            "done": done,
+            "rows": rows or [],
+        }
+    )
+
+
+def test_the_conversation_keeps_the_models_own_replies_and_one_lookup_a_turn(
+    index: IndexData, tmp_path: Path
+) -> None:
+    """generate.planner.conversation: each request is the whole conversation so far (API
+    messages: the model's earlier replies as assistant turns, each output as a user turn); the
+    plan is checked once at the end and failing rows go back in the same conversation."""
+    template = next(c for c in index.chunks if c.id == TEMPLATE_CHUNK)
+    wrong = [r for r in GOOD if r["line"] != "E"] + [_row("E", "check", "self.verify_everything")]
+    fake = FakeLLMClient(
+        [
+            _say(action=("read", FILE)),
+            _say(action=("grep", "def verify_targets")),
+            _say(wrong, done=True),
+            _say(GOOD, done=True),
+        ]
+    )
+    settings = _on(tmp_path, conversation=True)
+    plan = make_plan(_draft(), template, "TestRules", FILE, index, settings, fake, STANDIN)
+    assert (plan.turns, plan.rounds, plan.stopped, plan.tool_calls) == (4, 2, "done", 2)
+    assert plan.sent_back == {"missing": 1} and [r.verdict for r in plan.rows] == ["ok"] * 6
+    first, second, _third, fourth = (r.messages for r in fake.requests)
+    assert [m.role for m in first] == ["system", "user"]
+    assert "U1: `self." in first[1].content  # the class's usage table is the start
+    assert [m.role for m in fourth] == ["system", "user"] + ["assistant", "user"] * 3
+    assert fourth[2].content == fake_reply(0) and "tests/rules/test_rules.py" in fourth[3].content
+    assert "- E `self.verify_everything`: the class this leads to has no such member" in (
+        fourth[-1].content
+    )
+    assert second[:3] == (*first[:2], second[2])  # the history only grows
+
+
+def fake_reply(n: int) -> str:
+    from ticket2test.models.plan import ConversationStep
+
+    return ConversationStep.model_validate_json(
+        _say(action=("read", FILE)) if n == 0 else _say()
+    ).model_dump_json()
+
+
+def test_the_conversation_is_capped_and_its_last_turn_asks_for_the_plan(
+    index: IndexData, tmp_path: Path
+) -> None:
+    template = next(c for c in index.chunks if c.id == TEMPLATE_CHUNK)
+    fake = FakeLLMClient([_say(action=("grep", f"name_{n}")) for n in range(10)])
+    settings = _on(tmp_path, conversation=True, conversation_turns=3, max_transcript_chars=2000)
+    plan = make_plan(_draft(), template, "TestRules", FILE, index, settings, fake, STANDIN)
+    assert len(fake.requests) == 3 and (plan.turns, plan.stopped) == (3, "turn_budget")
+    assert "This is your last turn" in fake.requests[2].messages[-1].content
+    assert all(r.verdict == "not_planned" for r in plan.rows)  # no plan: every line a gap
+    assert plan.near_cap
+
+
+def test_old_outputs_are_cut_first_and_the_models_replies_kept(
+    index: IndexData, tmp_path: Path
+) -> None:
+    template = next(c for c in index.chunks if c.id == TEMPLATE_CHUNK)
+    fake = FakeLLMClient(
+        [
+            _say(action=("read", FILE)),
+            _say(action=("read", "framework/base_test.py")),
+            _say(GOOD, done=True),
+        ]
+    )
+    settings = _on(tmp_path, conversation=True, max_transcript_chars=2000)
+    plan = make_plan(_draft(), template, "TestRules", FILE, index, settings, fake, STANDIN)
+    last = fake.requests[-1].messages
+    assert last[3].content.startswith("(output removed to fit; what you wrote about it stands)")
+    assert last[2].role == "assistant" and "framework/base_test.py" not in last[3].content
+    assert "<tool_output>" in last[5].content  # the newest output is never cut
+    assert plan.outputs_dropped == 1 and plan.stopped == "done"

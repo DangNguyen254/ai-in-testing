@@ -190,6 +190,10 @@ generate:
     grep_hits: 60                 # lines one grep returns
     max_output_chars: 16000       # per lookup
     max_transcript_chars: 120000  # older output is dropped from the model's view
+    conversation: false           # one conversation, one lookup a turn, the plan at the end
+    conversation_prompt: planner_v3
+    conversation_turns: 30        # over all rounds; the last one forces the plan
+    usage_rows: 40                # the class's usage table in the first message
   pick:                           # members picked from the usage table, one call (measured alone)
     prompt: pick_v1
     max_rows: 40                  # rows of the class's and folder's table shown
