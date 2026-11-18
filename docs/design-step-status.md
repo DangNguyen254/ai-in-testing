@@ -607,6 +607,15 @@ tickets (`docs/golden-ticket-criteria.md`).
   minority; it should also propose the starting state and the setup variant, and the helper
   calls are the planner's job.
 
+**The current golden pairs checked by code (2026-11-18, `.scratch/golden_validity.py`):** 10
+of 15 references are parked by their own ticket (g01, g04-g11, g13): a feature test the
+ticket broke, not one written for it; those pairs are not valid as "the test for this ticket"
+(their areas still are). The other 5 (g02, g03, g12, g14, g15) are not parked, but no test
+names its ticket, so code can't confirm them: the human checks each in the tracker (a fix or
+link that added that test). The 44 candidates sit in 5 folders: 16 in the folder of g02, g03,
+g14 and g15; 7 in g08's; 8 in g09's and g10's; 13 outside every golden folder; none in the
+folders of the other seven pairs.
+
 ## The plan from 2026-11-18 (agreed with the human)
 
 Grouped from the ideas since 2026-11-17; each step's prediction is written before it runs.
