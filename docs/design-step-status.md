@@ -622,6 +622,16 @@ only their areas. The 44 candidates sit in 5 folders: 16 in the folder of g02, g
 g14 and g15; 7 in g08's; 8 in g09's and g10's; 13 outside every golden folder; none in the
 folders of the other seven pairs.
 
+**The pair check (2026-11-18, `docs/pair-check-prompt.md`, the human's Haiku session) on the
+10 pasted candidates:** 8 keep, 1 drop, 1 not judged. Free follow-ups
+(`.scratch/pairs_fix.py`, `.scratch/p04_why.py`): the unjudged pair's test exists (located for
+the session); both near-twin entries the session doubted exist as written; the dropped pair's
+test was written for its ticket, but its whole class is parked by another ticket (always-true
+skipif): kept, since the sets compare code and nothing is run. `golden_candidates.py` checks
+only a test's own skips, not its class's: a gap to fix. So 10 usable new pairs, plus the 5 from
+the old set (4 test-plan, 1 real): 15 real, suggested 9 training and 6 validation, with
+reverse-written tickets only to top up training.
+
 ## The plan from 2026-11-18 (agreed with the human)
 
 Grouped from the ideas since 2026-11-17; each step's prediction is written before it runs.
