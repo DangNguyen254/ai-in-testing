@@ -428,6 +428,10 @@ class PlannerSettings(_Section):
     conversation_prompt: str = "planner_v3"
     conversation_turns: int = Field(default=30, ge=2, le=60)  # over all rounds
     usage_rows: int = Field(default=40, ge=0, le=200)  # the class's usage table in the start
+    # The plan passes only with evidence (conversation only): a gap needs a lookup about its
+    # line, and a plan returned after fewer than min_lookups lookups goes back unread.
+    require_evidence: bool = False
+    min_lookups: int = Field(default=5, ge=0, le=30)
 
 
 class PickSettings(_Section):

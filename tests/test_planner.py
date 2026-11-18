@@ -320,3 +320,63 @@ def test_old_outputs_are_cut_first_and_the_models_replies_kept(
     assert last[2].role == "assistant" and "framework/base_test.py" not in last[3].content
     assert "<tool_output>" in last[5].content  # the newest output is never cut
     assert plan.outputs_dropped == 1 and plan.stopped == "done"
+
+
+def test_with_evidence_required_a_plan_before_looking_goes_back_unread(
+    index: IndexData, tmp_path: Path
+) -> None:
+    template = next(c for c in index.chunks if c.id == TEMPLATE_CHUNK)
+    fake = FakeLLMClient(
+        [
+            _say(GOOD, done=True),  # no lookup yet: not read, no round used
+            _say(action=("read", FILE)),
+            _say(action=("grep", "def verify_targets")),
+            _say(GOOD, done=True),
+        ]
+    )
+    settings = _on(tmp_path, conversation=True, require_evidence=True, min_lookups=2)
+    plan = make_plan(_draft(), template, "TestRules", FILE, index, settings, fake, STANDIN)
+    assert (plan.turns, plan.rounds, plan.stopped) == (4, 1, "done")
+    assert plan.sent_back == {"too_few_lookups": 1}
+    assert "Not accepted: the plan came after 0 lookup(s)" in fake.requests[1].messages[-1].content
+
+
+def test_with_evidence_required_a_gap_needs_a_lookup_about_its_line(
+    index: IndexData, tmp_path: Path
+) -> None:
+    """S3 (publish) planned as a gap with no lookup about it goes back; after a search for
+    its words the same gap passes."""
+    template = next(c for c in index.chunks if c.id == TEMPLATE_CHUNK)
+    lazy = [r for r in GOOD if r["line"] != "S3"] + [_row("S3", "gap", note="not found")]
+    fake = FakeLLMClient(
+        [
+            _say(action=("read", FILE)),
+            _say(lazy, done=True),
+            _say(action=("grep", "publish")),
+            _say(lazy, done=True),
+        ]
+    )
+    settings = _on(tmp_path, conversation=True, require_evidence=True, min_lookups=1)
+    plan = make_plan(_draft(), template, "TestRules", FILE, index, settings, fake, STANDIN)
+    assert plan.sent_back == {"no_evidence": 1} and plan.stopped == "done"
+    assert "- S3: a gap needs a lookup about this line first" in (
+        fake.requests[2].messages[-1].content
+    )
+    assert [r.verdict for r in plan.rows if r.line == "S3"] == ["ok"]
+
+
+def test_without_evidence_required_a_lazy_gap_passes(index: IndexData, tmp_path: Path) -> None:
+    template = next(c for c in index.chunks if c.id == TEMPLATE_CHUNK)
+    lazy = [r for r in GOOD if r["line"] != "S3"] + [_row("S3", "gap", note="not found")]
+    fake = FakeLLMClient([_say(lazy, done=True)])
+    plan = make_plan(
+        _draft(),
+        template,
+        "TestRules",
+        FILE,
+        index,
+        _on(tmp_path, conversation=True),
+        fake,
+        STANDIN,
+    )
+    assert (plan.turns, plan.stopped, plan.sent_back) == (1, "done", {})

@@ -11,8 +11,11 @@ PlanKind = Literal["call", "check", "seed", "gap"]
 # ok: the member exists; unknown: the catalog can't type the chain (not an error); missing: the
 # class it leads to has no such member; no_member: a call or check row without a member;
 # not_planned: a draft line no row covers (added by code); unseen: the catalog can't type it
-# and no tool output showed its name.
-RowVerdict = Literal["ok", "unknown", "missing", "no_member", "not_planned", "unseen"]
+# and no tool output showed its name; no_evidence: a gap no lookup in the conversation was
+# about (generate.planner.require_evidence).
+RowVerdict = Literal[
+    "ok", "unknown", "missing", "no_member", "not_planned", "unseen", "no_evidence"
+]
 PlanStop = Literal["done", "turn_budget", "round_cap", "no_actions"]
 
 

@@ -194,6 +194,8 @@ generate:
     conversation_prompt: planner_v3
     conversation_turns: 30        # over all rounds; the last one forces the plan
     usage_rows: 40                # the class's usage table in the first message
+    require_evidence: false       # a gap needs a lookup about its line; no plan before min_lookups
+    min_lookups: 5
   pick:                           # members picked from the usage table, one call (measured alone)
     prompt: pick_v1
     max_rows: 40                  # rows of the class's and folder's table shown

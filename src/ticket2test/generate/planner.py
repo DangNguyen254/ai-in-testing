@@ -45,7 +45,13 @@ from ticket2test.prompts import load_prompt
 from ticket2test.retrieve.investigator import _Transcript
 from ticket2test.security import scrub_text
 
-_SENT_BACK: tuple[RowVerdict, ...] = ("missing", "no_member", "not_planned", "unseen")
+_SENT_BACK: tuple[RowVerdict, ...] = (
+    "missing",
+    "no_member",
+    "not_planned",
+    "unseen",
+    "no_evidence",
+)
 _WORD = re.compile(r"[A-Za-z_]\w*")
 
 
@@ -122,6 +128,8 @@ def _feedback(failing: list[CheckedRow]) -> str:
         "no_member": "a call or check row needs a member",
         "not_planned": "no row covers this draft line",
         "unseen": "no tool output shows a member of this name (read where it is defined)",
+        "no_evidence": "a gap needs a lookup about this line first: search for its words or "
+        "read where it would be done, then say where you looked",
     }
     return "\n".join(
         f"- {r.line}" + (f" `{r.member}`" if r.member else "") + f": {why[r.verdict]}"
@@ -319,6 +327,32 @@ def unmade(plan: Plan, generated: GeneratedTest) -> list[str]:
     ]
 
 
+_STOP = {"that", "this", "with", "from", "into", "then", "when", "have", "been", "will", "should"}
+
+
+def _words(text: str) -> set[str]:
+    """Lower-case words of four letters or more, split at case and underscores, plurals
+    folded: how a draft line and a lookup are compared."""
+    out = set()
+    for w in re.split(r"[^A-Za-z0-9]+", re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", text)):
+        w = w.lower()
+        if len(w) >= 4 and w not in _STOP:
+            out.add(w[:-1] if w.endswith("s") and len(w) > 4 else w)
+    return out
+
+
+def gap_has_evidence(row: CheckedRow, line_text: str, lookups: list[tuple[str, str]]) -> bool:
+    """A gap is backed when a lookup of this conversation was about its line (a search pattern
+    or a path that shares a word with the line), or its note names something looked up."""
+    wanted = _words(line_text)
+    note = row.note.lower()
+    for _tool, arg in lookups:
+        target = arg.split(" @ ")[0].split(":")[0].strip()
+        if wanted & _words(arg) or (len(target) >= 4 and target.lower() in note):
+            return True
+    return False
+
+
 def _final(checked: list[CheckedRow]) -> list[CheckedRow]:
     """A member that isn't there is a gap, named, never a guess."""
     return [
@@ -401,6 +435,7 @@ def converse(
         ),
     ]
     tool_turns: list[int] = []  # positions of the messages that carry a tool output
+    looked: list[tuple[str, str]] = []  # the lookups run, for a gap's evidence
     shown: set[str] = set()
     seen: set[tuple[str, str]] = set()
     sent_back: Counter[str] = Counter()
@@ -430,9 +465,30 @@ def converse(
         left = cfg.conversation_turns - turns
         last = "\n\nThis is your last turn: return the plan now (done true)." if left == 1 else ""
         if step.done:
+            if cfg.require_evidence and tool_calls < cfg.min_lookups and left > 0:
+                sent_back["too_few_lookups"] += 1  # not read, no round used: look first
+                messages.append(
+                    Message(
+                        role="user",
+                        content=f"Not accepted: the plan came after {tool_calls} lookup(s); at "
+                        f"least {cfg.min_lookups} are needed. Look up the draft's lines in the "
+                        "suite first (one lookup a turn), then return the whole plan." + last,
+                    )
+                )
+                continue
             rounds += 1
             planned = True
             checked = check_rows(list(step.rows), lines, class_name, index, shown)
+            if cfg.require_evidence:
+                text = dict(lines)
+                checked = [
+                    r.model_copy(update={"verdict": "no_evidence"})
+                    if r.kind == "gap"
+                    and r.verdict == "ok"
+                    and not gap_has_evidence(r, text.get(r.line, ""), looked)
+                    else r
+                    for r in checked
+                ]
             failing = [r for r in checked if r.verdict in _SENT_BACK]
             if not failing:
                 stopped = "done"
@@ -467,6 +523,7 @@ def converse(
             seen.add((action.tool, action.arg))
             output = tools.run(action)
             tool_calls += 1
+            looked.append((action.tool, action.arg))
             outputs_cut += "... (cut at " in output[-60:]
             shown |= set(_WORD.findall(output))
         tool_turns.append(len(messages))
