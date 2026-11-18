@@ -707,6 +707,23 @@ folder: the area's own helpers, inside its test files, which a new feature doesn
 with the robust parser and the cold run is rescored; module-level calls counted, resolved to
 what they name, plumbing left out; then the candidate check again.
 
+**Two switch re-runs queued on the no-template set (the human, 2026-11-18): predictions, written
+before the runs.** The old switches were judged on the old golden set, whose references are
+mostly parked tests, so a low score may have been the set's. Two re-run, not all:
+`.scratch/queued_runs.sh` runs them one after the other in the container after the cold
+baseline ends and the scorer fixes are in, each resumed once for runs lost to time-outs (the
+baseline too: 5 of 44 timed out). Same set, area given; compared with `train-cold-area`
+rescored with the fixed scorer, pair by pair, real, test-plan and reverse apart.
+
+| Run | Switch | Targets | Prediction | Cost, time |
+|---|---|---|---|---|
+| A `cold-seedfloor-off` | `seed_floor` off | C3 precision (the floor copies the template's seed sections, here another area's) | C3 precision up by 0.10 or more (mean); C3 recall down by 0.05 or less; C2, checks and validators within noise | as the baseline, about 1-1.5 USD, about 5 h |
+| B `cold-planner-evidence` | planner on, `conversation`, `require_evidence` (time-out 600 s, a run-side setting) | C2 and checks recall | C2 and checks within 0.05 of the baseline (lookups up, choice not: the 2026-11-18 reading); the plan's gap rows more on real pairs (their members went with the folder) | about 5-6 USD (about 0.10 a run for the planner), 8-10 h |
+
+Keep rule as always. A is kept (the floor off on the new-area path) if C3 precision rises on
+the pairs in both runs and no pair's C3 recall falls in both runs. B is kept only if C2 rises
+on real pairs in both runs, which would contradict the prediction.
+
 ## The plan from 2026-11-18 (agreed with the human)
 
 Grouped from the ideas since 2026-11-17; each step's prediction is written before it runs.
