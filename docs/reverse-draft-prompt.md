@@ -8,8 +8,9 @@ person adds. It is model-made, so a proxy, not ground truth.
 
 Isolated on purpose: the session is not told what the descriptions are for, never sees this
 project or the tool's drafts, and writes in plain test-case fields, so the result doesn't
-lean toward the tool. Run it in a **new** session opened on the real suite's folder, not one
-that ran an earlier prompt. Paste everything between the lines, unchanged.
+lean toward the tool. Run it in a **new** session opened in `/root/work` (the folder holding
+the suite, `t2t-private` and `ai-prj`; the prompt names what it may open and forbids the
+rest), not one that ran an earlier prompt. Paste everything between the lines, unchanged.
 
 ---
 
@@ -20,12 +21,15 @@ written before automating it: the description that test implements.
 
 Work read-only, except for the two files named at the end. Don't run anything.
 
-Inputs:
-- t2t-private/sets/train.json: a list "pairs". For each pair use ONLY "id", "ticket" and
-  "tests". The ticket's text is in the folder named by "tickets_dir" in the same file, as
-  <ticket>.md. "tests" names the automated test as path::Class::test_method, in this
-  repository. IGNORE every other field, and never open anything else under t2t-private, nor
-  any folder outside this repository and that one file and folder.
+What you may open, and nothing else:
+- /root/work/t2t-private/sets/train.json: a list "pairs". For each pair use ONLY "id",
+  "ticket" and "tests". IGNORE every other field.
+- The ticket files: <tickets_dir>/<ticket>.md, where tickets_dir is the folder named by
+  "tickets_dir" in that same train.json. Only the files of the tickets it lists.
+- The test suite: the folder named by "repo_path" in train.json. "tests" names each test as
+  path::Class::test_method, relative to that folder.
+Never open /root/work/ai-prj (another project), and nothing else under /root/work/t2t-private:
+in particular nothing under /root/work/t2t-private/output except the two files you write.
 - For each test: read it, its class (setup, decorators, base classes), the helpers it calls,
   and its data entry (the JSON file next to the test file; the entry whose id field equals the
   test's name, with a parametrize suffix if any).
@@ -66,7 +70,7 @@ Rules:
   mark the lines "decision".
 
 Write:
-1. t2t-private/output/reverse-drafts-train.json, exactly this shape:
+1. /root/work/t2t-private/output/reverse-drafts-train.json, exactly this shape:
    {"pairs": {"<id>": {"intent": "...", "area": {"words": "...", "folder": "...",
      "base_class": "..."}, "preconditions": [{"text": "...", "source": "...", "note": ""}],
      "steps": [...same...], "expected_outcome": [...same...], "variants": ["..."],
@@ -75,7 +79,7 @@ Write:
      "markers": {"priority": "...", "component": "...", "source": "...", "note": ""},
      "other": [{"text": "...", "source": "...", "note": ""}]}}}
    Use only these fields; anything the test decides that fits none of them goes in "other".
-2. t2t-private/output/reverse-drafts-train.md: the same, readable.
+2. /root/work/t2t-private/output/reverse-drafts-train.md: the same, readable.
 
 Then reply in the chat with ONLY counts, no names of classes, helpers, files, keys, values,
 tickets or features, and no quotes:
