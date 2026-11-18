@@ -571,6 +571,20 @@ any module (the folder prefix its imports strip), and rewrite every test class t
 the base. Free to check with `rebase_why.py` ("would apply now"); no paid run needed to see
 whether it applies. The step-truth numbers would barely move: setup is already 90 of 90.
 
+**The base rewrite fixed (2026-11-18, free check `.scratch/rebase_why.py`): 28 of 30 runs
+would now carry the given base** (12 did). Every test class gets the base (8 runs had two). A
+base nothing imports yet gets its import by general rules, in order: the suite's own import
+of it; pytest's folder rule (a test's first non-package folder is on the import path); a
+relative import inside the test's package (the four hyphen tickets: the base sits in the
+test's own package, below a folder that isn't a Python name); the suite's import roots. The
+2 left (a09) have the base inside the removed folder. Not re-run: setup rows were already 90
+of 90.
+
+**Ticket ids in the suite (2026-11-18, `.scratch/ticket_ids.py`, list in
+`t2t-private/output/ticket-ids.csv`):** 611 distinct ids; 227 in a test's docstring or
+comment (the likeliest "written for this ticket"), 78 only in a skip or skipif (parked), 264
+in no test (module text or data values; some are not tickets at all).
+
 ## The plan from 2026-11-18 (agreed with the human)
 
 Grouped from the ideas since 2026-11-17; each step's prediction is written before it runs.
@@ -578,7 +592,7 @@ Grouped from the ideas since 2026-11-17; each step's prediction is written befor
 | # | Step | Status |
 |---|---|---|
 | 0 | `area-confirmed` scored: the no-template baseline with the area given | done (above) |
-| 1 | **A valid golden set**: references written for their ticket, not parked tests (11 of 15 today are a feature test a bug broke). The human's own ticket-test pairs first; tickets reverse-written from typical tests for breadth (diagnosis only). Re-measure the baselines on it | needs the human |
+| 1 | **Three sets, as in ML (the human, 2026-11-18)**: a training set to diagnose and tune on (the golden set, rebuilt with references written for their ticket, not parked: 11 of 15 today are a feature test a bug broke); a validation set, looked at once per change to keep or drop it, never tuned on; a test set, the blind try (new tickets). Tickets come from the ids in the suite (`ticket_ids.py`), traced by the human; reverse-written tickets only as a fallback | the human traces tickets |
 | 2 | **The draft's yardstick**: reverse drafts on the new set, scored harder: how many of the decision items (data, calls, setup, checks) the draft proposes; a "missing" flag counts only when neither the ticket nor the suite answers it; a proposal counts when the person keeps it | after 1 |
 | 3 | **The draft proposes** the area (built), the specific steps, data and checks, as best guesses or questions | after 2 |
 | 4 | **Planner v3, one conversation**: the model's own turns stay in the history, one lookup a turn chosen from the last result, explore first and return the plan at the end, no "a gap is correct" exit, starts from the usage table; the code check stays. Caps from config: turns (about 30, like the agent runs), history size (old outputs cut first, the model's notes kept), a last turn that forces the plan. The client already sends a message history. Two tickets first, then 15 x 2 | stand-in first, free |
