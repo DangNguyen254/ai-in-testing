@@ -1,5 +1,9 @@
 # Prompt: build the golden set with Claude Code
 
+> **Replaced (2026-11-18) by `docs/pair-check-prompt.md`.** This one is stricter than the
+> tickets allow, and it takes a test parked by its ticket as a good reference, which turned out
+> wrong (such a test is one the ticket broke, not one written for it). Kept for the record.
+
 Design step 1 needs 10–15 real tickets, each with the test a person wrote for it
 (`docs/golden-set.md`). This prompt has a Claude Code session inside the private environment
 pick and check them, find near-twin tests to hide, draft each ticket once, and write the pair-set
