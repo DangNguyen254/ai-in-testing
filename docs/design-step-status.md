@@ -735,6 +735,15 @@ recall can't be read yet (4 runs). By kind (ta01-02 test-plan, ta03-11 real, ta1
 reverse pairs score higher (ta12 0.75, ta17 0.60, ta18 0.17/0.67, ta19 0.71), real ones near 0.
 This is the yardstick for the two re-runs below.
 
+**Run A judged (2026-11-19, `cold-seedfloor-off` against `train-cold-area`, pair by pair,
+`.scratch/compare_runs.py`): the prediction failed; the seed floor stays on.** C3 precision
+better in both runs on 3 pairs (1 real, 2 reverse), worse in both on 2 (1 real, 1 reverse),
+the rest same or mixed; means 0.34 -> 0.30 real, 0.35 -> 0.40 reverse. C3 recall: no pair
+worse, one better. C2: no pair better or worse in both runs. The predicted +0.10 precision is
+not there, and the keep rule fails (a pair worse in both runs). Reading: on the no-template
+path the floor's copied sections are not where the over-seeding comes from; the model's own
+copy choice is. No change.
+
 **Plan step 1, the prompts: design and prediction (2026-11-19, written before any code).**
 From `docs/prompt-review-2026-11-19.md` and `docs/plan-2026-11-19.md` 9.3. Three switches, all
 off by default:
