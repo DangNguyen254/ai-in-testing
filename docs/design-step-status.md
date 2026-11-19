@@ -956,6 +956,36 @@ the picker are worth building first). Below 0.25 says the writer or the validato
 the given members (e.g. to placeholders for members they can't resolve): look there before
 building the suite model.
 
+**The given-members run: measured (2026-11-20, `cold-v7-given-members`, 22 x 2, 44 of 44
+after one resume of 9 timeouts).** Against R1 rescored with the fixed checks score, pair by
+pair (`.scratch/compare_runs.py`, `.scratch/gap_counts.py`):
+
+| Kind | C2 recall R1 -> given | Pairs better / worse | Checks recall | C2 precision | C7 | Placeholders per run |
+|---|---|---|---|---|---|---|
+| real (9) | 0.04 -> **0.63** | 6 / 0 | 0.08 -> 0.42 | 0.04 -> 0.45 | 0.94 -> 0.83 (no pair worse in both) | 3.0 -> 2.9 |
+| reverse (11) | 0.18 -> **0.60** | 6 / 0 | 0.00 -> 0.32 | 0.22 -> 0.59 | 0.82 -> 0.82 | 3.5 -> 2.1 |
+| test-plan (2) | 0.00 -> 0.58 | 2 / 0 | 0.00 -> 0.25 | 0.00 -> 0.47 | 1.00 -> 1.00 | 1.3 -> 2.8 |
+
+All runs: C1 100%, C7 84% (R1 89%), C3 recall 0.40 (0.42), C3 precision 0.37 (0.30),
+scaffold 0.44 (0.44). C3 recall and precision move only as noise (mixed pairs; precision
+worse in both runs on ta10, ta11).
+
+Against the prediction: C2 real 0.63 (predicted 0.40 or more) and reverse 0.60 (0.45 or
+more) **hold**; C7 within 10 points holds overall (5 points; real pairs fell 11, no pair worse
+in both runs); placeholders stay at about 3 on real pairs, as predicted.
+
+Reading:
+- **Grounding is the lever.** Given the members by name, the writer uses most of them and
+  little else (precision 0.04 -> 0.45 on real pairs). So the suite model and the picker
+  (plan steps 4-5) come next, as planned.
+- **Even given, about 4 in 10 calls are missed and checks recall is 0.42.** That is the
+  ceiling a perfect picker reaches with today's writer; the rest is order, arguments and
+  checks, which the draft's slots (step 6) carry.
+- **Placeholders don't fall on real pairs although the members are given** (52 vs 54). Either
+  they mark members gone with the area (27% in E2), or the writer still marks given members
+  as gaps. Not checked yet: a free masked count (does a placeholder's text name a given
+  member) settles it.
+
 **The shell, warm and cold, with the reasons for the misses (2026-11-19, `.scratch/shell_dryrun.py`
 with and without `--warm`; warm = the full suite with only the reference's class left out).**
 
