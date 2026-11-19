@@ -141,6 +141,7 @@ class _Seen:
     marks: dict[str, str]  # marker -> source text, wherever it sits
     scaffold: dict[str, str]  # setup/teardown name -> source, as written in the class
     imports: dict[str, str]  # bound name -> import statement of the module
+    where: str = ""  # "path::Class", to leave one class out
 
 
 @dataclass
@@ -219,6 +220,7 @@ def suite_classes(index: IndexData, settings: Settings) -> list[_Seen]:
                     marks=marks,
                     scaffold={m.name: _method_text(code, m) for m in methods if m.name in scaffold},
                     imports=imports,
+                    where=f"{path}::{cls.name}",
                 )
             )
     return seen
