@@ -731,6 +731,22 @@ recall can't be read yet (4 runs). By kind (ta01-02 test-plan, ta03-11 real, ta1
 reverse pairs score higher (ta12 0.75, ta17 0.60, ta18 0.17/0.67, ta19 0.71), real ones near 0.
 This is the yardstick for the two re-runs below.
 
+**Checks while run B goes (2026-11-19, free, stand-in only).**
+- The fixed scorer scores every stand-in test 1.0 against itself (90 of 90), also with each
+  test moved into a class no index knows (the no-template case); module-level calls are seen
+  and resolve (9 in 5 tests). Shares over nothing: checks 28, data 16, calls 1 of 90.
+- The leave-one-out copy cuts the reference's code and its data entries, and `area` removes
+  the folder's test files with their data files (as read in `eval/generation.py`). Open: side
+  inputs built from the full suite (an area guide folder, the glossary, a conventions doc)
+  would let a cold run see the hidden area. `.scratch/leak_inputs.py` answers it with
+  yes/no and counts from a report and the config.
+- Ready for after run B: `.scratch/compare_runs.py` (switch against baseline, pair by pair:
+  better or worse in both runs, by kind), `.scratch/reachable2.py` (each missed reference call
+  as: another test makes it / defined only / gone with the hidden files), and
+  `.scratch/check_kinds.py` (what the references check: chains, plain values, the expectation
+  helper; why only 4 of 39 references count in the checks recall). On the stand-in, 24 of 90
+  tests check only through the expectation helper, which `checks_recall` doesn't see.
+
 **Two switch re-runs queued on the no-template set (the human, 2026-11-18): predictions, written
 before the runs.** The old switches were judged on the old golden set, whose references are
 mostly parked tests, so a low score may have been the set's. Two re-run, not all:
