@@ -824,6 +824,36 @@ is whether a test with about three visible gaps is better for the reviewer than 
 hidden substitutes: a person's verdict on a few pairs side by side settles it (plan E7).
 Open: C3 precision fell (v7 seeds more blocks); what the extra blocks are is not checked.
 
+**The style verdict on R1 (2026-11-19, `docs/style-verdict-prompt.md`, a session that reads the
+suite; 5 tickets, run 1, X/Y shuffled, partly unblinded by the placeholders).** Unblinded
+with the key (`verdict-v7-key.json`):
+
+| | Baseline | v7 |
+|---|---|---|
+| Verdicts | reject 4, edit 1 | reject 3, edit 2 |
+| Minutes to mergeable (sum of 5) | 155 | 165 |
+| Fits the style better | 2 tickets | 2 tickets (1 same) |
+| Reason codes | wrong or missing check 4, other 1 | wrong member 4, missing member 1 |
+| Hidden substitutes (an existing member doing something else) | **6** | **2** |
+| NEEDS placeholders; of them the suite does have the member | 0 | 15; **7** |
+| Class scaffold (S3) wrong | 4 of 5 | 4 of 5 |
+| Data entry (S7) wrong | 4 of 5 | 3 of 5 |
+
+Reading:
+- **v7 is not worse for a reviewer, and hides less**: substitutes 6 -> 2, two edits instead of
+  one, the same time to mergeable, the style a tie. The overlap scores' "worse" was the
+  placeholders, not worse tests.
+- **Half of v7's gaps are false**: the suite has a member for 7 of 15. The writer doesn't
+  find members that exist: the grounding steps (definition index, per-step picker) are where
+  the gaps get smaller.
+- **The biggest style fault is in both versions: the class scaffold** (8 of 10 wrong: the
+  base class and the platform decorators missing, markers repeated on each test method
+  instead of at class or module level), then **data entries shaped like another area's** (7
+  of 10). The method-level markers come from our own prompt rule ("every test method carries
+  the markers"; v6 and v7), not from the suite; the validator accepts markers at any level.
+  These are what the code-written skeleton from the area's rules (plan 9.4 step 6) fixes.
+- Small: 5 tickets, one reviewing model, one run each. A direction, not a measurement.
+
 **Where R1's C3 precision went (2026-11-19, `.scratch/extra_blocks.py`, counts only).** Data
 blocks of the output that the reference lacks, baseline -> v7:
 
