@@ -38,6 +38,7 @@ from typing import Any
 from ticket2test.config import Settings
 from ticket2test.eval.retrieval import manifest_test_to_chunk_id
 from ticket2test.generate.entries import function_of
+from ticket2test.generate.skeleton import ClassShape, class_shape, read_module, shape_match
 from ticket2test.index.indexer import IndexData
 from ticket2test.index.usage import _function as _first_function
 from ticket2test.models.generated import GeneratedTest
@@ -68,6 +69,9 @@ class Scores:
     checks_recall: float = 0.0  # of what the reference checks, the share the output checks
     missing_checks: list[str] = field(default_factory=list)
     c3_precision: float = 0.0  # of the output's data blocks, the share the reference has
+    # the output class's shell against the reference class's (bases, class decorators, marker
+    # levels, setup/teardown), 0..1 (``skeleton.shape_match``)
+    scaffold: float = 0.0
     # How many items each recall and precision is over (the reference's for a recall, the
     # output's for a precision). A share over nothing is 1.0 by definition; the report's means
     # leave those runs out, so a reference with no checks doesn't lift the checks mean.
@@ -101,6 +105,7 @@ class ReferenceFacts:
     writes: frozenset[str] = frozenset()  # property writes, as written, ending in "="
     write_keys: frozenset[str] = frozenset()  # what each resolves to (``call_key``) + "="
     checks: frozenset[str] = frozenset()  # self chains read inside assertions, as written
+    shape: ClassShape | None = None  # the reference class's shell (``skeleton.class_shape``)
 
 
 def reference_facts(
@@ -147,6 +152,9 @@ def reference_facts(
             call_key(w.removesuffix("="), first.class_name, full_index) + "=" for w in writes
         ),
         checks=frozenset(checks),
+        shape=class_shape(
+            read_module(full_index, first.file_path) or "", first.class_name, settings
+        ),
     )
 
 
@@ -326,7 +334,10 @@ def score(
     found.c8_helpers = _share(helper_names, names)
     found.c8_blocks = _share(block_names, names)
     found.c8 = found.c8_helpers == 1.0 and found.c8_blocks == 1.0
+    own = next((cls for cls, _ in new if cls), None)
+    found.scaffold = shape_match(class_shape(generated.code, own, settings), facts.shape)
     found.sizes = {
+        "scaffold": int(facts.shape is not None),
         "c2_recall": len(ref_calls),
         "c2w_recall": both,
         "checks_recall": len(ref_checks),

@@ -531,6 +531,7 @@ def render_report(report: GoldenReport) -> str:
         "calls precision": "c2_precision",
         "data blocks recall (C3)": "c3_recall",
         "data blocks precision": "c3_precision",
+        "class shell (scaffold)": "scaffold",
     }
     lines += [
         "",
