@@ -936,6 +936,26 @@ Reading:
   can't name what most of their calls reach. The suite model's resolution coverage is its
   first measure for a reason; the C2 numbers on reverse pairs carry this uncertainty.
 
+**The checks score fixed (2026-11-19, from E3):** a call to a check helper
+(`validation.check_helpers`) or to an expectation helper now counts as a check. On the
+stand-in, tests with nothing countable fell from 28 of 90 to 2; every test still scores 1.0
+against itself.
+
+**The given-members run: prediction (2026-11-19, written before the run).** R1's settings
+(generate_v7, repair_v3, area given) plus `eval.oracle_steps`: the writer is given the
+reference's calls (members only, no order or arguments; module-level ones as plain names).
+Label `cold-v7-given-members`, 22 x 2, about 1-1.5 USD. Against R1 (rescored with the fixed
+checks score), pair by pair:
+- C2 calls recall on real pairs from 0.04 to **0.40 or more**: about 55% of their calls exist
+  in the copy (E2), and the members given by name show which. Reverse from 0.18 to 0.45 or more.
+- Members that went with the hidden area (27% on real pairs) come back as NEEDS placeholders,
+  not calls: placeholders per run stay at about 3 or fall a little, not to 0.
+- C7 within 10 points of R1.
+Reading: C2 on real pairs at 0.40 or more says grounding is the lever (the suite model and
+the picker are worth building first). Below 0.25 says the writer or the validators lose
+the given members (e.g. to placeholders for members they can't resolve): look there before
+building the suite model.
+
 **The shell, warm and cold, with the reasons for the misses (2026-11-19, `.scratch/shell_dryrun.py`
 with and without `--warm`; warm = the full suite with only the reference's class left out).**
 
