@@ -567,8 +567,11 @@ def test_the_review_fixes_new_class_checks_and_precision(index: IndexData) -> No
     chunk = next(c for c in index.chunks if c.id == TEMPLATE_CHUNK)
     facts = reference_facts([REFERENCE], index, settings)
     assert facts is not None
-    assert _checked(_function(chunk.code), settings) == {"nav.rules.confirm.pending"}
-    assert facts.checks == frozenset({"nav.rules.confirm.pending"})
+    # a chain read in an assertion, and the validation helper (it reads the expectation
+    # section: a check too, 2026-11-19, E3)
+    expected = {"nav.rules.confirm.pending", "verify_targets"}
+    assert _checked(_function(chunk.code), settings) == expected
+    assert facts.checks == frozenset(expected)
 
     code = (STANDIN / chunk.file_path).read_text(encoding="utf-8")
     same = score(_as_generated(index, code, []), facts, settings, [], True, None, index)

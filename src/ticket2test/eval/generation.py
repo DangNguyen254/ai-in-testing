@@ -360,8 +360,15 @@ def pin_template(
 
 def steps_context(calls: list[str]) -> str:
     """The reference's calls as text for the generator's context (``eval.oracle_steps``): the
-    members only, as the reference writes them, in no order and with no arguments."""
-    lines = "\n".join(f"- `{call}`" for call in calls)
+    members only, as the reference writes them, in no order and with no arguments. A call on
+    ``self`` reads ``self.<chain>``; one through a module-level name (the scorer's ``::``
+    prefix) reads as that name (``open_rule``, ``RulesPage().open``)."""
+    from ticket2test.eval.reference import MODULE
+
+    def shown(call: str) -> str:
+        return call.removeprefix(MODULE) if call.startswith(MODULE) else f"self.{call}"
+
+    lines = "\n".join(f"- `{shown(call)}`" for call in calls)
     return (
         "Calls the new test makes (given for this ticket; a correct test for the draft makes "
         "every one of them, also when the template doesn't; choose the order and the "

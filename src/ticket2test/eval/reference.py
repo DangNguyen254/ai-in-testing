@@ -526,6 +526,15 @@ def _writes(fn: ast.FunctionDef | None) -> set[str]:
     return found
 
 
+def _is_check_helper(name: str, patterns: list[str]) -> bool:
+    """A call name matches a helper pattern as written, without ``self.``, or by its last part."""
+    import fnmatch
+
+    short = name.removeprefix("self.")
+    last = short.rsplit(".", 1)[-1]
+    return any(fnmatch.fnmatch(x, p) for p in patterns for x in (name, short, last))
+
+
 def _checked(fn: ast.FunctionDef | None, settings: Settings) -> set[str]:
     """What a test checks: the ``self`` chains (``self.`` dropped, locals bound to a chain
     resolved) read inside its assertions: calls on the assertion objects or ``assert*`` and
@@ -558,6 +567,7 @@ def _checked(fn: ast.FunctionDef | None, settings: Settings) -> set[str]:
                 if name.startswith(MODULE):
                     found.add(name)  # a module-level helper's answer: assertTrue(shown(x))
 
+    helpers = [*v.check_helpers, *settings.data.helper_patterns()]
     for node in _body(fn):
         if isinstance(node, ast.Assert):
             read(node.test)
@@ -567,6 +577,14 @@ def _checked(fn: ast.FunctionDef | None, settings: Settings) -> set[str]:
             if (owner in objects or not owner) and method.startswith("assert"):
                 for arg in [*node.args, *(k.value for k in node.keywords)]:
                     read(arg)
+            elif helpers and _is_check_helper(dotted(node.func), helpers):
+                # the suite's own checking helpers (``validation.check_helpers``) and the
+                # validation helpers that read an expectation section count as checks
+                chain = names.chain(dotted(node.func), whole=False)
+                if chain.startswith("self."):
+                    found.add(chain.removeprefix("self."))
+                elif chain.startswith(MODULE):
+                    found.add(chain)
     # only the longest form of a chain: ``nav.x.count`` read whole, not also ``nav.x``
     return {c for c in found if not any(o != c and o.startswith(c + ".") for o in found)}
 
