@@ -2,6 +2,10 @@
 
 ## Start here (2026-11-16)
 
+**Newest (2026-11-19): `docs/plan-2026-11-19.md`** gathers everything validated, the
+experiments pending and the work planned, and is where the next session starts. This file
+stays the history.
+
 How the work is done is in `CLAUDE.md` ("How the work is done now", with the goal and method
 points 8 to 10 added today). This file is the record: the newest state is in this block, and
 the history below it is in the order it happened (today's entries are under "A new plan",
