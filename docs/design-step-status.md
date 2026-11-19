@@ -799,6 +799,31 @@ podman exec -e T2T_CONFIG=/root/work/t2t-private/company.yaml -e T2T_EVAL__ORACL
 Check first that the report's config shows `generate_v7` (the private config must not pin the
 prompt versions over the environment).
 
+**R1 measured (2026-11-19, `cold-prompts-v7`, 22 x 2, 44 of 44 after one resume; median
+284 s a run).** Against `train-cold-area`, pair by pair (`.scratch/compare_runs.py`) and the
+gap count (`.scratch/gap_counts.py`):
+
+| Measure | Baseline | R1 | Predicted | Met |
+|---|---|---|---|---|
+| C1 | 100% | 100% | unchanged | yes |
+| C2 calls recall | 0.15 | 0.11 (real 0.05 -> 0.04, reverse 0.25 -> 0.18; worse in both runs on 1 reverse pair) | within 0.05 | yes |
+| Calls precision | 0.14 | 0.12 | up 0.05 or more | **no** |
+| C7 | 82% | 89% (real 0.78 -> 0.94) | within 10 points | yes |
+| Runs with a `missing` row | 43 of 44 | 42 of 44 | more than the baseline | **no** (framed wrong: the baseline already lists gaps) |
+| Runs with a NEEDS placeholder in the code | 0 | **40 of 44** (137 placeholders, about 3 a run; about 1 per `missing` row) | | |
+| C3 precision | 0.38 | 0.30 (worse in both runs on 3 pairs; more runs carry data: 32 against 28) | not predicted | |
+| Checks recall | 0.50 (4 runs) | 0.00 (4 runs, 2 pairs) | | |
+
+Reading: **the gaps were already there; the old prompts hid them.** The baseline's writer
+listed missing members in 43 of 44 runs and then wrote a substitute or left the step out;
+with v7 the same gaps stand in the code as placeholders, at the step they belong to. The
+overlap scores can't reward that: a placeholder never matches the reference, and the two
+pairs whose checks C2-style scoring can read lost them to placeholders. By the keep rule as
+measured (one pair worse on C2, three on C3 precision) it is not kept. What it really asks
+is whether a test with about three visible gaps is better for the reviewer than one with
+hidden substitutes: a person's verdict on a few pairs side by side settles it (plan E7).
+Open: C3 precision fell (v7 seeds more blocks); what the extra blocks are is not checked.
+
 **The planner is dropped for real use (the human, 2026-11-19).** A ticket takes 5-6 min with
 the defaults and about 12 min with the planner (B so far: median 754 s, up to 23 min), too slow
 for real use. Run B finishes and its result is kept as a reference for comparison only; it is
