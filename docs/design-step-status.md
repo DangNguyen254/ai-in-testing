@@ -892,6 +892,20 @@ Prediction (R3 = R1's prompts + `skeleton`, cold set, 22 x 2, against R1): `scaf
 0.25 or more (mean); C2, C3 and C7 within noise of R1 (the body is the same model's); the
 style verdict's S3 (scaffold) `wrong` on at most 2 of 5 outputs, from 4 of 5.
 
+**The skeleton built; its shell scored with no model (2026-11-19).** `generate.skeleton` and the
+`scaffold` score are in (commits 261bd23, 18c3120). Rescored for free: `scaffold` is 0.49 on
+the baseline, 0.44 on R1. The shell is written by code alone, so its score can be had
+without a run (`.scratch/shell_dryrun.py`, the shell built from each ticket's suite copy
+against the reference class): **0.56** (real 0.53, reverse 0.61, test-plan 0.40), only +0.07
+on the baseline where +0.25 was predicted. By item: decorators 0.95, bases 0.75, markers
+0.41, setup 0.14. The cause: in the cold set the ticket's whole folder is hidden, so every
+shell came from the suite-wide conventions, and markers and setup are set per area. R3 is
+not run on this; it would fail the prediction.
+A general change from this diagnostic (not from single tickets): with no tests in the
+folder, the conventions come from the nearest parent folder holding at least 3 test classes
+(the neighbouring areas), then the suite (`skeleton.nearest_scope`). Measured by the same
+free dry run; the validation set confirms it later.
+
 **Where R1's C3 precision went (2026-11-19, `.scratch/extra_blocks.py`, counts only).** Data
 blocks of the output that the reference lacks, baseline -> v7:
 
