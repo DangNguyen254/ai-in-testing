@@ -824,6 +824,24 @@ is whether a test with about three visible gaps is better for the reviewer than 
 hidden substitutes: a person's verdict on a few pairs side by side settles it (plan E7).
 Open: C3 precision fell (v7 seeds more blocks); what the extra blocks are is not checked.
 
+**Where R1's C3 precision went (2026-11-19, `.scratch/extra_blocks.py`, counts only).** Data
+blocks of the output that the reference lacks, baseline -> v7:
+
+| Kind | Runs with data | Reference has none, output has | Output blocks | Extra blocks | Extra seed | Extra custom | Extra sections written by hand / copied from the starting entry |
+|---|---|---|---|---|---|---|---|
+| real (18 runs) | 11 -> 10 | 3 -> 3 | 107 -> 111 | 69 -> 76 | 32 -> 39 | 27 -> 28 | 21 / 9 -> 25 / 4 |
+| reverse (22) | 13 -> 18 | 4 -> 7 | 73 -> 106 | 38 -> 65 | 24 -> 43 | 10 -> 21 | 17 / 4 -> 36 / 4 |
+| test-plan (4) | 4 -> 4 | 0 -> 0 | 40 -> 57 | 16 -> 33 | 2 -> 2 | 2 -> 19 | 4 / 4 -> 7 / 4 |
+
+Reading: on real tickets almost nothing changed. The fall is on reverse and test-plan pairs:
+v7 copies less from the foreign starting entry (as intended: 9 -> 4 copied sections on real
+pairs) but **writes more data by hand**: seed blocks for the starting state the draft
+describes, and custom keys for values, also on tests whose reference keeps those values in
+the code or seeds nothing (7 runs). The cause is v7's rule 9 ("the seed sections for the
+starting state the draft describes"; "the expected backend results, which come from the
+draft"). Whether that data belongs in the entry or in the code is a style question: the
+style verdict (S7) answers it.
+
 **The planner is dropped for real use (the human, 2026-11-19).** A ticket takes 5-6 min with
 the defaults and about 12 min with the planner (B so far: median 754 s, up to 23 min), too slow
 for real use. Run B finishes and its result is kept as a reference for comparison only; it is
