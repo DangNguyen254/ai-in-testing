@@ -735,6 +735,41 @@ recall can't be read yet (4 runs). By kind (ta01-02 test-plan, ta03-11 real, ta1
 reverse pairs score higher (ta12 0.75, ta17 0.60, ta18 0.17/0.67, ta19 0.71), real ones near 0.
 This is the yardstick for the two re-runs below.
 
+**Plan step 1, the prompts: design and prediction (2026-11-19, written before any code).**
+From `docs/prompt-review-2026-11-19.md` and `docs/plan-2026-11-19.md` 9.3. Three switches, all
+off by default:
+- `generate.prompt_version: generate_v7`. The closest test is a style example, not a
+  skeleton (no "exactly", "unchanged"); the markers given are used as given; a confirmed area
+  is authoritative and arrives as facts in its own section (`{{area}}`, filled by code from
+  the area base: name, import line, folder, methods), not as instruction text under "Team
+  conventions"; data and backend checks follow the draft, the closest test's entry only as a
+  starting point (no foreign seed unless the draft needs that state); **no substitution**: a
+  step or check with no member is written as `raise NotImplementedError("NEEDS: ...")` at its
+  place and listed in `missing`; the rules tuned on one pagination ticket written generally;
+  the suite's save flow as "the conventions and examples show", not stand-in facts.
+- `repair.prompt_version: repair_v3`. Never substitute (a listed member only when it does
+  exactly that step, else the placeholder); never remove or weaken a check; never change an
+  expected value; `missing` kept in the reply; the members of each class an error names, with
+  their kinds, listed (`{{members}}`, by code) so the feedback is precise.
+- `repair.keep_checks` (code). A round whose test has fewer checks of any kind than before
+  (assertion calls by method, bare asserts, expectation-helper and check-helper calls) or
+  changes an expected value in an entry's expectation section is refused: the earlier
+  version is kept and repair stops. One repair round is `repair.max_attempts: 1` (config).
+A validator warning (`gaps`) lists each NEEDS placeholder, so the reviewer sees them.
+
+Prediction (cold set, 22 x 2, against `train-cold-area` rescored; run R1 = the two prompts,
+R2 = R1 + `keep_checks` + one round):
+- C1 unchanged (the area path decides placement).
+- C2 calls recall within 0.05 of the baseline (0.15): substitutions sometimes hit the
+  reference's call by luck, placeholders don't; calls precision up by 0.05 or more.
+- Runs with at least one NEEDS placeholder or `missing` row: more than the baseline's runs
+  with a `missing` row, on real pairs (their members went with the folder).
+- C7 within 10 points (a placeholder is valid code; R2's single round may cost a few).
+- R2: no repair round removes a check or changes an expected value (by construction); time
+  a ticket down.
+Read: C2 down by more than 0.05 means the substitutions were carrying real calls; C7 down by
+more than 10 means the placeholder or the rules confuse the model.
+
 **The planner is dropped for real use (the human, 2026-11-19).** A ticket takes 5-6 min with
 the defaults and about 12 min with the planner (B so far: median 754 s, up to 23 min), too slow
 for real use. Run B finishes and its result is kept as a reference for comparison only; it is
