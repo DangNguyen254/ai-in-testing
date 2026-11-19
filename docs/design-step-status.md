@@ -905,6 +905,31 @@ A general change from this diagnostic (not from single tickets): with no tests i
 folder, the conventions come from the nearest parent folder holding at least 3 test classes
 (the neighbouring areas), then the suite (`skeleton.nearest_scope`). Measured by the same
 free dry run; the validation set confirms it later.
+**Result: no change** (identical scores: in this suite the nearest parent with 3+ test
+classes is the suite's root), so it was reverted.
+
+**The shell, warm and cold, with the reasons for the misses (2026-11-19, `.scratch/shell_dryrun.py`
+with and without `--warm`; warm = the full suite with only the reference's class left out).**
+
+| | Shell score | Bases | Decorators | Markers | Setup |
+|---|---|---|---|---|---|
+| Cold (area hidden; suite-wide conventions) | 0.56 | 0.75 | 0.95 | 0.41 | 0.14 |
+| Warm (the area's other classes) | **0.62** | 0.75 | 0.82 | **0.75** | 0.14 |
+
+Misses, cold -> warm: markers right 44 -> 81, at another level 35 -> 21, absent from the
+shell 28 -> 5. Setup: the reference has none where the shell has one (4 -> 5), the shell has
+none where the reference has one (4 -> 4), a different set (11 -> 10); same in 3 (both).
+Reading:
+- **The area's own classes fix the markers** (0.41 -> 0.75): their level is an area
+  convention. With the area hidden, nothing in the suite tells it.
+- **Setup is a per-class choice**, not a convention: the most common form misses about 6 in
+  7 classes, warm or cold. No rule over the suite will find it; it belongs in the draft as a
+  setup-variant slot the person confirms (plan step 6), with the area's options listed.
+- Bases miss on 5 of 22 in both: the confirmed area base is not the reference class's whole
+  base list there (an extra base or a different class). Not looked into yet.
+- So R3 on the cold set would add about +0.07 to `scaffold` (the prediction was +0.25): not
+  run. The skeleton stays built and off; it is the right shell where the area exists, and in
+  a new area the marker level and setup become decisions the draft proposes.
 
 **Where R1's C3 precision went (2026-11-19, `.scratch/extra_blocks.py`, counts only).** Data
 blocks of the output that the reference lacks, baseline -> v7:
