@@ -854,6 +854,44 @@ Reading:
   These are what the code-written skeleton from the area's rules (plan 9.4 step 6) fixes.
 - Small: 5 tickets, one reviewing model, one run each. A direction, not a measurement.
 
+**How the suite scaffolds a test class (2026-11-19, `.scratch/scaffold_conventions.py`, counts
+only, 428 test classes in 24 folders).**
+- Class decorators other than markers: essentially **one**, on 397 of 428 classes; no class
+  decorator's arguments name the class's own module or data file. The 64 distinct decorator
+  stacks are mostly marker combinations.
+- **Markers sit mostly at module level** (`pytestmark`) or class level, rarely on methods: of
+  the frequent markers, one is at module level in 371 classes (135 of them also on methods),
+  another at class level in 275, another at module 207 / class 183, another module 166 /
+  class 81. The stand-in (and our prompts, v6 and v7: "every test method carries the
+  markers") put priority and suite on each method: wrong for this suite.
+- Bases: one base in 401 classes; within a folder the base list differs in 13 of 16 folders.
+- Setup: 139 `setup`, 39 `setUp`, 20 `setup_method`, 14 `setup_class` (teardowns alike); only
+  61 of 169 setups in a folder equal the folder's most common one: per-class options vary.
+- Today's shell is rebuilt in code from the borrowed test's class (`with_template_shell`,
+  always on), then the area base swapped in: on the no-template path, another area's
+  markers, decorators and setup. That is the scaffold fault the style verdict found.
+
+**Plan step 3, the skeleton: design and prediction (2026-11-19, before any code).**
+`generate.skeleton` (off by default). Code writes the class shell from the suite's own
+conventions instead of the borrowed test's:
+- base: the confirmed area base (else the borrowed test's, as today);
+- class decorators: those (other than markers) on most test classes of the scope, with their
+  most common argument text and import line;
+- markers: each where the scope puts it most (module `pytestmark`, class, or method), values
+  from `marker_values`; markers the model put elsewhere are moved there;
+- setup/teardown: the most common among classes on the same base, else the borrowed test's,
+  with a review item;
+- scope: the target folder's test classes when it has any, else the whole suite;
+- the model's test methods (and helpers it wrote) are spliced into this shell; imports merged.
+A new score, `scaffold` (by code, in `eval/reference.py`): of four items, the share the output
+matches the reference class: the same bases, the same non-marker class decorators, each
+required marker at the same level, the same setup/teardown names. Computed on the kept runs
+first (free), so the baseline and R1 have it before the run.
+
+Prediction (R3 = R1's prompts + `skeleton`, cold set, 22 x 2, against R1): `scaffold` up by
+0.25 or more (mean); C2, C3 and C7 within noise of R1 (the body is the same model's); the
+style verdict's S3 (scaffold) `wrong` on at most 2 of 5 outputs, from 4 of 5.
+
 **Where R1's C3 precision went (2026-11-19, `.scratch/extra_blocks.py`, counts only).** Data
 blocks of the output that the reference lacks, baseline -> v7:
 
