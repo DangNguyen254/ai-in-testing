@@ -731,6 +731,12 @@ recall can't be read yet (4 runs). By kind (ta01-02 test-plan, ta03-11 real, ta1
 reverse pairs score higher (ta12 0.75, ta17 0.60, ta18 0.17/0.67, ta19 0.71), real ones near 0.
 This is the yardstick for the two re-runs below.
 
+**The planner is dropped for real use (the human, 2026-11-19).** A ticket takes 5-6 min with
+the defaults and about 12 min with the planner (B so far: median 754 s, up to 23 min), too slow
+for real use. Run B finishes and its result is kept as a reference for comparison only; it is
+not a candidate to switch on. (Area guides were checked: no cold run had one in its context.
+The glossary, built from the full suite, is on in the cold runs; judged too small to matter.)
+
 **Checks while run B goes (2026-11-19, free, stand-in only).**
 - The fixed scorer scores every stand-in test 1.0 against itself (90 of 90), also with each
   test moved into a class no index knows (the no-template case); module-level calls are seen
