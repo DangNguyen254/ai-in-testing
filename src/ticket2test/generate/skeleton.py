@@ -240,6 +240,30 @@ def _most(values: list[str]) -> str | None:
     return counted.most_common(1)[0][0] if counted else None
 
 
+NEAREST_MIN_CLASSES = 3  # a neighbourhood with fewer test classes says too little
+
+
+def nearest_scope(seen: list[_Seen], folder: str | None) -> tuple[list[_Seen], str]:
+    """The test classes whose conventions a new class in ``folder`` follows: the folder's own;
+    when it has none (a new area), those under the nearest parent folder that holds at least
+    ``NEAREST_MIN_CLASSES`` (the neighbouring areas, closest by path first); else the suite."""
+    from pathlib import PurePosixPath
+
+    if folder is None:
+        return list(seen), "suite"
+    own = [s for s in seen if s.folder == folder]
+    if own:
+        return own, "folder"
+    for parent in PurePosixPath(folder).parents:
+        if str(parent) in ("", "."):
+            break
+        prefix = f"{parent}/"
+        near = [s for s in seen if s.folder.startswith(prefix)]
+        if len(near) >= NEAREST_MIN_CLASSES:
+            return near, "nearby folders"
+    return list(seen), "suite"
+
+
 def conventions_shell(
     seen: list[_Seen], folder: str | None, bases: tuple[str, ...] | None
 ) -> Shell | None:
@@ -250,10 +274,7 @@ def conventions_shell(
     same bases, else from the scope."""
     from collections import Counter
 
-    scope = [s for s in seen if folder is not None and s.folder == folder]
-    where = "folder"
-    if not scope:
-        scope, where = list(seen), "suite"
+    scope, where = nearest_scope(seen, folder)
     if not scope:
         return None
     half = len(scope) / 2
