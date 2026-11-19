@@ -591,7 +591,8 @@ def test_the_review_fixes_new_class_checks_and_precision(index: IndexData) -> No
     assert line in chunk.code
     unchecked = code.replace(chunk.code, chunk.code.replace(line, "", 1), 1)
     less = score(_as_generated(index, unchecked, []), facts, settings, [], True, None, index)
-    assert less.c2_recall == 1.0 and less.checks_recall == 0.0  # C2 can't see the check
+    # C2 can't see the check; the validation helper is still there: 1 of the 2 checks
+    assert less.c2_recall == 1.0 and less.checks_recall == 0.5
     assert less.missing_checks
 
     extra = code.replace(
