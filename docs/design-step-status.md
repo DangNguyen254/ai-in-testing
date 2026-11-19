@@ -770,6 +770,26 @@ R2 = R1 + `keep_checks` + one round):
 Read: C2 down by more than 0.05 means the substitutions were carrying real calls; C7 down by
 more than 10 means the placeholder or the rules confuse the model.
 
+**Built (2026-11-19), all off by default, tested on the stand-in (fake model):**
+`prompts/generate_v7.md`, `prompts/repair_v3.md`; `newarea.area_facts` fills `{{area}}`, and the
+pipeline adds the old area text only for prompts without it (`generator.area_in_prompt`);
+`repair.members_text` fills `{{members}}`; `repair.keep_checks` with `check_profile` /
+`lost_checks`; the `gaps` warning (`validator.check_gap_placeholders`). Left for later in this
+step: the data-less template note and the plan text still come from code (the planner is off),
+and the marker fallback to the template's component (P7) is code, not prompt. Not yet run with
+a real model. The runs, each about 1-1.5 USD and about 5 h (R2 less, one round):
+
+```bash
+podman exec -e T2T_CONFIG=/root/work/t2t-private/company.yaml -e T2T_EVAL__ORACLE_AREA=true -e T2T_GENERATE__AREA_SCAFFOLD=true -e T2T_GENERATE__PROMPT_VERSION=generate_v7 -e T2T_REPAIR__PROMPT_VERSION=repair_v3 t2t uv run ticket2test golden /root/work/t2t-private/sets/train-cold-area.json --repeat 2 --label cold-prompts-v7
+```
+
+```bash
+podman exec -e T2T_CONFIG=/root/work/t2t-private/company.yaml -e T2T_EVAL__ORACLE_AREA=true -e T2T_GENERATE__AREA_SCAFFOLD=true -e T2T_GENERATE__PROMPT_VERSION=generate_v7 -e T2T_REPAIR__PROMPT_VERSION=repair_v3 -e T2T_REPAIR__KEEP_CHECKS=true -e T2T_REPAIR__MAX_ATTEMPTS=1 t2t uv run ticket2test golden /root/work/t2t-private/sets/train-cold-area.json --repeat 2 --label cold-prompts-v7-guard
+```
+
+Check first that the report's config shows `generate_v7` (the private config must not pin the
+prompt versions over the environment).
+
 **The planner is dropped for real use (the human, 2026-11-19).** A ticket takes 5-6 min with
 the defaults and about 12 min with the planner (B so far: median 754 s, up to 23 min), too slow
 for real use. Run B finishes and its result is kept as a reference for comparison only; it is
