@@ -208,3 +208,28 @@ def test_generate_v7_renders_with_no_area(
     assert "<area>\n(none confirmed" in user and "use it for style only" in user
     assert "NotImplementedError" in fake.requests[0].messages[0].content
     assert result.report.ok
+
+
+def test_the_skeleton_writes_the_shell_from_the_suites_conventions(
+    index: IndexData,
+    retrieval: RetrievalResult,
+    tmp_path: Path,
+) -> None:
+    """generate.skeleton (2026-11-19): the class's decorators, markers and setup come from
+    what most test classes of the scope do; markers go where the suite keeps them (the
+    stand-in: project and component on the class, priority and suite on each method), and
+    the prompt lists only the method-level ones."""
+    from ticket2test.generate.skeleton import class_shape
+
+    base = _settings(tmp_path)
+    on = base.model_copy(update={"generate": base.generate.model_copy(update={"skeleton": True})})
+    fake = FakeLLMClient([_reply()])
+    result = generate_with_repair(_draft(), retrieval, index, on, fake, "f", "f", CONVENTIONS)
+    shape = class_shape(result.generated.code, None, on)
+    assert shape is not None
+    assert shape.markers["project"] == {"class"} and shape.markers["component"] == {"class"}
+    assert shape.markers["priority"] == {"method"} and shape.markers["suite"] == {"method"}
+    assert "class shell from the" in result.generated.notes
+    assert result.report.ok, [f.render() for f in result.report.errors]
+    line = fake.requests[0].messages[1].content.split("Markers for each test method:")[1]
+    assert "component" not in line.split("\n")[0] and "priority" in line.split("\n")[0]

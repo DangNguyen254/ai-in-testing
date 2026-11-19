@@ -200,6 +200,7 @@ generate:
     prompt: pick_v1
     max_rows: 40                  # rows of the class's and folder's table shown
   area_scaffold: false            # a confirmed new area: the scaffold from its base class
+  skeleton: false                 # the class shell from the suite's conventions, not the borrowed class
   conventions_doc: null          # e.g. standin/CONVENTIONS.md; always included when set
   review_checklist_defaults:      # always on the reviewer checklist ("needs a real run")
     - Expected backend responses are not from a real capture; confirm them in a real run.

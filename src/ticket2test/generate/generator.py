@@ -29,6 +29,13 @@ from ticket2test.generate.conventions import Conventions, convention_sections, w
 from ticket2test.generate.entries import build_entry, function_of, relabel
 from ticket2test.generate.inspect import data_use
 from ticket2test.generate.newarea import area_facts, import_line, with_area_base
+from ticket2test.generate.skeleton import (
+    Shell,
+    conventions_shell,
+    place_markers,
+    render_shell,
+    suite_classes,
+)
 from ticket2test.index.catalog import ClassEntry, SymbolCatalog
 from ticket2test.index.datafile import function_data_path, layout_of, module_data_path
 from ticket2test.index.extract import ClassInfo, module_name
@@ -121,6 +128,8 @@ class GenerationSetup:
     # A confirmed new area (generate/newarea.py): the class inherits its base, in its folder.
     area_base: ClassEntry | None = None
     area_folder: str | None = None
+    # The class shell from the suite's conventions (``generate.skeleton``), else None.
+    shell: Shell | None = None
 
 
 # ``{{area}}`` when no area was confirmed: the closest test's area applies.
@@ -165,13 +174,14 @@ def prepare_generation(
         entry_chunk=entry_chunk,
     )
     prompt = load_prompt(gen.prompt_version, settings.paths.prompts_dir)
+    shell = skeleton_shell(template_chunk, index, settings, area) if gen.skeleton else None
     deployment = gen.deployment_decorators.get(draft.deployment_type, "")
     draft_scrub = scrub(draft.model_dump_json(indent=2))
     context_scrub = scrub(context.render())
     values = {
         "template_file": template_chunk.file_path,
         "draft_json": draft_scrub.text,
-        "markers": _markers_text(draft, settings, template_chunk, index),
+        "markers": _markers_text(draft, settings, template_chunk, index, shell),
         "deployment_decorator": f"@{deployment}"
         if deployment
         else "none (runs on all deployments)",
@@ -231,6 +241,7 @@ def prepare_generation(
         input_redactions=draft_scrub.redacted + context_scrub.redacted + redacted,
         area_base=area[0] if area else None,
         area_folder=area[1] if area else None,
+        shell=shell,
     )
 
 
@@ -261,7 +272,11 @@ def assemble(
         code = code_scrub.text
         notes = f"{notes} (not formatted: {exc})".strip()
 
-    code, shell_note, shell_helpers = with_template_shell(code, setup)
+    if setup.shell is not None:  # the shell from the suite's conventions (generate.skeleton)
+        code, shell_note = with_skeleton(code, setup)
+        shell_helpers: list[str] = []
+    else:
+        code, shell_note, shell_helpers = with_template_shell(code, setup)
     if setup.area_base is not None:
         rebased = with_area_base(
             code,
@@ -333,6 +348,11 @@ def assemble(
             f"{SCAFFOLD_COPY_NOTE}{setup.template_chunk.class_name}'s scaffold, not a "
             f"subclass, so its own methods {', '.join(shell_helpers)} were copied in too. "
             "Consider a shared base class for them instead of the copy."
+        )
+    if setup.shell is not None and setup.shell.scaffold:
+        checklist.append(
+            f"The class's setup/teardown is the suite's usual one ({setup.shell.scaffold_from}), "
+            "written by code: confirm its options (fresh driver, waits, seeding) fit this test."
         )
     if conventional:  # the plans left them out: say what code added (copied by the model: no note)
         checklist.append(
@@ -1271,10 +1291,103 @@ def neighbour_priority(template: Chunk, index: IndexData) -> str | None:
 
 
 def _markers_text(
-    draft: TestCaseDraft, settings: Settings, template: Chunk, index: IndexData
+    draft: TestCaseDraft,
+    settings: Settings,
+    template: Chunk,
+    index: IndexData,
+    shell: Shell | None = None,
 ) -> str:
+    """The markers each test method carries. With a shell, only those the suite keeps on
+    methods: the shell carries the module- and class-level ones."""
     values = marker_values(draft, settings, template, index)
+    if shell is not None:
+        values = {k: v for k, v in values.items() if shell.markers.get(k, "method") == "method"}
+        if not values:
+            return "none (the class shell carries them)"
     return ", ".join(f'@pytest.mark.{k}("{v}")' for k, v in values.items())
+
+
+_SEEN: dict[tuple[str, str], list] = {}  # type: ignore[type-arg]
+
+
+def skeleton_shell(
+    template: Chunk,
+    index: IndexData,
+    settings: Settings,
+    area: tuple[ClassEntry, str] | None,
+) -> Shell | None:
+    """The shell for a new test class: the conventions of its folder (the confirmed area's,
+    else the borrowed test's), on the area's base (else the borrowed class's bases)."""
+    key = (index.repo_root, index.built_at.isoformat())
+    if key not in _SEEN:
+        _SEEN.clear()  # one index at a time
+        _SEEN[key] = suite_classes(index, settings)
+    folder = area[1] if area else str(PurePosixPath(template.file_path).parent)
+    bases: tuple[str, ...] | None = (area[0].name,) if area else None
+    if bases is None:
+        record = index.files.get(template.file_path)
+        info = record.info if record else None
+        cls = (
+            next((c for c in info.classes if c.name == template.class_name), None) if info else None
+        )
+        bases = tuple(cls.bases) if cls else None
+    return conventions_shell(_SEEN[key], folder, bases)
+
+
+def with_skeleton(code: str, setup: GenerationSetup) -> tuple[str, str]:
+    """The generated module's test class put into the shell from the suite's conventions:
+    the shell's imports, module markers, decorators, class-level markers, bases and
+    setup/teardown; the generated methods (markers moved to where the suite keeps them) and
+    the imports they use. Code that doesn't fit (not one test class, other top-level code) is
+    returned as it was."""
+    import ast
+
+    from ticket2test.generate.patch import PatchError, splice_methods
+
+    shell, settings = setup.shell, setup.settings
+    if shell is None:
+        return code, ""
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return code, ""
+    prefix = settings.index.test_class_prefix
+    classes = [n for n in tree.body if isinstance(n, ast.ClassDef)]
+    others = [
+        n
+        for n in tree.body
+        if not isinstance(n, ast.Import | ast.ImportFrom | ast.ClassDef)
+        and not (isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant))
+        and not (
+            isinstance(n, ast.Assign)
+            and any(isinstance(t, ast.Name) and t.id == "pytestmark" for t in n.targets)
+        )
+    ]
+    if len(classes) != 1 or not classes[0].name.startswith(prefix) or others:
+        return code, ""
+    name = classes[0].name
+    values = marker_values(setup.draft, settings, setup.template_chunk, setup.index)
+    indent = settings.style.python.indent_width
+    body = place_markers(code, shell, values, settings)
+    head = render_shell(shell, name, values, indent)
+    try:
+        spliced, _ = splice_methods(head, name, body, settings)
+        if not shell.scaffold:  # the placeholder body of a shell with no setup/teardown
+            spliced = spliced.replace(f"\n{' ' * indent}pass\n", "\n", 1)
+        doc = ast.get_docstring(tree, clean=False)
+        if doc is not None:
+            spliced = f"{ast.get_source_segment(code, tree.body[0])}\n\n{spliced}"
+        style = settings.style.python
+        if settings.style.follow_local:
+            style = detect_python_style(setup.template_chunk.code, style)
+        result = format_python(spliced, style, first_party(setup.index, settings))
+    except (PatchError, SyntaxError, FormatError):
+        return code, ""
+    note = (
+        f"class shell from the {shell.scope}'s conventions ({shell.classes} test classes); "
+        f"setup/teardown from {shell.scaffold_from}"
+    )
+    return result, note
 
 
 def _scrub_json(value: dict[str, Any]) -> tuple[dict[str, Any], int]:

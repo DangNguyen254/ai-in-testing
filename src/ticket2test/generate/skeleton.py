@@ -11,6 +11,7 @@ writes one; ``with_skeleton`` puts a generated module's test methods into it.
 from __future__ import annotations
 
 import ast
+import contextlib
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -35,9 +36,8 @@ def module_marks(tree: ast.Module) -> list[ast.expr]:
     """The marks of a module's ``pytestmark = [...]`` (or a single mark)."""
     found: list[ast.expr] = []
     for node in tree.body:
-        if (
-            isinstance(node, ast.Assign)
-            and any(isinstance(t, ast.Name) and t.id == "pytestmark" for t in node.targets)
+        if isinstance(node, ast.Assign) and any(
+            isinstance(t, ast.Name) and t.id == "pytestmark" for t in node.targets
         ):
             value = node.value
             found += list(value.elts) if isinstance(value, ast.List | ast.Tuple) else [value]
@@ -126,3 +126,273 @@ def read_module(index: IndexData, path: str) -> str | None:
         return (Path(index.repo_root) / path).read_text(encoding="utf-8")
     except OSError:
         return None
+
+
+# --- the suite's conventions -----------------------------------------------------------------
+
+
+@dataclass
+class _Seen:
+    """One test class of the suite, as the conventions count it."""
+
+    folder: str
+    shape: ClassShape
+    decorators: dict[str, str]  # name -> source text (non-marker class decorators)
+    marks: dict[str, str]  # marker -> source text, wherever it sits
+    scaffold: dict[str, str]  # setup/teardown name -> source, as written in the class
+    imports: dict[str, str]  # bound name -> import statement of the module
+
+
+@dataclass
+class Shell:
+    """What a new test class's shell carries, from the conventions of a scope."""
+
+    scope: str  # "folder" | "suite"
+    classes: int  # test classes counted
+    bases: tuple[str, ...]
+    decorators: list[str]  # source texts, in order
+    markers: dict[str, Level]  # marker -> its level in the scope
+    marker_texts: dict[str, str]  # marker -> the scope's most common source text
+    scaffold: list[str]  # setup/teardown sources (or [] for none)
+    scaffold_from: str  # "same base" | "scope" | "none"
+    imports: list[str]  # import statements the shell's own names need
+
+
+def _imports_by_name(tree: ast.Module, code: str) -> dict[str, str]:
+    found: dict[str, str] = {}
+    for node in tree.body:
+        if isinstance(node, ast.Import | ast.ImportFrom):
+            text = ast.get_source_segment(code, node) or ""
+            for alias in node.names:
+                found.setdefault((alias.asname or alias.name).split(".")[0], text)
+    return found
+
+
+def suite_classes(index: IndexData, settings: Settings) -> list[_Seen]:
+    """Every test class of the suite with its shell (read from the files)."""
+    from pathlib import PurePosixPath
+
+    from ticket2test.index.chunks import is_test_file
+
+    tprefix, cprefix = settings.index.test_function_prefix, settings.index.test_class_prefix
+    scaffold = set(settings.generate.scaffold_methods)
+    seen: list[_Seen] = []
+    for path, record in sorted(index.files.items()):
+        if record.info is None or not is_test_file(path, settings.index):
+            continue
+        code = read_module(index, path)
+        if code is None:
+            continue
+        try:
+            tree = ast.parse(code)
+        except SyntaxError:
+            continue
+        imports = _imports_by_name(tree, code)
+        module_texts = {
+            name: ast.get_source_segment(code, node) or ""
+            for node in module_marks(tree)
+            if (name := marker_name(node)) is not None
+        }
+        for cls in tree.body:
+            if not (isinstance(cls, ast.ClassDef) and cls.name.startswith(cprefix)):
+                continue
+            methods = [n for n in cls.body if isinstance(n, ast.FunctionDef)]
+            if not any(m.name.startswith(tprefix) for m in methods):
+                continue
+            shape = class_shape(code, cls.name, settings)
+            if shape is None:
+                continue
+            marks = dict(module_texts)
+            for node in [*cls.decorator_list, *(d for m in methods for d in m.decorator_list)]:
+                name = marker_name(node)
+                if name is not None and name != "parametrize":
+                    marks.setdefault(name, ast.get_source_segment(code, node) or "")
+            seen.append(
+                _Seen(
+                    folder=str(PurePosixPath(path).parent),
+                    shape=shape,
+                    decorators={
+                        decorator_name(d): ast.get_source_segment(code, d) or ""
+                        for d in cls.decorator_list
+                        if marker_name(d) is None
+                    },
+                    marks=marks,
+                    scaffold={m.name: _method_text(code, m) for m in methods if m.name in scaffold},
+                    imports=imports,
+                )
+            )
+    return seen
+
+
+def _method_text(code: str, fn: ast.FunctionDef) -> str:
+    """A method with its decorators, dedented to the left margin."""
+    import textwrap
+
+    lines = code.splitlines()
+    start = min([fn.lineno, *(d.lineno for d in fn.decorator_list)])
+    return textwrap.dedent("\n".join(lines[start - 1 : fn.end_lineno]))
+
+
+def _most(values: list[str]) -> str | None:
+    from collections import Counter
+
+    counted = Counter(v for v in values if v)
+    return counted.most_common(1)[0][0] if counted else None
+
+
+def conventions_shell(
+    seen: list[_Seen], folder: str | None, bases: tuple[str, ...] | None
+) -> Shell | None:
+    """The shell a new test class in ``folder`` gets: what most test classes of the folder do
+    (the whole suite when the folder has none), on ``bases`` (else the scope's most common).
+    A decorator or marker is carried when more than half the scope's classes carry it; each
+    marker at the level most of those classes put it; setup/teardown from the classes on the
+    same bases, else from the scope."""
+    from collections import Counter
+
+    scope = [s for s in seen if folder is not None and s.folder == folder]
+    where = "folder"
+    if not scope:
+        scope, where = list(seen), "suite"
+    if not scope:
+        return None
+    half = len(scope) / 2
+    chosen_bases = bases or tuple(Counter(s.shape.bases for s in scope).most_common(1)[0][0])
+    names = Counter(n for s in scope for n in s.decorators)
+    decorator_names = [n for n, k in names.items() if k > half]
+    orders = Counter(
+        tuple(n for n in s.shape.decorators if n in decorator_names)
+        for s in scope
+        if set(decorator_names) <= set(s.shape.decorators)
+    )
+    ordered = list(orders.most_common(1)[0][0]) if orders else decorator_names
+    decorators = [_most([s.decorators.get(n, "") for s in scope]) or n for n in ordered]
+    marker_count = Counter(m for s in scope for m in s.shape.markers)
+    markers: dict[str, Level] = {}
+    for marker, k in marker_count.items():
+        if k <= half:
+            continue
+        levels = Counter(
+            lvl
+            for s in scope
+            if marker in s.shape.markers
+            for lvl in s.shape.markers[marker]
+            if not (lvl == "method" and len(s.shape.markers[marker]) > 1)
+        )
+        markers[marker] = levels.most_common(1)[0][0]
+    texts = {m: _most([s.marks.get(m, "") for s in scope]) or "" for m in markers}
+    on_base = [s for s in seen if s.shape.bases == chosen_bases and s.scaffold]
+    source, from_ = (on_base, "same base") if on_base else (scope, "scope")
+    forms = Counter(tuple(sorted(s.scaffold)) for s in source)
+    scaffold: list[str] = []
+    if forms and forms.most_common(1)[0][0]:
+        wanted = forms.most_common(1)[0][0]
+        scaffold = [
+            _most([s.scaffold.get(n, "") for s in source if tuple(sorted(s.scaffold)) == wanted])
+            or ""
+            for n in wanted
+        ]
+    else:
+        from_ = "none"
+    roots = {d.split("(", 1)[0].split(".")[0].lstrip("@") for d in decorators}
+    roots |= {"pytest"} if markers else set()
+    roots |= {b.split(".")[0] for b in chosen_bases}
+    for method in scaffold:  # names the setup/teardown use
+        with contextlib.suppress(SyntaxError):
+            roots |= {n.id for n in ast.walk(ast.parse(method)) if isinstance(n, ast.Name)}
+    sources = [*scope, *on_base]
+    imports = [
+        line
+        for root in sorted(roots)
+        if (line := _most([s.imports.get(root, "") for s in sources])) is not None
+    ]
+    return Shell(
+        scope=where,
+        classes=len(scope),
+        bases=chosen_bases,
+        decorators=decorators,
+        markers=markers,
+        marker_texts=texts,
+        scaffold=[s for s in scaffold if s],
+        scaffold_from=from_,
+        imports=list(dict.fromkeys(imports)),
+    )
+
+
+def mark_text(name: str, scope_text: str, values: dict[str, str]) -> str:
+    """A marker's source: the scope's own spelling, with the value chosen for this test when
+    there is one (``marker_values``)."""
+    if name not in values:
+        return scope_text or f"pytest.mark.{name}"
+    prefix = scope_text.split("mark.", 1)[0] + "mark." if "mark." in scope_text else "pytest.mark."
+    return f'{prefix}{name}("{values[name]}")'
+
+
+def render_shell(shell: Shell, class_name: str, values: dict[str, str], indent: int) -> str:
+    """The module head and the class shell (no test methods; a ``pass`` body when it has no
+    setup/teardown): imports, module-level markers, class decorators and class-level markers,
+    the class line, setup/teardown."""
+    import textwrap
+
+    pad = " " * indent
+    module = [m for m, lvl in shell.markers.items() if lvl == "module"]
+    on_class = [m for m, lvl in shell.markers.items() if lvl == "class"]
+    lines = [*shell.imports, "", ""]
+    if module:
+        marks = ", ".join(mark_text(m, shell.marker_texts.get(m, ""), values) for m in module)
+        lines += [f"pytestmark = [{marks}]", "", ""]
+    lines += [f"@{d}" for d in shell.decorators]
+    lines += [f"@{mark_text(m, shell.marker_texts.get(m, ''), values)}" for m in on_class]
+    bases = f"({', '.join(shell.bases)})" if shell.bases else ""
+    lines.append(f"class {class_name}{bases}:")
+    body = [textwrap.indent(m, pad) for m in shell.scaffold]
+    lines.append("\n\n".join(body) if body else f"{pad}pass")
+    return "\n".join(lines) + "\n"
+
+
+def place_markers(code: str, shell: Shell, values: dict[str, str], settings: Settings) -> str:
+    """The generated test class's methods with markers where the shell keeps them: a marker
+    the shell puts at module or class level is taken off the methods; a method-level marker
+    with a value chosen for this test is set to that value. The class's own decorators go
+    (the shell has its own). Code that doesn't parse is returned as it is."""
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return code
+    prefix = settings.index.test_function_prefix
+    lines = code.splitlines()
+    drop: set[int] = set()  # line numbers (1-based) of decorators to remove
+    edits: dict[int, str] = {}
+    before: dict[int, list[str]] = {}  # line number -> lines to insert before it
+    on_methods = [m for m, lvl in shell.markers.items() if lvl == "method" and m in values]
+    for cls in (n for n in tree.body if isinstance(n, ast.ClassDef)):
+        for d in cls.decorator_list:
+            drop.update(range(d.lineno, (d.end_lineno or d.lineno) + 1))
+        for fn in cls.body:
+            if not (isinstance(fn, ast.FunctionDef) and fn.name.startswith(prefix)):
+                continue
+            present = {marker_name(d) for d in fn.decorator_list}
+            first = min([fn.lineno, *(d.lineno for d in fn.decorator_list)])
+            lead = lines[first - 1][: len(lines[first - 1]) - len(lines[first - 1].lstrip())]
+            before[first] = [
+                f"{lead}@{mark_text(m, shell.marker_texts.get(m, ''), values)}"
+                for m in on_methods
+                if m not in present
+            ]
+            for d in fn.decorator_list:
+                name = marker_name(d)
+                if name is None or name == "parametrize":
+                    continue
+                level = shell.markers.get(name)
+                if level in ("module", "class"):
+                    drop.update(range(d.lineno, (d.end_lineno or d.lineno) + 1))
+                elif name in values and d.lineno == d.end_lineno:
+                    old = lines[d.lineno - 1]
+                    lead = old[: len(old) - len(old.lstrip())]
+                    edits[d.lineno] = f"{lead}@{mark_text(name, ast.unparse(d), values)}"
+    kept: list[str] = []
+    for n, line in enumerate(lines, 1):
+        kept += before.get(n, [])
+        if n not in drop:
+            kept.append(edits.get(n, line))
+    return "\n".join(kept) + "\n"

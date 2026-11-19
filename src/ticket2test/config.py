@@ -455,6 +455,10 @@ class GenerateSettings(_Section):
     # A confirmed draft area whose folder has no tests: the new test is a module in that folder
     # whose class inherits the area's base (generate/newarea.py), not another area's class.
     area_scaffold: bool = False
+    # The class shell (imports, decorators, markers where the suite keeps them, setup) written
+    # by code from the suite's own conventions, not copied from the borrowed test's class
+    # (generate/skeleton.py). Off until measured.
+    skeleton: bool = False
     # Team conventions for tests (Markdown). Always placed in the context when set.
     conventions_doc: Path | None = None
     # Always on the reviewer checklist: things only a real run can confirm.
