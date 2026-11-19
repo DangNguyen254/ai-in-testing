@@ -250,6 +250,10 @@ here" block says where the work is), `docs/design-direction.md` (the decisions m
   before touching the container while something runs in it.
 - The repo is mounted into the container: **never edit `src/` while a run is going there.**
   Docs and `.scratch/` are fine.
+- **Runs the human can watch (the human, 2026-11-19):** start every run as a background task
+  whose output streams to the task tab, and keep a copy in `.scratch/`: `... 2>&1 | grep
+  --line-buffered -E "^run |^Wrote|resume|^\|" | tee .scratch/<label>.log`. Never send a
+  run's output only to a file.
 - A golden run saves its report after every run; `--resume <folder>` continues it and makes
   again the runs that failed on a model call. After Ctrl+C on `podman exec`, the process may
   still be running inside: check before resuming.
