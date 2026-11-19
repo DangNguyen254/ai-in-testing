@@ -1358,3 +1358,20 @@ def test_the_same_test_name_in_several_classes_matches_its_recorded_ids(setup: A
     name = "test_rules_list_filter_next_page"
     report = _validate(setup, code=code, test_ids=[name, name])
     assert not [m for m in _messages(report, "ids") if "differ" in m]
+
+
+def test_a_needs_placeholder_is_a_warning_for_the_reviewer(setup: Any) -> None:
+    """generate_v7 (2026-11-19): a step with no member is written as
+    ``raise NotImplementedError("NEEDS: ...")``, never a substitute. It is valid code, so it
+    passes, and each one is listed as a warning; more placeholders than ``missing`` rows warn
+    too."""
+    code = _replace(
+        '      self.check.assertEqual({"allow"}, set(rules.rule_actions))',
+        '      raise NotImplementedError("NEEDS: a count of the rules shown")',
+    )
+    report = _validate(setup, code=code)
+    assert report.ok, [f.render() for f in report.errors]
+    warnings = _messages(report, "gaps", "warning")
+    assert "left for a missing member: NEEDS: a count of the rules shown" in warnings
+    assert any("NEEDS placeholder(s) but 0 row(s) in missing" in w for w in warnings)
+    assert _messages(_validate(setup), "gaps", "warning") == []

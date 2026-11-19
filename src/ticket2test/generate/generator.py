@@ -28,7 +28,7 @@ from ticket2test.generate.context import (
 from ticket2test.generate.conventions import Conventions, convention_sections, with_conventions
 from ticket2test.generate.entries import build_entry, function_of, relabel
 from ticket2test.generate.inspect import data_use
-from ticket2test.generate.newarea import import_line, with_area_base
+from ticket2test.generate.newarea import area_facts, import_line, with_area_base
 from ticket2test.index.catalog import ClassEntry, SymbolCatalog
 from ticket2test.index.datafile import function_data_path, layout_of, module_data_path
 from ticket2test.index.extract import ClassInfo, module_name
@@ -123,6 +123,18 @@ class GenerationSetup:
     area_folder: str | None = None
 
 
+# ``{{area}}`` when no area was confirmed: the closest test's area applies.
+NO_AREA = "(none confirmed: the new test goes where the closest test's class is)"
+
+
+def area_in_prompt(settings: Settings) -> bool:
+    """Whether the generation prompt takes the area as facts (``{{area}}``, generate_v7 on):
+    then the area's instruction text is not added to the conventions."""
+    return (
+        "{{area}}" in load_prompt(settings.generate.prompt_version, settings.paths.prompts_dir).user
+    )
+
+
 def prepare_generation(
     draft: TestCaseDraft,
     retrieval: RetrievalResult,
@@ -156,14 +168,22 @@ def prepare_generation(
     deployment = gen.deployment_decorators.get(draft.deployment_type, "")
     draft_scrub = scrub(draft.model_dump_json(indent=2))
     context_scrub = scrub(context.render())
-    user = prompt.render_user(
-        template_file=template_chunk.file_path,
-        draft_json=draft_scrub.text,
-        markers=_markers_text(draft, settings, template_chunk, index),
-        deployment_decorator=f"@{deployment}" if deployment else "none (runs on all deployments)",
-        placeholder=gen.placeholder_token,
-        context=context_scrub.text,
-    )
+    values = {
+        "template_file": template_chunk.file_path,
+        "draft_json": draft_scrub.text,
+        "markers": _markers_text(draft, settings, template_chunk, index),
+        "deployment_decorator": f"@{deployment}"
+        if deployment
+        else "none (runs on all deployments)",
+        "placeholder": gen.placeholder_token,
+        "context": context_scrub.text,
+    }
+    redacted = 0
+    if "{{area}}" in prompt.user:  # from generate_v7 on: the confirmed area as facts
+        area_scrub = scrub(area_facts(area[0], index, area[1]) if area else NO_AREA)
+        values["area"] = area_scrub.text
+        redacted = area_scrub.redacted
+    user = prompt.render_user(**values)
     request = LLMRequest(
         messages=(
             Message(role="system", content=prompt.system),
@@ -208,7 +228,7 @@ def prepare_generation(
         context=context,
         conventions=conventions_,
         prompt_version=prompt.version,
-        input_redactions=draft_scrub.redacted + context_scrub.redacted,
+        input_redactions=draft_scrub.redacted + context_scrub.redacted + redacted,
         area_base=area[0] if area else None,
         area_folder=area[1] if area else None,
     )

@@ -220,6 +220,29 @@ def area_context(base: ClassEntry, index: IndexData, test_folder: str | None = N
     return "\n".join(lines)
 
 
+def area_facts(base: ClassEntry, index: IndexData, test_folder: str | None = None) -> str:
+    """The confirmed area as facts only, for a prompt that says what to do with them
+    (``{{area}}`` in generate_v7): the base class, how it is imported, the folder, and its own
+    methods with their signatures and the first line of their docstrings."""
+    record = index.files.get(base.file_path)
+    info = record.info if record else None
+    cls = next((c for c in info.classes if c.name == base.name), None) if info else None
+    line = import_line(base, index, test_folder)
+    lines = [
+        f"Base class: `{base.name}`",
+        f"Import: `{line}`" if line else f"Module: `{base.module}`",
+    ]
+    if test_folder:
+        lines.append(f"Folder of the new test: `{test_folder}`")
+    if cls is not None and cls.methods:
+        lines.append(f"Methods of `{base.name}`:")
+        for m in cls.methods:
+            args = ", ".join(p.name for p in m.params)
+            doc = (m.docstring or "").strip().splitlines()
+            lines.append(f"- `{m.name}({args})`" + (f": {doc[0][:120]}" if doc else ""))
+    return "\n".join(lines)
+
+
 def with_area_base(code: str, base: ClassEntry, test_prefix: str, line: str | None) -> str:
     """Every test class of the generated module inherits the area base (imported with ``line``,
     from ``import_line``). Code that doesn't parse, has no test class to change, or would need

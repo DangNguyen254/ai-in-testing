@@ -229,3 +229,25 @@ def test_a_base_in_the_tests_package_is_imported_relatively(
     base = index.catalog.class_named("AreaBase")
     assert base is not None
     assert import_line(base, index, "ui-tests/area") == "from .area_base import AreaBase"
+
+
+def test_generate_v7_takes_the_area_as_facts(area: tuple[IndexData, Settings]) -> None:
+    """generate_v7 (2026-11-19): the confirmed area arrives as facts in its own section, and the
+    pipeline no longer adds the instruction text; older prompts keep the old way."""
+    from ticket2test.generate.generator import NO_AREA, area_in_prompt
+    from ticket2test.generate.newarea import area_facts
+
+    index, settings = area
+    base = area_base(_component("inventory"), index, settings)
+    assert base is not None
+    facts = area_facts(base, index, "tests/inventory")
+    assert "Base class: `InventoryBase`" in facts
+    assert "Import: `from framework.inventory_base import InventoryBase`" in facts
+    assert "Folder of the new test: `tests/inventory`" in facts
+    assert "- `open_inventory(self, name)`: Open the inventory page" in facts
+    assert "inherits" not in facts and "template" not in facts  # facts only, no instructions
+    assert not area_in_prompt(settings)  # the default prompt (generate_v6)
+    v7 = settings.model_copy(
+        update={"generate": settings.generate.model_copy(update={"prompt_version": "generate_v7"})}
+    )
+    assert area_in_prompt(v7) and NO_AREA.startswith("(none")

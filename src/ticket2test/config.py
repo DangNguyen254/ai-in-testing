@@ -608,6 +608,11 @@ class RepairSettings(_Section):
     # ``max_attempts``); a round that brings errors back is undone.
     warning_checks: list[str] = Field(default_factory=lambda: ["claims", "unread_subkeys"])
     max_warning_rounds: int = Field(default=1, ge=0)
+    # A round whose test has fewer checks of any kind than before (assertion calls by method,
+    # bare asserts, validation- and check-helper calls) or changes an expected value in an
+    # entry's expectation section is refused: the earlier version stays and repair stops
+    # (docs/plan-2026-11-19.md 9.3). Off until measured.
+    keep_checks: bool = False
 
 
 class SandboxSettings(_Section):

@@ -144,3 +144,67 @@ def test_an_outcome_no_check_covers_gets_one_repair_round(
     result, fake = _run(index, retrieval, tmp_path, [_reply(), _reply(BAD_CODE)], draft)
     assert result.report.ok and "rules.total_count" in result.generated.code
     assert result.llm_calls == 2
+
+
+def test_repair_v3_lists_the_real_members_and_keep_checks_refuses_a_weaker_round(
+    index: IndexData,
+    retrieval: RetrievalResult,
+    tmp_path: Path,
+) -> None:
+    """repair_v3 (2026-11-19): the turn lists the members of the class an error names, so the
+    model can use the real one or declare a gap. ``keep_checks``: a round that drops a check is
+    refused and the version before it kept."""
+    result, fake = _run(
+        index, retrieval, tmp_path, [_reply(BAD_CODE), _reply()], prompt_version="repair_v3"
+    )
+    turn = fake.requests[1].messages[-1].content
+    assert "Members of the classes the errors name" in turn and "total_count: property" in turn
+    assert "Never remove or weaken a check" in turn
+    assert result.report.ok
+
+    weaker = "\n".join(ln for ln in BAD_CODE.splitlines() if "rules.rule_count" not in ln) + "\n"
+    assert weaker != BAD_CODE
+    result, _ = _run(
+        index, retrieval, tmp_path, [_reply(BAD_CODE), _reply(weaker)], keep_checks=True
+    )
+    assert "rules.rule_count" in result.generated.code  # the weaker round was refused
+    assert any("round refused" in line for line in result.report.history[-1])
+    # off: the weaker round is taken
+    result, _ = _run(index, retrieval, tmp_path, [_reply(BAD_CODE), _reply(weaker)], max_attempts=1)
+    assert "rules.rule_count" not in result.generated.code
+
+
+def test_lost_checks_counts_kinds_and_expected_values() -> None:
+    from collections import Counter
+
+    from ticket2test.validate.repair import lost_checks
+
+    before = (Counter({"assertEqual": 2, "helper verify_targets": 1}), {"t1": {"targets": [1]}})
+    same = (
+        Counter({"assertEqual": 2, "helper verify_targets": 1, "assertTrue": 1}),
+        {"t1": {"targets": [1]}},
+    )
+    assert lost_checks(before, same) == []
+    fewer = (Counter({"assertEqual": 1, "helper verify_targets": 1}), {"t1": {"targets": [1]}})
+    assert lost_checks(before, fewer) == ["assertEqual: 2 -> 1"]
+    changed = (before[0], {"t1": {"targets": [2]}})
+    assert lost_checks(before, changed) == ["expected values changed in t1"]
+
+
+def test_generate_v7_renders_with_no_area(
+    index: IndexData,
+    retrieval: RetrievalResult,
+    tmp_path: Path,
+) -> None:
+    base = _settings(tmp_path)
+    config = base.model_copy(
+        update={"generate": base.generate.model_copy(update={"prompt_version": "generate_v7"})}
+    )
+    fake = FakeLLMClient([_reply()])
+    result = generate_with_repair(
+        _draft(), retrieval, index, config, fake, "fake", "fake-model", CONVENTIONS
+    )
+    user = fake.requests[0].messages[1].content
+    assert "<area>\n(none confirmed" in user and "use it for style only" in user
+    assert "NotImplementedError" in fake.requests[0].messages[0].content
+    assert result.report.ok

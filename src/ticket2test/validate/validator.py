@@ -1801,6 +1801,49 @@ def check_unstated_constants(s: Subject) -> Iterator[Finding]:
             )
 
 
+GAP_PREFIX = "NEEDS:"
+
+
+def gap_placeholders(fn: ast.FunctionDef) -> list[tuple[int, str]]:
+    """(line, text) of each ``raise NotImplementedError("NEEDS: ...")`` in a test: a step or
+    check the suite has no member for, left in place for the reviewer (generate_v7)."""
+    found: list[tuple[int, str]] = []
+    for node in ast.walk(fn):
+        if not (isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call)):
+            continue
+        if dotted(node.exc.func) != "NotImplementedError" or not node.exc.args:
+            continue
+        arg = node.exc.args[0]
+        text = (
+            arg.value.strip()
+            if isinstance(arg, ast.Constant) and isinstance(arg.value, str)
+            else ""
+        )
+        if text.startswith(GAP_PREFIX):
+            found.append((node.lineno, text))
+    return found
+
+
+def check_gap_placeholders(s: Subject) -> Iterator[Finding]:
+    """A warning per NEEDS placeholder, and one when the reply's ``missing`` list has fewer
+    rows than the test has placeholders: the reviewer must see every gap."""
+    total = 0
+    for _, fn in s.tests:
+        for line, text in gap_placeholders(fn):
+            total += 1
+            yield _f(
+                "gaps", f"left for a missing member: {text}", "warning", test=fn.name, line=line
+            )
+    listed = len(s.generated.noted_missing)
+    if total > listed:
+        yield _f(
+            "gaps",
+            f"{total} NEEDS placeholder(s) but {listed} row(s) in missing: list the member each "
+            "placeholder needs",
+            "warning",
+        )
+
+
 # --- orchestration --------------------------------------------------------------------------
 
 CHECKS: list[tuple[str, Check]] = [
@@ -1835,6 +1878,7 @@ CHECKS: list[tuple[str, Check]] = [
     ("constants", check_unstated_constants),
     ("payloads", check_payloads),
     ("private", check_private),
+    ("gaps", check_gap_placeholders),
 ]
 
 

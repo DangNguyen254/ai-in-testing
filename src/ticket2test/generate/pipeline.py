@@ -26,6 +26,7 @@ from ticket2test.config import Settings
 from ticket2test.gaps import check_pieces, from_generated, from_hints
 from ticket2test.generate.coverage import judge_coverage
 from ticket2test.generate.domain import choose_domain
+from ticket2test.generate.generator import area_in_prompt
 from ticket2test.generate.newarea import area_context
 from ticket2test.generate.patch import (
     PatchError,
@@ -177,8 +178,9 @@ def _generate_reusing(
     if area is not None:  # a confirmed new area: a module there, on the area's base
         outcome.notes.append(f"new area: a module in its folder on its base {area[0].name}")
         kind = "module"
-        text = area_context(area[0], index, area[1])
-        conventions = f"{conventions}\n\n{text}" if conventions else text
+        if not area_in_prompt(settings):  # older prompts read the area as instruction text
+            text = area_context(area[0], index, area[1])
+            conventions = f"{conventions}\n\n{text}" if conventions else text
 
     if settings.generate.planner.enabled and kind in ("method", "module"):
         outcome.plan = _plan(
