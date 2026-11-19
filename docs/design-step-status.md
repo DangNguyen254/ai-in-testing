@@ -908,6 +908,34 @@ free dry run; the validation set confirms it later.
 **Result: no change** (identical scores: in this suite the nearest parent with 3+ test
 classes is the suite's root), so it was reverted.
 
+**E2 and E3 (2026-11-19, free, `.scratch/reachable2.py`, `.scratch/check_kinds.py`, cold set).**
+
+E3, what the 22 references check (by test): checks go through the suite's **check helpers**
+(the configured `validation.check_helpers` patterns: 17 calls), far more than assertions on a
+page chain (4 tests) or on plain values (3 calls); no reference calls an expectation helper
+directly; 6 of 22 tests show no check of any of these kinds (their checks sit inside helpers
+or page methods the patterns don't name). **So `checks_recall` (chains read inside
+assertions) is blind to most real checks**, which is why only 4 runs counted. Fix: count a
+check-helper call (by its resolved name) as a check too, and report the tests with none.
+
+E2, each reference call the tool missed, by what the run's suite copy held:
+
+| Run, kind | Reference calls | Found | Missed, another test makes it | Missed, defined but unused | Missed, gone with the hidden area | Unresolved |
+|---|---|---|---|---|---|---|
+| baseline, real (18 runs) | 88 | 4 | 28 | 20 | 24 | 12 |
+| baseline, reverse (22) | 144 | 28 | 9 | 4 | 18 | 85 |
+| R1, real | 88 | 3 | 29 | 20 | 24 | 12 |
+| R1, reverse | 144 | 20 | 15 | 4 | 18 | 87 |
+
+Reading:
+- **On real tickets, most missed calls exist in the copy**: 48 of 88 (55%) are there, 28 of
+  them with another test showing how to use them. The tool finds 4. Grounding has the room:
+  this is what the suite model and the picker are for.
+- **27% are gone with the area** (24 of 88): only missing-piece proposals can cover them.
+- **Reverse references resolve badly** (85 of 144 unresolved): the scorer's resolution
+  can't name what most of their calls reach. The suite model's resolution coverage is its
+  first measure for a reason; the C2 numbers on reverse pairs carry this uncertainty.
+
 **The shell, warm and cold, with the reasons for the misses (2026-11-19, `.scratch/shell_dryrun.py`
 with and without `--warm`; warm = the full suite with only the reference's class left out).**
 
