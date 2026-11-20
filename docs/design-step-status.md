@@ -1233,6 +1233,34 @@ Next (free): replay the places from each copy's saved model with the run's own s
 count for the reference's page classes whether they were offered at all, at what rank and
 depth; that splits "not offered" from "offered, not routed to" before any change is made.
 
+**Where the picker loses the reference's members (2026-11-21, free; `.scratch/places_replay.py`,
+`.scratch/unreached_why.py`; `.scratch/places-replay.log`, `.scratch/unreached-why.log`).**
+The run's own starts (the area's base, the template's class) replayed in each copy's saved
+model, every place the picker can reach, no cap; both runs counted:
+
+| Reference calls | Reverse, page (122) | Real, framework (42) | Real, page (2) |
+|---|---|---|---|
+| not reachable from the starts (nor the roots) | **74** (ta20-22) | 0 | 0 |
+| reachable within depth 4, behind 60 or more shallower places (cut by `max_places`) | **28** (ta18, ta19; 368 places) | 0 | 2 |
+| offered, not shown (routed elsewhere, or not in the 10 shown) | 20 | **29** (13 shown, 5 picked) | 0 |
+
+Why not reachable: on ta20-22 every page call starts from a field the reference class makes
+itself (47 of 61 reverse page calls), which the cold copy hides with the class. On ta18-19
+the chain starts from a base's member, so the page is there, behind too many places.
+
+Reading, with a general fix for each stage (not from single tickets: each is a stage the
+counts show losing members on several pairs):
+1. **Pages a class makes itself are not places** (61% of reverse page calls): offer the
+   page classes no chain reaches from the starts as places "made in the class's setup",
+   ranked like the others; a pick there tells the writer which class to create.
+2. **Large suites have more places than the cap** (368): route in two levels, first the
+   branch (`self.<step>`), then the place within it, so nothing is cut unseen.
+3. **The short list misses the member** (real framework 29 of 42, the `self` lists are
+   long): the pick may answer MORE once per slot and see the next 10.
+4. **A gap told the writer to keep a placeholder** (reverse pairs lost what R1 found itself):
+   a gap now says the picker found nothing, and the writer may still use a member from its
+   context (the validators check that it exists).
+
 **The scorer fixed for cold runs, and the cold set re-scored: prediction (2026-11-20, before
 the re-score; free, CPU only).** The reference's calls, writes and checks now resolve in the
 full index (kept in its facts), and a class the output adds resolves through the first of its
