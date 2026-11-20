@@ -208,6 +208,14 @@ generate:
     place_hints: 6                # member names shown per place
     short_list: 10                # candidates per call
     max_reasks: 1                 # rounds for calls with no valid answer
+    soft_gaps: false              # a gap: "found nothing", not "keep a placeholder"
+    more_rounds: 0                # times a slot may ask for the next candidates
+    pick_more_prompt: picker_pick_more_v1
+    branches: false               # places past max_places grouped into branches
+    branch_depth: 2               # steps after self that name a branch
+    max_branches: 40
+    made_pages: false             # page classes no chain reaches, as one more branch
+    route_branches_prompt: picker_route_v2
   area_scaffold: false            # a confirmed new area: the scaffold from its base class
   skeleton: false                 # the class shell from the suite's conventions, not the borrowed class
   conventions_doc: null          # e.g. standin/CONVENTIONS.md; always included when set

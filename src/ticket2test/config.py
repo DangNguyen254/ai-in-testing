@@ -455,6 +455,15 @@ class PickerSettings(_Section):
     place_hints: int = Field(default=6, ge=0, le=30)  # member names shown per place
     short_list: int = Field(default=10, ge=2, le=40)  # candidates per call
     max_reasks: int = Field(default=1, ge=0, le=3)  # rounds for calls with no valid answer
+    # 2026-11-21, from the cold set's stage counts; each off until measured
+    soft_gaps: bool = False  # a gap: "the picker found nothing", not "keep a placeholder"
+    more_rounds: int = Field(default=0, ge=0, le=2)  # times a slot may ask for the next list
+    pick_more_prompt: str = "picker_pick_more_v1"  # the pick prompt when more_rounds > 0
+    branches: bool = False  # places past max_places grouped into branches, not cut unseen
+    branch_depth: int = Field(default=2, ge=1, le=3)  # steps after self that name a branch
+    max_branches: int = Field(default=40, ge=1, le=200)
+    made_pages: bool = False  # page classes no chain reaches, as one more branch
+    route_branches_prompt: str = "picker_route_v2"  # the route prompt when branches are shown
 
 
 class GenerateSettings(_Section):

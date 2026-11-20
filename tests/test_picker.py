@@ -4,6 +4,7 @@ calls with the fake model, code checks, the re-ask, and the text the writer gets
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -275,3 +276,102 @@ def test_eval_hook_writes_the_record_and_the_writer_text(
     assert calls == 2 and "- S1: `self.nav.rules.open` (call)" in text
     record = json.loads((tmp_path / "p1" / "picker.json").read_text(encoding="utf-8"))
     assert record["picked"][0]["member"] == "pages.rules.RulesPage.open"
+
+
+def _scripted(route: dict[str, tuple[str, str]], picks: dict[str, str]) -> FakeLLMClient:
+    """A fake model answering from what each prompt shows: the route sends each line to the
+    branch with the given title (or NONE) and guess; the pick chooses, per slot, the candidate
+    whose description starts with the given text, MORE while ``"MORE:<text>"`` isn't shown,
+    else NONE."""
+    from ticket2test.llm.base import LLMRequest, LLMResponse
+
+    class Scripted(FakeLLMClient):
+        def complete(self, request: LLMRequest) -> LLMResponse:
+            text = request.messages[1].content
+            if "<places>" in text:
+                labels = {
+                    m.group(2): m.group(1)
+                    for m in re.finditer(r"^(B\d+)\. (.*?) \(\d+ places\)", text, re.M)
+                }
+                lines = [
+                    {"line": line, "calls": [{"place": labels.get(title, "NONE"), "guess": g}]}
+                    for line, (title, g) in route.items()
+                ]
+                self._responses = [json.dumps({"lines": lines})]
+            else:
+                rows: dict[str, list[str]] = {}
+                current = None
+                for ln in text.splitlines():
+                    head = re.match(r"^(S\d+\.\d+) \(", ln)
+                    if head:
+                        current = head.group(1)
+                        rows[current] = []
+                    elif current and ln.startswith("  "):
+                        rows[current].append(ln.strip())
+                    else:
+                        current = None
+                out = []
+                for slot, found in rows.items():
+                    want = picks[slot]
+                    more, want = want.startswith("MORE:"), want.removeprefix("MORE:")
+                    choice = next(
+                        (
+                            r.split(". ", 1)[0]
+                            for r in found
+                            if r.split(". ", 1)[1].split(": ", 1)[-1].startswith(want)
+                            or r.split(". ", 1)[1].startswith(want)
+                        ),
+                        "MORE" if more else "NONE",
+                    )
+                    out.append({"slot": slot, "choice": choice})
+                self._responses = [json.dumps({"picks": out})]
+            return super().complete(request)
+
+    return Scripted(["{}"])
+
+
+def test_branches_more_and_soft_gaps(built: tuple[SuiteModel, Settings, object]) -> None:
+    """2026-11-21 switches: with one place listed, the rest come as branches (nothing cut
+    unseen) and a branch's list spans its places; a slot may ask once for its next
+    candidates; a gap lets the writer use a member of its own."""
+    model, settings, _ = built
+    s = settings.model_copy(deep=True)
+    cfg = s.generate.picker
+    cfg.max_places, cfg.short_list = 1, 2
+    cfg.branches = cfg.soft_gaps = True
+    cfg.more_rounds = 1
+    client = _scripted(
+        {"S1": ("self.nav.rules", "open"), "S3": ("self.nav.rules", "save"), "E": ("", "x")},
+        {"S1.1": "open(", "S3.1": "MORE:nothing_like_this("},
+    )
+    result = pick_members(_draft(), model, s, client, ["BaseTest"])
+    assert [(p.line, p.chain) for p in result.picked] == [("S1", "self.nav.rules.open")]
+    assert sorted(g.line for g in result.gaps) == ["E", "S3"]  # S3: MORE once, then NONE
+    assert result.more == 1 and result.llm_calls == 3
+    route_prompt = client.requests[0].messages[1].content
+    assert "G1. self (" in route_prompt and "\nG2." not in route_prompt
+    assert "self.nav.rules (2 places)" in route_prompt  # rules and its editor, not cut
+    shown = result.record()["shown"]
+    s3 = [x for x in shown if x["slot"] == "S3.1"]  # type: ignore[index]
+    assert len(s3) == 2 and s3[0]["candidates"] != s3[1]["candidates"]  # the next two
+    assert {c for x in s3 for c in x["on"]} == {  # type: ignore[union-attr]
+        "self.nav.rules", "self.nav.rules.editor"
+    }  # fmt: skip
+    text = result.render({"E": "The rule is exported", "S3": "Save the rule"})
+    assert "Use a member from the context" in text and "NEEDS placeholder" in text
+
+
+def test_pages_no_chain_reaches_are_offered_as_made_by_the_class(
+    built: tuple[SuiteModel, Settings, object],
+) -> None:
+    """A test class that makes its pages in its own setup: no chain from ``self`` reaches
+    them, so they come as one branch, and a pick there tells the writer to create the page."""
+    model, settings, _ = built
+    s = settings.model_copy(deep=True)
+    s.generate.picker.made_pages = True
+    client = _scripted({"S1": ("pages the test class creates itself", "open")}, {"S1.1": "open("})
+    result = pick_members(_draft(), model, s, client, ["Typed"])  # reaches no page
+    [p] = result.picked
+    assert (p.chain, p.made) == ("RulesPage.open", "RulesPage()")
+    text = result.render({})
+    assert "the test class creates itself" in text and "self.<name> = RulesPage()" in text

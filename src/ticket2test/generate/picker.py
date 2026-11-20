@@ -12,13 +12,22 @@ Two calls, then at most ``max_reasks`` more:
    model picks one per call by label, or NONE.
 Code checks every pick (a label it was shown); calls with no valid answer are asked again with
 the list shuffled. NONE and an unplaced call become gaps for the writer.
+
+Four switches, each off by default (2026-11-21, from the cold set's stage counts):
+- ``branches``: the places past ``max_places`` are not cut unseen; they are grouped by their
+  first steps into branches the route can choose, and a branch's short list is the best
+  members across its places.
+- ``made_pages``: page classes no chain reaches from ``self`` (in the suite, a test class
+  often makes its pages in its own setup) form one more branch.
+- ``more_rounds``: the pick may answer MORE for a slot and see its next candidates.
+- ``soft_gaps``: a gap tells the writer the picker found nothing, not to keep a placeholder.
 """
 
 from __future__ import annotations
 
 import random
 from collections import deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -36,6 +45,7 @@ from ticket2test.suitemodel.build import SuiteModel
 from ticket2test.suitemodel.query import Facts, Graph
 
 NONE = "NONE"
+MORE = "MORE"
 
 
 # --- replies -----------------------------------------------------------------------------------
@@ -44,7 +54,7 @@ NONE = "NONE"
 class RouteCall(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    place: str = Field(max_length=8)  # a place label (G1..) or NONE
+    place: str = Field(max_length=8)  # a place (G1..) or branch (B1..) label, or NONE
     guess: str = Field(max_length=80)  # the member name expected there
 
 
@@ -65,7 +75,7 @@ class SlotPick(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     slot: str = Field(min_length=1, max_length=12)  # S2.1
-    choice: str = Field(max_length=8)  # a candidate label (a..) or NONE
+    choice: str = Field(max_length=8)  # a candidate label (a..), NONE, or MORE
 
 
 class PickReply(BaseModel):
@@ -80,8 +90,19 @@ class PickReply(BaseModel):
 @dataclass(frozen=True)
 class Place:
     label: str  # G1..
-    chain: str  # "self", "self.nav.rules"
+    chain: str  # "self", "self.nav.rules"; for a made page, its class name
     cls: str  # the class qualname the chain reaches
+    made: bool = False  # a page class no chain reaches: the test class creates it itself
+
+
+@dataclass(frozen=True)
+class Branch:
+    label: str  # B1..
+    title: str  # the chain prefix ("self.nav.reports"), or MADE_TITLE
+    places: tuple[Place, ...]
+
+
+MADE_TITLE = "pages the test class creates itself"
 
 
 def _words(text: str) -> set[str]:
@@ -123,6 +144,12 @@ def places(
     followed further once, from its shortest chain. Ranked: ``self`` first, then the chains
     whose words and class name share most words with ``text``, then the shortest. With no
     start class, from the classes the chain roots lead to, from any class defining them."""
+    ranked = _ranked(graph, _reach(graph, starts, roots, depth), text)[:cfg_max]
+    return [Place(f"G{n}", chain, cls) for n, (chain, cls) in enumerate(ranked, 1)]
+
+
+def _reach(graph: Graph, starts: list[str], roots: list[str], depth: int) -> dict[str, str]:
+    """Every chain from ``self`` (or the roots) to the class it reaches; see ``places``."""
     chains: dict[str, str] = {}  # chain -> class
     expanded: set[str] = set()
     queue: deque[tuple[str, str, int]] = deque()
@@ -148,6 +175,10 @@ def places(
                     continue
                 chains.setdefault(f"{chain}.{name}", target)
                 queue.append((target, f"{chain}.{name}", d + 1))
+    return chains
+
+
+def _ranked(graph: Graph, chains: dict[str, str], text: str) -> list[tuple[str, str]]:
     words = _words(text)
 
     def rank(item: tuple[str, str]) -> tuple[int, int, int, str]:
@@ -157,31 +188,95 @@ def places(
         overlap = len(words & _words(f"{chain} {name}"))
         return (chain != "self", -overlap, chain.count("."), chain)
 
-    ranked = sorted(chains.items(), key=rank)[:cfg_max]
-    return [Place(f"G{n}", chain, cls) for n, (chain, cls) in enumerate(ranked, 1)]
+    return sorted(chains.items(), key=rank)
+
+
+def branches(
+    graph: Graph,
+    chains: dict[str, str],
+    shown: set[str],
+    depth: int,
+    made: bool,
+    text: str,
+    cap: int,
+) -> list[Branch]:
+    """The places not shown one by one, grouped by their first ``depth`` steps after ``self``
+    (each branch holds all its places, shown ones too), plus, with ``made``, the page classes
+    no chain reaches (``MADE_TITLE``). Ranked by the words their titles and classes share with
+    ``text``, then by size; at most ``cap``."""
+    groups: dict[str, list[Place]] = {}
+    for chain, cls in chains.items():
+        if chain == "self":
+            continue
+        steps = chain.split(".")
+        groups.setdefault(".".join(steps[: depth + 1]), []).append(Place("", chain, cls))
+    wanted = {
+        prefix for prefix, members in groups.items() if any(p.chain not in shown for p in members)
+    }
+    out: list[tuple[str, tuple[Place, ...]]] = [
+        (prefix, tuple(sorted(groups[prefix], key=lambda p: (p.chain.count("."), p.chain))))
+        for prefix in wanted
+    ]
+    if made:
+        reached = set(chains.values())
+        lineage_reached = {b for c in reached for b in graph.lineage(c)}
+        pages = sorted(
+            q
+            for q, node in graph.classes.items()
+            if node.layer == "page" and q not in reached and q not in lineage_reached
+        )
+        if pages:
+            out.append(
+                (
+                    MADE_TITLE,
+                    tuple(Place("", graph.classes[q].name, q, made=True) for q in pages),
+                )
+            )
+    words = _words(text)
+
+    def rank(item: tuple[str, tuple[Place, ...]]) -> tuple[int, int, str]:
+        title, members = item
+        names = " ".join(graph.classes[p.cls].name for p in members if p.cls in graph.classes)
+        return (-len(words & _words(f"{title} {names}")), -len(members), title)
+
+    ranked = sorted(out, key=rank)[:cap]
+    return [Branch(f"B{n}", title, members) for n, (title, members) in enumerate(ranked, 1)]
 
 
 def short_list(graph: Graph, facts: Facts, cls: str, guess: str, text: str, k: int) -> list[str]:
     """Up to ``k`` member qualnames on ``cls``: the guessed name first when it exists, then by
     the words they share with the guess (weight 2) and the line (1, the docstring 0.5)."""
+    place = Place("", "", cls)
+    return [m for _, m in ranked_members(graph, facts, [place], guess, text)[:k]]
+
+
+def ranked_members(
+    graph: Graph, facts: Facts, on: list[Place], guess: str, text: str
+) -> list[tuple[Place, str]]:
+    """Every public member of the places ``on``, as (place, member qualname), best first: the
+    guessed name, then the words shared with the guess (2), the line (1), the docstring (0.5);
+    across several places, the place whose class name shares the line's words first (1)."""
     guess_words, text_words = _words(guess), _words(text)
     exact = guess.strip().removesuffix("()").rpartition(".")[2]
-
-    def score(name: str, member: str) -> tuple[float, str]:
-        node = facts.members.get(member)
-        doc = node.doc if node is not None else ""
-        name_words = _words(name)
-        s = (
-            100.0 * (name == exact)
-            + 2 * len(guess_words & name_words)
-            + len(text_words & name_words)
-            + 0.5 * len(text_words & _words(doc))
-        )
-        return (-s, name)
-
-    members = _public(graph, cls)
-    ranked = sorted(members.items(), key=lambda nm: score(*nm))
-    return [member for _, member in ranked[:k]]
+    found: list[tuple[float, str, str, Place, str]] = []
+    for place in on:
+        node = graph.classes.get(place.cls)
+        place_words = _words(node.name if node is not None else place.cls)
+        bonus = len((text_words | guess_words) & place_words) if len(on) > 1 else 0
+        for name, member in _public(graph, place.cls).items():
+            m = facts.members.get(member)
+            doc = m.doc if m is not None else ""
+            name_words = _words(name)
+            s = (
+                100.0 * (name == exact)
+                + 2 * len(guess_words & name_words)
+                + len(text_words & name_words)
+                + 0.5 * len(text_words & _words(doc))
+                + bonus
+            )
+            found.append((-s, place.chain, name, place, member))
+    found.sort(key=lambda x: (x[0], x[1].count("."), x[1], x[2]))
+    return [(place, member) for _, _, _, place, member in found]
 
 
 # --- the result --------------------------------------------------------------------------------
@@ -190,9 +285,10 @@ def short_list(graph: Graph, facts: Facts, cls: str, guess: str, text: str, k: i
 @dataclass(frozen=True)
 class Picked:
     line: str
-    chain: str  # "self.nav.rules.open"
+    chain: str  # "self.nav.rules.open"; on a made page, "<ClassName>.<member>"
     member: str  # the defining member's qualname
     kind: str
+    made: str = ""  # on a page the test class creates: how to create it ("RulesPage(driver)")
 
 
 @dataclass(frozen=True)
@@ -211,6 +307,8 @@ class PickerResult:
     invalid: int = 0  # answers code rejected (unknown line, place or label)
     reasked: int = 0  # calls asked again
     shown: list[dict[str, object]] = field(default_factory=list)  # per slot, for diagnosis
+    more: int = 0  # slots that asked for more candidates
+    soft_gaps: bool = False  # gaps say the picker found nothing, not "keep a placeholder"
 
     def render(self, lines: dict[str, str]) -> str:
         """The picks and gaps as text for the writer's context."""
@@ -223,8 +321,20 @@ class PickerResult:
         for p in self.picked:
             how = "assign or read" if p.kind == "settable" else "read" if p.kind in (
                 "property", "field", "page") else "call"  # fmt: skip
-            out.append(f"- {p.line}: `{p.chain}` ({how})")
-        if self.gaps:
+            if p.made:
+                out.append(
+                    f"- {p.line}: `{p.chain}` ({how}) on a `{p.chain.split('.')[0]}` the test "
+                    f"class creates itself, e.g. in its setup: `self.<name> = {p.made}`"
+                )
+            else:
+                out.append(f"- {p.line}: `{p.chain}` ({how})")
+        if self.gaps and self.soft_gaps:
+            out.append(
+                "The picker found no member for these. Use a member from the context when one "
+                "does what the line needs (it must exist in the suite); otherwise write a NEEDS "
+                "placeholder and list it in `missing`:"
+            )
+        elif self.gaps:
             out.append(
                 "No member was found for these (write each as a NEEDS placeholder and list it "
                 "in `missing`):"
@@ -244,6 +354,7 @@ class PickerResult:
             "llm_calls": self.llm_calls,
             "invalid": self.invalid,
             "reasked": self.reasked,
+            "more": self.more,
             "shown": self.shown,
         }
 
@@ -255,9 +366,18 @@ class PickerResult:
 class _Slot:
     label: str  # S2.1
     line: str
-    place: Place
+    place: Place  # for a branch: a stand-in with the branch's title as its chain
     guess: str
-    candidates: tuple[str, ...]  # member qualnames
+    ranked: tuple[tuple[Place, str], ...]  # every candidate, best first
+    offset: int = 0  # where this round's candidates start (MORE moves it)
+    k: int = 10
+    tries: int = 0  # invalid answers so far
+    more_used: int = 0
+    branch: bool = False
+
+    @property
+    def candidates(self) -> tuple[tuple[Place, str], ...]:
+        return self.ranked[self.offset : self.offset + self.k]
 
 
 def _ask(
@@ -279,31 +399,61 @@ def _ask(
     return result.value, result.attempts
 
 
-def _render_places(found: list[Place], graph: Graph, words: set[str], hints: int) -> str:
+def _render_places(
+    found: list[Place],
+    graph: Graph,
+    words: set[str],
+    hints: int,
+    groups: list[Branch] | None = None,
+) -> str:
     rows = []
     for p in found:
         node = graph.classes.get(p.cls)
         names = sorted(_public(graph, p.cls), key=lambda n: (-len(words & _words(n)), n))[:hints]
         rows.append(f"{p.label}. {p.chain} ({node.name if node else p.cls}): " + ", ".join(names))
+    if groups:
+        rows.append(
+            "Branches (more places, grouped; choose a branch when the page a call needs is not "
+            "listed above):"
+        )
+        for b in groups:
+            names = [graph.classes[p.cls].name for p in b.places if p.cls in graph.classes]
+            top = sorted(dict.fromkeys(names), key=lambda n: (-len(words & _words(n)), n))
+            rows.append(f"{b.label}. {b.title} ({len(b.places)} places): " + ", ".join(top[:hints]))
     return "\n".join(rows)
 
 
 def _render_slots(
     slots: list[_Slot], facts: Facts, rng: random.Random | None
-) -> tuple[str, dict[str, dict[str, str]]]:
-    """The slots as text, and per slot its labels -> member qualnames (shuffled with ``rng``)."""
+) -> tuple[str, dict[str, dict[str, tuple[Place, str]]]]:
+    """The slots as text, and per slot its labels -> (place, member qualname); a slot asked
+    again after an invalid answer is shuffled with ``rng``."""
     text: list[str] = []
-    labels: dict[str, dict[str, str]] = {}
+    labels: dict[str, dict[str, tuple[Place, str]]] = {}
     for s in slots:
         order = list(s.candidates)
-        if rng is not None:
+        if rng is not None and s.tries:
             rng.shuffle(order)
-        labels[s.label] = {chr(ord("a") + i): m for i, m in enumerate(order)}
+        labels[s.label] = {chr(ord("a") + i): c for i, c in enumerate(order)}
         text.append(f"{s.label} (line {s.line}, on {s.place.chain}, looking for `{s.guess}`):")
-        text += [f"  {lab}. {facts.describe(m)}" for lab, m in labels[s.label].items()]
+        for lab, (place, member) in labels[s.label].items():
+            where = f"on {place.chain}: " if s.branch else ""
+            text.append(f"  {lab}. {where}{facts.describe(member)}")
         if not order:
             text.append("  (no members)")
     return "\n".join(text), labels
+
+
+def _made(graph: Graph, facts: Facts, cls: str) -> str:
+    """How a made page is created: ``ClassName(args)`` from its constructor's signature."""
+    node = graph.classes.get(cls)
+    name = node.name if node is not None else cls.rpartition(".")[2]
+    for owner in graph.lineage(cls):
+        init = facts.members.get(f"{owner}.__init__")
+        if init is not None:
+            args = init.signature.replace("(self, ", "(").replace("(self)", "()")
+            return f"{name}{args or '()'}"
+    return f"{name}()"
 
 
 def pick_members(
@@ -322,13 +472,30 @@ def pick_members(
     lines = draft_lines(draft)
     line_text = dict(lines)
     all_text = " ".join([draft.intent, *line_text.values()])
+    result.soft_gaps = cfg.soft_gaps
     starts = start_classes(model, graph, start)
-    found = places(
-        graph, starts, settings.index.chain_roots, all_text, cfg.max_places, cfg.max_depth
-    )
+    chains = _reach(graph, starts, settings.index.chain_roots, cfg.max_depth)
+    ranked = _ranked(graph, chains, all_text)[: cfg.max_places]
+    found = [Place(f"G{n}", chain, cls) for n, (chain, cls) in enumerate(ranked, 1)]
     by_label = {p.label: p for p in found}
+    groups = (
+        branches(
+            graph,
+            chains if cfg.branches else {},
+            {p.chain for p in found},
+            cfg.branch_depth,
+            cfg.made_pages,
+            all_text,
+            cfg.max_branches,
+        )
+        if cfg.branches or cfg.made_pages
+        else []
+    )
+    by_branch = {b.label: b for b in groups}
 
-    route = load_prompt(cfg.route_prompt, settings.paths.prompts_dir)
+    route = load_prompt(
+        cfg.route_branches_prompt if groups else cfg.route_prompt, settings.paths.prompts_dir
+    )
     reply, calls = _ask(
         client,
         settings,
@@ -336,7 +503,9 @@ def pick_members(
         route.render_user(
             intent=scrub_text(draft.intent),
             draft_lines=scrub_text("\n".join(f"{label}. {text}" for label, text in lines)),
-            places=scrub_text(_render_places(found, graph, _words(all_text), cfg.place_hints))
+            places=scrub_text(
+                _render_places(found, graph, _words(all_text), cfg.place_hints, groups)
+            )
             or "(none)",
         ),
         RouteReply,
@@ -353,38 +522,44 @@ def pick_members(
         if not rl.calls:
             result.no_call.append(line)
         for n, call in enumerate(rl.calls, 1):
-            place = by_label.get(call.place.strip().upper())
-            if place is None:
-                if call.place.strip().upper() != NONE:
+            key = call.place.strip().upper()
+            place = by_label.get(key)
+            group = by_branch.get(key)
+            if place is None and group is None:
+                if key != NONE:
                     result.invalid += 1
                 result.gaps.append(Gap(line, "", call.guess))
                 continue
-            candidates = short_list(
-                graph, facts, place.cls, call.guess, line_text[line], cfg.short_list
-            )
-            slots.append(_Slot(f"{line}.{n}", line, place, call.guess, tuple(candidates)))
+            on = [place] if place is not None else list(group.places)  # type: ignore[union-attr]
+            where = place if place is not None else Place(key, group.title, "")  # type: ignore[union-attr]
+            all_ranked = ranked_members(graph, facts, on, call.guess, line_text[line])
+            slot = _Slot(
+                f"{line}.{n}", line, where, call.guess, tuple(all_ranked),
+                k=cfg.short_list, branch=group is not None,
+            )  # fmt: skip
+            slots.append(slot)
             result.shown.append(
                 {
-                    "slot": f"{line}.{n}",
-                    "place": place.chain,
+                    "slot": slot.label,
+                    "place": where.chain,
                     "guess": call.guess,
-                    "list_size": len(_public(graph, place.cls)),
-                    "candidates": list(candidates),
+                    "list_size": len(all_ranked),
+                    "candidates": [m for _, m in slot.candidates],
+                    "on": [p.chain for p, _ in slot.candidates],
                 }
             )
 
-    pick = load_prompt(cfg.pick_prompt, settings.paths.prompts_dir)
+    pick = load_prompt(
+        cfg.pick_more_prompt if cfg.more_rounds else cfg.pick_prompt, settings.paths.prompts_dir
+    )
     pending = [s for s in slots if s.candidates]
     for s in slots:
         if not s.candidates:
             result.gaps.append(Gap(s.line, s.place.chain, s.guess))
-    rng: random.Random | None = None
-    for attempt in range(cfg.max_reasks + 1):
+    rng = random.Random(settings.llm.seed or 0)
+    for _ in range(1 + cfg.max_reasks + cfg.more_rounds):
         if not pending:
             break
-        if attempt:
-            result.reasked += len(pending)
-            rng = rng or random.Random(settings.llm.seed or 0)
         text, labels = _render_slots(pending, facts, rng)
         answer, calls = _ask(
             client,
@@ -403,18 +578,48 @@ def pick_members(
         retry: list[_Slot] = []
         for s in pending:
             choice = choices.get(s.label.upper())
-            member = labels[s.label].get((choice or "").lower())
-            if choice is not None and choice.upper() == NONE:
+            chosen = labels[s.label].get((choice or "").lower())
+            word = (choice or "").upper()
+            if word == NONE:
                 result.gaps.append(Gap(s.line, s.place.chain, s.guess))
-            elif member is None:
+            elif word == MORE and cfg.more_rounds:
+                nxt = s.offset + s.k
+                if s.more_used < cfg.more_rounds and nxt < len(s.ranked):
+                    result.more += 1
+                    moved = replace(s, offset=nxt, more_used=s.more_used + 1, tries=0)
+                    retry.append(moved)
+                    result.shown.append(
+                        {
+                            "slot": s.label,
+                            "place": s.place.chain,
+                            "guess": s.guess,
+                            "list_size": len(s.ranked),
+                            "candidates": [m for _, m in moved.candidates],
+                            "on": [p.chain for p, _ in moved.candidates],
+                        }
+                    )
+                else:
+                    result.gaps.append(Gap(s.line, s.place.chain, s.guess))
+            elif chosen is None:
                 result.invalid += choice is not None
-                retry.append(s)
+                if s.tries < cfg.max_reasks:
+                    result.reasked += 1
+                    retry.append(replace(s, tries=s.tries + 1))
+                else:
+                    result.gaps.append(Gap(s.line, s.place.chain, s.guess))
             else:
+                at, member = chosen
                 name = member.rpartition(".")[2]
                 node = facts.members.get(member)
-                result.picked.append(
-                    Picked(s.line, f"{s.place.chain}.{name}", member, node.kind if node else "")
-                )
+                kind = node.kind if node else ""
+                if at.made:
+                    result.picked.append(
+                        Picked(
+                            s.line, f"{at.chain}.{name}", member, kind, _made(graph, facts, at.cls)
+                        )
+                    )
+                else:
+                    result.picked.append(Picked(s.line, f"{at.chain}.{name}", member, kind))
         pending = retry
     for s in pending:  # no valid answer within the budget
         result.gaps.append(Gap(s.line, s.place.chain, s.guess))
