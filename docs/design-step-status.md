@@ -1013,6 +1013,19 @@ Reading:
 - So a picker that finds the right members would be used by today's writer. The remaining
   cost is the false gaps, which the draft's slots (step 6) should bound.
 
+**Suite model, phases 1-2: prediction (2026-11-20, written before the real-suite measure).**
+`ticket2test suite-model` (counts only) builds nodes with facts and resolved call / write
+edges into SQLite. On the stand-in: 307 of 312 test call sites resolve (the rest are calls on
+strings or the driver); 32 of 339 value members are typed to a class. On the real suite,
+over its test call sites:
+- `self` chains and locals bound to one: **80% or more** resolved (the plan's prediction);
+- module-level names: **90% or more** resolved, not counting names from outside the suite
+  (`external`);
+- members: a kind for every one (by construction); with a docstring under a quarter.
+Reading: at or above, the edges are good enough for the picker's short lists and the
+"examples for a member" query; below, the unresolved reasons say what to fix first
+(`unknown_type`: the catalog's typing; `no_root`: attributes the catalog doesn't see).
+
 **The shell, warm and cold, with the reasons for the misses (2026-11-19, `.scratch/shell_dryrun.py`
 with and without `--warm`; warm = the full suite with only the reference's class left out).**
 
