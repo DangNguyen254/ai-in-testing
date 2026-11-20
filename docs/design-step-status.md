@@ -1152,6 +1152,37 @@ doesn't call. Reading: at 25% or more, the query is worth wiring into the writer
 (a row's top candidates offered before a placeholder is kept); far below, word matching on
 the writer's rows is not enough, and the picker (from the draft's steps) carries it alone.
 
+**The "does it exist" query on R1's gaps: not readable; the scorer resolves cold runs' calls
+against the wrong index (2026-11-20, `.scratch/exists-r1.log`, `.scratch/exists-keys.log`).**
+The measure found **0** missed members that exist in the copy on real pairs (2 on reverse),
+against the 49 E2 implied. Sorting R1's missed keys against the full suite's model
+(`.scratch/exists_keys.py`, counts only):
+
+| Missed keys | Real (85) | Reverse (124) | Test-plan (14) |
+|---|---|---|---|
+| a chain or a bare name, no `Class.member` form | 44 | 93 | 14 |
+| a `name.member` whose name is no class in the suite | 33 | 29 | 0 |
+| on a class in a test file | 8 | 0 | 0 |
+| on a page or framework class | **0** | 2 | 0 |
+
+The cause is in `score()` (`eval/reference.py`): golden runs pass it the run's own suite copy
+(`used_index`), and it resolves the reference's calls from the reference's class in that
+index. In a cold copy that class is hidden, so every `self.` call stays as written
+(`nav.save`, `nav.rules.editor.name`). So, for every cold run so far:
+- **C2 there is text matching**: a call reaching the right member by another chain counts as a
+  miss; same-text calls still match. Runs compared with each other stay comparable (same
+  scorer); absolute cold C2 understates. Warm runs (the class kept) are not affected.
+- **E2 was misread**: its "another test makes it" counted call text another test also writes,
+  and "defined" counted bare names matching any symbol. "48 of 88 missed calls exist in the
+  copy" is not established. The predictions built on it (this query's 25%, the short lists'
+  "about 55%") rested on that number. The short-list check is not affected (it walks the
+  suite model's own edges, not the scorer's keys).
+- `missing_helpers` keys in cold reports are mostly call text, not `Class.member`.
+
+Fix: resolve the reference's calls with the full index (the facts already do, in
+`call_keys`), and a generated class missing from the copy through its bases. Check: every
+test still scores 1.0 against itself; then re-score the kept cold runs (free, CPU only).
+
 **The picker's short lists: prediction (2026-11-20, before the check; `.scratch/shortlist_check.py`,
 free).** On the cold set, each reference call through a chain is walked in the full suite to
 the page its last step is looked up on (a perfect step -> page resolution); then, in the
