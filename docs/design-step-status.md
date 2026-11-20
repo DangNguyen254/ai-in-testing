@@ -981,10 +981,37 @@ Reading:
 - **Even given, about 4 in 10 calls are missed and checks recall is 0.42.** That is the
   ceiling a perfect picker reaches with today's writer; the rest is order, arguments and
   checks, which the draft's slots (step 6) carry.
-- **Placeholders don't fall on real pairs although the members are given** (52 vs 54). Either
-  they mark members gone with the area (27% in E2), or the writer still marks given members
-  as gaps. Not checked yet: a free masked count (does a placeholder's text name a given
-  member) settles it.
+- **Placeholders don't fall on real pairs although the members are given** (52 vs 54):
+  checked below.
+
+**The placeholders and the missed given members (2026-11-20, free, `.scratch/gap_vs_given.py`,
+`.scratch/reachable2.py` on the given-members report).**
+
+| Real pairs (18 runs) | Given-members | R1 |
+|---|---|---|
+| `missing` rows | 55 | 59 |
+| naming a given member the output doesn't call | 10 | 0 |
+| naming nothing given (by name, or half its words) | 45 | 53 |
+| given members missed | 43 of 88 | 85 of 88 |
+| missed, by what the copy held: with an example / defined only / gone / unresolved | 6 / 13 / 18 / 6 | 29 / 20 / 24 / 12 |
+| reachable recall (found over found + example + defined) | **0.70** | 0.06 |
+
+Reverse: 13 of 47 rows name a given member, 32 nothing given; missed 49 (4 / 3 / 17 / 25);
+reachable recall 0.93. Test-plan: 5 of 11 rows name a given member; all 6 missed are gone.
+
+Reading:
+- **About 8 in 10 placeholders ask for something the reference doesn't call** (45 of 55 on real
+  pairs). They are not the members gone with the area: the writer asks for steps the
+  reference does another way or not at all. This fits the style verdict (7 of 15
+  placeholders false gaps). Placeholders are a writer behaviour to look at, not a measure of
+  what the suite lacks.
+- **Given a reachable member, the writer uses it**: reachable recall 0.70 on real pairs and
+  0.93 on reverse. On real pairs every reachable given member was used except on ta05 (one
+  large reference, 17 calls, 19 reachable members missed over its two runs). The rest of
+  the misses are members gone with the area (18 of 43), which only missing-piece proposals
+  can cover.
+- So a picker that finds the right members would be used by today's writer. The remaining
+  cost is the false gaps, which the draft's slots (step 6) should bound.
 
 **The shell, warm and cold, with the reasons for the misses (2026-11-19, `.scratch/shell_dryrun.py`
 with and without `--warm`; warm = the full suite with only the reference's class left out).**
