@@ -1108,6 +1108,11 @@ module-level names). Stand-in: 18 / 26 and 26 / 26. Real suite: (a) **70% or mor
 or more**. Below 95% on (b) means the picker's "members reachable from a page" would miss
 pages tests really use.
 
+**Suite model, phase 3: measured (2026-11-20, `.scratch/suite-model-real-nav.log`).** Of the
+293 suite classes whose members tests call: **255 (87%)** reached from the chain roots
+(predicted 70%+: holds), **291 (99%)** from where tests start (predicted 95%+: holds); 1,822
+`leads_to` edges. Navigation is complete enough for "members reachable from a page".
+
 **The shell, warm and cold, with the reasons for the misses (2026-11-19, `.scratch/shell_dryrun.py`
 with and without `--warm`; warm = the full suite with only the reference's class left out).**
 
