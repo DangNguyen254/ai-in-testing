@@ -1241,6 +1241,26 @@ Reading:
   untyped attributes are an index gap (the catalog can't type them). The "does it exist"
   measure would have only 8 members to find on real pairs: not worth 7 hours to re-run.
 
+**The picker on the cold set: prediction (2026-11-20, before the run).** R1's settings
+(generate_v7, repair_v3, area given, area scaffold) plus `generate.picker.enabled`, label
+`cold-v7-picker`, 22 x 2, Haiku API, about 1.5-2 USD (2-3 small calls more per run); the
+first run per pair also builds and saves its copy's suite model. Against R1 (re-scored),
+pair by pair; the given-members run (0.63 / 0.62) is the ceiling a perfect picker reaches:
+- **Reverse pairs: C2 recall 0.19 -> 0.35 or more**, 3 or more of 11 pairs better in both
+  runs, none worse: 88% of what R1 misses there are page or framework members.
+- **Real pairs: C2 recall 0.04 -> 0.10-0.25**, not more: of R1's misses only 8 of 85 are page
+  or framework members, 34 are helpers in test files (mostly gone with the area) and 43 are
+  untyped. A rise above 0.25 would mean the suite model types what the catalog doesn't.
+- Checks recall up on reverse pairs (0.00 -> 0.15 or more), about flat on real pairs.
+- C2 precision up with recall (the picks are real members), C7 within 10 points of R1,
+  placeholders per run about the same on real pairs, down on reverse pairs.
+- From `picker.json`: the right member is in the shown list for 50% or more of the
+  reference's page calls on reverse pairs (the lists are long; ranking decides).
+Reading: reverse at 0.35 or more and real near 0.10-0.25 says the picker works where the
+members exist, and real tickets need the area's helpers (proposals) and typed attributes
+next. Reverse below 0.30 says the route or the short list loses them: `picker.json` tells
+which (no member shown, or shown and not picked).
+
 **The picker's short lists: prediction (2026-11-20, before the check; `.scratch/shortlist_check.py`,
 free).** On the cold set, each reference call through a chain is walked in the full suite to
 the page its last step is looked up on (a perfect step -> page resolution); then, in the
