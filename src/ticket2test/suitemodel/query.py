@@ -5,8 +5,10 @@ from __future__ import annotations
 from collections import defaultdict, deque
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import Literal
 
-from ticket2test.suitemodel.build import ClassNode, SuiteModel
+from ticket2test.index.tokens import tokenize
+from ticket2test.suitemodel.build import ClassNode, Edge, SuiteModel
 
 
 @dataclass
@@ -102,3 +104,178 @@ def navigation_measures(model: SuiteModel, roots: list[str]) -> dict[str, int]:
         "reached from where tests start": len(used & from_all),
         "leads_to edges": sum(len(v) for v in graph.leads.values()),
     }
+
+
+# --- related members and examples (plan 9.3: by structure, not words) ----------------------
+
+Tier = Literal["own", "override", "sibling", "shared_state"]
+TIERS: tuple[Tier, ...] = ("own", "override", "sibling", "shared_state")
+
+
+@dataclass(frozen=True)
+class Example:
+    member: str  # the member this line uses (``pkg.mod.Class.member``)
+    tier: Tier  # how it relates to the member asked about
+    test: str  # the test chunk id
+    text: str  # the call or write as written
+    line: int
+
+
+@dataclass
+class Related:
+    """Lookups for related members, built once from a model."""
+
+    graph: Graph
+    uses: dict[str, list[Edge]]  # member -> the test call / write sites reaching it
+    subclasses: dict[str, set[str]]  # class -> its direct in-repo subclasses
+    direct_bases: dict[str, list[str]]  # class -> its direct in-repo bases
+    fields_of: dict[str, set[str]]  # method member -> the fields it writes
+    writers_of: dict[str, set[str]]  # field member -> the methods writing it
+
+    @classmethod
+    def of(cls, model: SuiteModel, graph: Graph | None = None) -> Related:
+        uses: dict[str, list[Edge]] = defaultdict(list)
+        subclasses: dict[str, set[str]] = defaultdict(set)
+        direct_bases: dict[str, list[str]] = defaultdict(list)
+        fields_of: dict[str, set[str]] = defaultdict(set)
+        writers_of: dict[str, set[str]] = defaultdict(set)
+        for e in model.edges:
+            if e.kind == "inherits":
+                subclasses[e.target].add(e.source)
+                direct_bases[e.source].append(e.target)
+            elif e.source_kind == "test" and e.target and e.kind in ("calls", "writes"):
+                uses[e.target].append(e)
+            elif e.source_kind == "method" and e.kind == "writes" and e.target:
+                fields_of[e.source].add(e.target)
+                writers_of[e.target].add(e.source)
+        return cls(
+            graph or Graph.of(model), dict(uses), dict(subclasses), dict(direct_bases),
+            dict(fields_of), dict(writers_of),
+        )  # fmt: skip
+
+    def _defines(self, cls: str, name: str) -> bool:
+        return name in self.graph.own.get(cls, [])
+
+    def _descendants(self, cls: str, limit: int = 2000) -> set[str]:
+        seen: set[str] = set()
+        queue = deque([cls])
+        while queue and len(seen) < limit:
+            for sub in self.subclasses.get(queue.popleft(), set()):
+                if sub not in seen:
+                    seen.add(sub)
+                    queue.append(sub)
+        return seen
+
+    def related(self, member: str) -> list[tuple[Tier, str]]:
+        """Members related to ``member`` by structure, nearest kind first: the same member
+        overridden up or down the class tree; the same member on sibling classes (a common
+        direct base); members writing the same field (a method and the field it sets, or
+        two methods setting one field)."""
+        owner, _, name = member.rpartition(".")
+        found: dict[str, Tier] = {}
+        tree = [*self.graph.lineage(owner)[1:], *sorted(self._descendants(owner))]
+        for cls in tree:
+            if self._defines(cls, name):
+                found.setdefault(f"{cls}.{name}", "override")
+        for base in self.direct_bases.get(owner, []):
+            for sibling in sorted(self.subclasses.get(base, set()) - {owner}):
+                if self._defines(sibling, name):
+                    found.setdefault(f"{sibling}.{name}", "sibling")
+        fields = self.fields_of.get(member, set()) | (
+            {member} if member in self.writers_of else set()
+        )
+        for f in sorted(fields):
+            for other in sorted({f, *self.writers_of.get(f, set())} - {member}):
+                found.setdefault(other, "shared_state")
+        found.pop(member, None)
+        return sorted(
+            ((tier, m) for m, tier in found.items()), key=lambda tm: (TIERS.index(tm[0]), tm[1])
+        )
+
+    def examples(self, member: str, limit: int = 5, hide: set[str] | None = None) -> list[Example]:
+        """Usage lines for ``member``: its own (tests in ``hide`` left out), else those of
+        its related members, nearest kind first."""
+        hidden = hide or set()
+        out: list[Example] = []
+        for tier, other in [("own", member), *self.related(member)]:
+            for e in self.uses.get(other, []):
+                if tier == "own" and e.source in hidden:
+                    continue
+                out.append(Example(other, tier, e.source, e.text, e.line))
+                if len(out) >= limit:
+                    return out
+        return out
+
+
+# --- does a member like this exist -----------------------------------------------------------
+
+
+def _words(text: str) -> set[str]:
+    return set(tokenize(text))
+
+
+def exists(
+    model: SuiteModel,
+    graph: Graph,
+    query: str,
+    scope: Iterable[str] | None = None,
+    limit: int = 10,
+) -> list[tuple[float, str]]:
+    """Members (``pkg.mod.Class.member``) ranked by the query's words in their name (weight
+    2), docstring (1) and class name (0.5); test classes left out. ``scope``: classes to
+    start from; only members reachable from them count (their own and their bases', and
+    those of the classes reached through member steps)."""
+    words = _words(query)
+    if not words:
+        return []
+    allowed: set[str] | None = None
+    if scope is not None:
+        allowed = {b for c in graph.reachable(scope) for b in graph.lineage(c)}
+    scored: list[tuple[float, str]] = []
+    for m in model.members:
+        node = graph.classes.get(m.owner)
+        if node is None or node.layer == "test" or (allowed is not None and m.owner not in allowed):
+            continue
+        score = (
+            2 * len(words & _words(m.name))
+            + len(words & _words(m.doc))
+            + 0.5 * len(words & _words(node.name))
+        )
+        if score > 0:
+            scored.append((score, f"{m.owner}.{m.name}"))
+    scored.sort(key=lambda s: (-s[0], s[1]))
+    return scored[:limit]
+
+
+def example_measures(model: SuiteModel) -> dict[str, int]:
+    """For each suite member tests use, with its own uses hidden: whether a related member
+    gives an example, by the nearest tier; against a bare-name search (any other used member
+    with the same name), and how many of those bare-name finds are on unrelated classes
+    only. Also, for members no test uses on page classes: how many get an example."""
+    rel = Related.of(model)
+    counts: dict[str, int] = defaultdict(int)
+    used_names: dict[str, set[str]] = defaultdict(set)
+    for target in rel.uses:
+        used_names[target.rpartition(".")[2]].add(target)
+    members = {f"{m.owner}.{m.name}": m for m in model.members}
+    for target in rel.uses:
+        node = rel.graph.classes.get(target.rpartition(".")[0])
+        if target not in members or node is None or node.layer == "test":
+            continue
+        counts["members tests use"] += 1
+        related = rel.related(target)
+        tier = next((t for t, other in related if rel.uses.get(other)), None)
+        counts[f"example by structure: {tier or 'none'}"] += 1
+        same_name = used_names[target.rpartition(".")[2]] - {target}
+        if same_name:
+            counts["example by bare name"] += 1
+            if not same_name & {o for _, o in related}:
+                counts["bare name: unrelated classes only"] += 1
+    for key, m in members.items():
+        node = rel.graph.classes.get(m.owner)
+        if node is None or node.layer != "page" or key in rel.uses:
+            continue
+        counts["page members no test uses"] += 1
+        if any(rel.uses.get(o) for _, o in rel.related(key)):
+            counts["  of them, with an example by structure"] += 1
+    return dict(sorted(counts.items()))

@@ -45,6 +45,19 @@ FILES = {
         "    def open(self, name):\n"
         "        self.editor.save()\n"
     ),
+    "pages/lists.py": (
+        "class ListBase:\n"
+        "    def search(self, text):\n        pass\n\n\n"
+        "class UsersList(ListBase):\n"
+        "    def search(self, text):\n        pass\n\n"
+        "    def clear(self):\n        self._filter = None\n\n"
+        "    @property\n    def filter(self):\n        return self._filter\n\n"
+        "    @filter.setter\n    def filter(self, value):\n        self._filter = value\n\n\n"
+        "class GroupsList(ListBase):\n"
+        "    def search(self, text):\n        pass\n\n"
+        "    def export_all(self):\n"
+        '        """Export every group as a file."""\n        pass\n'
+    ),
     "framework/__init__.py": "",
     "framework/store.py": "class Store:\n    def reset(self):\n        pass\n\n\nSTORE = Store()\n",
     "framework/helpers.py": (
@@ -80,6 +93,7 @@ FILES = {
     "tests/test_rules.py": (
         "from framework.base import BaseTest\n"
         "from framework.helpers import seed\n"
+        "from pages.lists import UsersList\n"
         "from pages.rules import RulesPage\n"
         "\n"
         "\n"
@@ -104,6 +118,11 @@ FILES = {
         "        self.svc.fetch()\n"
         "        self.svc.push()\n"
         "        self.svc.drop()\n"
+        "\n"
+        "    def test_lists(self):\n"
+        "        users = UsersList()\n"
+        "        users.search('a')\n"
+        "        users.clear()\n"
     ),
 }
 
@@ -171,7 +190,7 @@ def test_inherits_and_measures(model: SuiteModel) -> None:
     counts = measures(model)
     assert counts["sites in tests"]["calls self resolved"] == 8
     assert counts["sites in tests"]["calls self missing"] == 2  # nothing_here, made_at_run_time
-    assert counts["members"]["settable"] == 1
+    assert counts["members"]["settable"] == 2
 
 
 def test_saved_to_sqlite(model: SuiteModel, tmp_path: Path) -> None:
@@ -183,7 +202,7 @@ def test_saved_to_sqlite(model: SuiteModel, tmp_path: Path) -> None:
         kinds = dict(db.execute("SELECT kind, count(*) FROM members GROUP BY kind").fetchall())
     db.close()
     assert resolved == sum(e.resolved for e in model.edges if e.source_kind == "test")
-    assert kinds["settable"] == 1
+    assert kinds["settable"] == 2
 
 
 def test_typing_from_a_base_definition_and_from_usage(model: SuiteModel) -> None:
@@ -210,3 +229,34 @@ def test_navigation_edges_and_reach(model: SuiteModel) -> None:
     counts = navigation_measures(model, ["nav"])
     assert counts["reached from where tests start"] == counts["classes tests call into"]
     assert counts["reached from the roots"] < counts["classes tests call into"]  # the API ones
+
+
+def test_related_members_and_examples(model: SuiteModel) -> None:
+    from ticket2test.suitemodel.query import Related
+
+    rel = Related.of(model)
+    related = dict((m, tier) for tier, m in rel.related("pages.lists.GroupsList.search"))
+    assert related["pages.lists.ListBase.search"] == "override"
+    assert related["pages.lists.UsersList.search"] == "sibling"
+    # the setter writes the field ``clear`` resets: shared state
+    shared = dict((m, tier) for tier, m in rel.related("pages.lists.UsersList.filter"))
+    assert shared.get("pages.lists.UsersList.clear") == "shared_state"
+    # no test uses GroupsList.search: its example comes from the sibling page
+    found = rel.examples("pages.lists.GroupsList.search")
+    assert found and found[0].tier == "sibling" and found[0].text == "users.search"
+    # own uses come first, unless hidden
+    own = rel.examples("pages.lists.UsersList.search")
+    assert own[0].tier == "own"
+    hidden = rel.examples("pages.lists.UsersList.search", hide={own[0].test})
+    assert all(e.tier != "own" for e in hidden)
+
+
+def test_exists_ranks_by_name_and_docstring(model: SuiteModel) -> None:
+    from ticket2test.suitemodel.query import Graph, exists
+
+    graph = Graph.of(model)
+    top = exists(model, graph, "export the groups to a file")
+    assert top[0][1] == "pages.lists.GroupsList.export_all"
+    scoped = exists(model, graph, "save the rule", scope=["pages.rules.RulesPage"])
+    assert scoped[0][1] == "pages.rules.EditorPage.save"  # reached through ``editor``
+    assert not any(m.startswith("pages.lists.") for _, m in scoped)
