@@ -1026,6 +1026,36 @@ Reading: at or above, the edges are good enough for the picker's short lists and
 "examples for a member" query; below, the unresolved reasons say what to fix first
 (`unknown_type`: the catalog's typing; `no_root`: attributes the catalog doesn't see).
 
+**Suite model, phases 1-2: measured on the real suite (2026-11-20, free; `.scratch/suite-model-real.log`,
+`.scratch/suite-model-unresolved.log`, counts only).** 3,923 classes (362 page, 521 test),
+about 59,600 members (35,199 methods, 21,592 fields, 1,870 settable, 323 read-only
+properties, 598 nested pages); 8,257 have a docstring (14%). Test call sites:
+
+| How | Sites | Resolved | Not resolved: reasons |
+|---|---|---|---|
+| `self` chains | 12,927 | **67%** | unknown type 4,203 |
+| locals bound to a chain | 27,208 | **93%** | unknown type 1,771; external 43; other 41 |
+| chains together | 40,135 | **85%** (predicted 80%+: holds) | |
+| module-level names (external 151 left out) | 1,491 | **82%** (predicted 90%+: fails) | unknown name 211, in a suite module but not a class or function 51 |
+| writes through locals | 6,360 | 99% | |
+
+Why `self` chains fail: 82% of the unresolved sites start at **one field**, 97% at three. The
+first is a suite object (112 different members called through it, almost none dict or
+string methods), defined in 12 classes, typed in none: 10 of its 13 assignments are
+`self.x = x` from an unannotated parameter of `__init__` or a setup method. The second and
+third are typed to a suite class in some of their defining classes but not in the one the
+test's class reaches first.
+
+Reading:
+- The edges are good enough on chains; the misses are concentrated, so two general typing
+  rules should lift `self` chains from 67% to about 90%: (a) a member untyped where it is
+  first found takes the type a base class's definition gives it; (b) a field set from an
+  unannotated parameter is typed by usage: the suite class whose members cover the members
+  called through it (unique, and covering nearly all). Both in the suite model's resolver,
+  not the catalog, until a consumer needs them.
+- The module-level shortfall (211 names the test module neither imports nor defines) is not
+  looked at yet.
+
 **The shell, warm and cold, with the reasons for the misses (2026-11-19, `.scratch/shell_dryrun.py`
 with and without `--warm`; warm = the full suite with only the reference's class left out).**
 
