@@ -1056,6 +1056,13 @@ Reading:
 - The module-level shortfall (211 names the test module neither imports nor defines) is not
   looked at yet.
 
+**Suite model typing rules: prediction (2026-11-20, before the measure).** (a) a base's
+definition types a member untyped where first found; (b) a field typed by usage (the topmost
+suite class whose members cover at least 90% of the 3 or more members called through it,
+unique). Test call sites: `self` chains 67% -> **88% or more**; locals 93% -> 93% or more;
+nothing resolved before becomes unresolved. On the stand-in, no change expected (its fields
+are typed).
+
 **The shell, warm and cold, with the reasons for the misses (2026-11-19, `.scratch/shell_dryrun.py`
 with and without `--warm`; warm = the full suite with only the reference's class left out).**
 
