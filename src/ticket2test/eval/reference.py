@@ -110,6 +110,10 @@ class ReferenceFacts:
     write_keys: frozenset[str] = frozenset()  # what each resolves to (``call_key``) + "="
     checks: frozenset[str] = frozenset()  # self chains read inside assertions, as written
     shape: ClassShape | None = None  # the reference class's shell (``skeleton.class_shape``)
+    # (as written, ``call_key`` in the full index) for every call, write (without "=") and
+    # check: scoring resolves the reference here, not in the run's suite copy, where a cold run
+    # has hidden the reference's class and its calls would stay as written (2026-11-20).
+    keys: tuple[tuple[str, str], ...] = ()
 
 
 def reference_facts(
@@ -156,6 +160,12 @@ def reference_facts(
             call_key(w.removesuffix("="), first.class_name, full_index) + "=" for w in writes
         ),
         checks=frozenset(checks),
+        keys=tuple(
+            sorted(
+                (c, call_key(c, first.class_name, full_index))
+                for c in calls | {w.removesuffix("=") for w in writes} | checks
+            )
+        ),
         shape=class_shape(
             read_module(full_index, first.file_path) or "", first.class_name, settings
         ),
@@ -262,12 +272,20 @@ def score(
     def resolved(call: str, cls: str | None, idx: IndexData | None) -> str:
         return call_key(call, cls, idx) if resolve else call
 
-    # each call as (written, resolved); a match on either form counts (a new class's calls
-    # don't resolve, so resolved forms alone never match the reference's)
-    ref_calls = {(c, resolved(c, facts.class_name, index)) for c in facts.calls}
-    gen_pairs = {
-        (c, resolved(c, cls or None, index)) for cls, fn in new for c in _calls(fn, settings)
-    }
+    full = dict(facts.keys)  # the reference's calls, resolved in the full index
+
+    def ref_key(call: str) -> str:
+        return full.get(call) or resolved(call, facts.class_name, index)
+
+    # a class the output adds is not in the index: its calls resolve from its first base there
+    stand_in = _resolution_classes(generated.code, index) if resolve else {}
+
+    def gen_key(call: str, cls: str) -> str:
+        return resolved(call, stand_in.get(cls, cls) or None, index)
+
+    # each call as (written, resolved); a match on either form counts
+    ref_calls = {(c, ref_key(c)) for c in facts.calls}
+    gen_pairs = {(c, gen_key(c, cls)) for cls, fn in new for c in _calls(fn, settings)}
     gen_forms = {f for pair in gen_pairs for f in pair}
     ref_forms = {f for pair in ref_calls for f in pair}
     made = {pair for pair in ref_calls if pair[0] in gen_forms or pair[1] in gen_forms}
@@ -288,26 +306,17 @@ def score(
     found.inlined = _inlined(missing_raw, gen_calls, dict(facts.class_methods))
     found.c2 = found.c2_recall == 1.0 and not found.inlined
 
-    ref_w = {
-        (w, resolved(w.removesuffix("="), facts.class_name, index) + "=") for w in facts.writes
-    }
-    gen_w = {
-        (w, resolved(w.removesuffix("="), cls or None, index) + "=")
-        for cls, fn in new
-        for w in _writes(fn)
-    }
+    ref_w = {(w, ref_key(w.removesuffix("=")) + "=") for w in facts.writes}
+    gen_w = {(w, gen_key(w.removesuffix("="), cls) + "=") for cls, fn in new for w in _writes(fn)}
     gen_w_forms = {f for pair in gen_w for f in pair}
     made_w = {pair for pair in ref_w if pair[0] in gen_w_forms or pair[1] in gen_w_forms}
     both = len(ref_calls) + len(ref_w)
     found.c2w_recall = round((len(made) + len(made_w)) / both, 3) if both else 1.0
     found.missing_writes = sorted(key for raw, key in ref_w - made_w)
 
-    ref_checks = {(c, resolved(c, facts.class_name, index)) for c in facts.checks}
+    ref_checks = {(c, ref_key(c)) for c in facts.checks}
     gen_checks = {
-        f
-        for cls, fn in new
-        for c in _checked(fn, settings)
-        for f in (c, resolved(c, cls or None, index))
+        f for cls, fn in new for c in _checked(fn, settings) for f in (c, gen_key(c, cls))
     }
     hit = {pair for pair in ref_checks if pair[0] in gen_checks or pair[1] in gen_checks}
     found.checks_recall = round(len(hit) / len(ref_checks), 3) if ref_checks else 1.0
@@ -377,6 +386,29 @@ def _function(code: str) -> ast.FunctionDef | None:
     a test chunk or a bare definition, whichever parses). The scorer's own reader failed on some
     real references, which then made no calls and scored a free 1.0 (2026-11-18)."""
     return _first_function(code)
+
+
+def _resolution_classes(code: str, index: IndexData | None) -> dict[str, str]:
+    """For each class the output defines that the index doesn't hold (a new class), the first
+    of its bases the index holds (qualname), so its ``self`` calls resolve as they would when
+    it runs. Classes the index holds resolve as themselves."""
+    if index is None:
+        return {}
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return {}
+    catalog = index.catalog
+    found: dict[str, str] = {}
+    for node in tree.body:
+        if not isinstance(node, ast.ClassDef) or catalog.class_named(node.name) is not None:
+            continue
+        for base in node.bases:
+            entry = catalog.class_named(ast.unparse(base).rsplit(".", 1)[-1])
+            if entry is not None:
+                found[node.name] = entry.qualname
+                break
+    return found
 
 
 def _new_functions(generated: GeneratedTest) -> list[tuple[str, ast.FunctionDef]]:

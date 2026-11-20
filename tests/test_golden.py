@@ -690,3 +690,53 @@ def test_a_rescore_saves_after_each_pair_and_skips_the_pairs_done(tmp_path: Path
     write_whole(target, "two")
     assert target.read_text(encoding="utf-8") == "two"
     assert not target.with_name("report.json.partial").exists()
+
+
+def test_a_cold_run_resolves_the_reference_in_the_full_index_and_a_new_class_through_its_base(
+    index: IndexData,
+) -> None:
+    """Found 2026-11-20: a cold run's suite copy hides the reference's class, so its calls
+    resolved there stayed as written, and a call reaching the same member another way was a
+    miss. The reference now resolves in the full index (its facts), a new class through the
+    first of its bases the copy holds."""
+    import copy
+    from dataclasses import replace
+
+    from ticket2test.eval.reference import call_key
+
+    settings = Settings()
+    chunk = next(c for c in index.chunks if c.id == TEMPLATE_CHUNK)
+    code = (STANDIN / chunk.file_path).read_text(encoding="utf-8")
+    facts = reference_facts([REFERENCE], index, settings)
+    assert facts is not None and facts.keys
+    cold = copy.deepcopy(index)  # the copy a cold run sees: the reference's class is hidden
+    for qual in [q for q, c in cold.catalog.classes.items() if c.name == "TestRules"]:
+        del cold.catalog.classes[qual]
+    assert call_key("nav.rules.list.open", "TestRules", cold) == "nav.rules.list.open"
+
+    body = chunk.code
+    respelled = body.replace(
+        "      rules = self.nav.rules.list\n",
+        "      nav = self.nav\n      rules = nav.rules.list\n",
+        1,
+    )
+    assert respelled != body
+    new_class = code.replace(body, respelled, 1).replace("class TestRules(", "class TestRulesNew(")
+    assert "class TestRulesNew(BaseTest)" in new_class
+    names = sorted(set(code.replace("(", " ").replace(".", " ").split()))
+    found = score(_as_generated(index, new_class, names), facts, settings, [], True, None, cold)
+    assert found.c2_recall == 1.0, found.missing_helpers
+
+    first_call = next(line for line in body.splitlines() if "self." in line and "(" in line)
+    dropped = new_class.replace(first_call + "\n", "", 1)
+    worse = score(_as_generated(index, dropped, names), facts, settings, [], True, None, cold)
+    assert worse.c2_recall < 1.0
+    # missed calls are named by what they resolve to, not as written
+    assert all(not k.startswith(("nav.", "self.")) for k in worse.missing_helpers), worse
+    old_way = replace(facts, keys=())  # before the fix: the reference resolved in the copy
+    before = score(_as_generated(index, dropped, names), old_way, settings, [], True, None, cold)
+    assert any(k.startswith("nav.") for k in before.missing_helpers), before.missing_helpers
+    # a new class's own calls resolve through its base the copy holds
+    from ticket2test.eval.reference import _resolution_classes
+
+    assert _resolution_classes(new_class, cold).get("TestRulesNew", "").endswith(".BaseTest")
