@@ -199,6 +199,15 @@ generate:
   pick:                           # members picked from the usage table, one call (measured alone)
     prompt: pick_v1
     max_rows: 40                  # rows of the class's and folder's table shown
+  picker:                         # per-step picker: route each line to a place, pick from its real members
+    enabled: false
+    route_prompt: picker_route_v1
+    pick_prompt: picker_pick_v1
+    max_places: 60                # places shown for routing
+    max_depth: 4                  # member steps from self
+    place_hints: 6                # member names shown per place
+    short_list: 10                # candidates per call
+    max_reasks: 1                 # rounds for calls with no valid answer
   area_scaffold: false            # a confirmed new area: the scaffold from its base class
   skeleton: false                 # the class shell from the suite's conventions, not the borrowed class
   conventions_doc: null          # e.g. standin/CONVENTIONS.md; always included when set

@@ -44,6 +44,7 @@ LLMStep = Literal[
     "coverage",
     "plan",
     "pick",
+    "picker",
 ]
 
 
@@ -441,6 +442,21 @@ class PickSettings(_Section):
     max_rows: int = Field(default=40, ge=5, le=200)  # rows of the table shown
 
 
+class PickerSettings(_Section):
+    """The per-step picker (generate/picker.py, plan step 5): the model routes each draft line
+    to a place the test reaches, then picks from a short list of that place's real members, or
+    NONE. The picks go to the writer as given members, NONE as gaps. Off until measured."""
+
+    enabled: bool = False
+    route_prompt: str = "picker_route_v1"
+    pick_prompt: str = "picker_pick_v1"
+    max_places: int = Field(default=60, ge=1, le=400)  # places shown for routing
+    max_depth: int = Field(default=4, ge=1, le=8)  # member steps from self
+    place_hints: int = Field(default=6, ge=0, le=30)  # member names shown per place
+    short_list: int = Field(default=10, ge=2, le=40)  # candidates per call
+    max_reasks: int = Field(default=1, ge=0, le=3)  # rounds for calls with no valid answer
+
+
 class GenerateSettings(_Section):
     prompt_version: str = "generate_v6"
     # Switches for the design step's ablations (docs/design-step-plan.md); all on in baseline-0.
@@ -452,6 +468,7 @@ class GenerateSettings(_Section):
     seed_floor: bool = True
     planner: PlannerSettings = PlannerSettings()
     pick: PickSettings = PickSettings()
+    picker: PickerSettings = PickerSettings()
     # A confirmed draft area whose folder has no tests: the new test is a module in that folder
     # whose class inherits the area's base (generate/newarea.py), not another area's class.
     area_scaffold: bool = False

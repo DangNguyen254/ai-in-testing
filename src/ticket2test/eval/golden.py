@@ -427,6 +427,7 @@ def config_snapshot(settings: Settings) -> dict[str, Any]:
         "generate.context_helpers": g.context_helpers,
         "generate.seed_floor": g.seed_floor,
         "generate.planner.enabled": g.planner.enabled,
+        "generate.picker.enabled": g.picker.enabled,
         "generate.context_entry_list": g.context_entry_list,
         "generate.base_entry_from_class": g.base_entry_from_class,
         "repair.max_attempts": settings.repair.max_attempts,
