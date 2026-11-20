@@ -11,8 +11,8 @@ through the module's imports (module-level names), or it stays unresolved with i
 from __future__ import annotations
 
 import ast
-from collections import Counter
-from dataclasses import dataclass, field
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field, replace
 from typing import Literal
 
 from ticket2test.config import Settings
@@ -94,6 +94,8 @@ class Edge:
     line: int
     how: How | Literal[""] = ""
     reason: Reason = ""
+    chain: str = ""  # what ``text`` resolves to: "self.<...>" or "::<...>" (locals followed)
+    owner: str = ""  # the class ``self`` is, for a test or a method; "" otherwise
 
     @property
     def resolved(self) -> bool:
@@ -179,23 +181,44 @@ class _Resolver:
         self.functions = functions
         self.modules = modules
         self.variables = variables  # module-level ``X = SomeClass(...)``: qualname -> class
+        # Fields typed by usage (``usage_types``): (defining class, name) -> class
+        self.usage: dict[tuple[str, str], str] = {}
+
+    def step(self, owner: str, raw: str) -> tuple[str | None, Reason]:
+        """The class one step (``name`` or ``name()``) leads to from the class ``owner``. Where
+        the catalog can't type it: the type another definition of the member up the class
+        tree gives it (a base's annotated field), else its usage type."""
+        res = self.catalog.resolve_chain(owner, [raw])
+        if res.ok and res.types and res.types[-1]:
+            return res.types[-1], ""
+        name = raw.removesuffix("()")
+        if self.catalog.member(owner, name) is None:
+            return None, "missing"
+        for cls in self.catalog.mro(owner):
+            if name not in cls.members:
+                continue
+            typed = (
+                self.catalog.member_types(cls.qualname).get(name)
+                if not raw.endswith("()")
+                else None
+            )
+            if typed is not None:
+                return typed.qualname, ""
+            if (cls.qualname, name) in self.usage:
+                return self.usage[(cls.qualname, name)], ""
+        return None, "unknown_type"
 
     def from_class(self, start: str, steps: list[str]) -> tuple[str, Reason]:
         """``steps`` from the class ``start`` (qualname): the last step's defining class and
         name."""
         *path, last = steps
         owner = start
-        if path:
-            res = self.catalog.resolve_chain(start, path)
-            if not res.ok:
-                if res.status == "missing":
-                    if res.failed_step == 0 and self.catalog.external_bases(start):
-                        return "", "external"
-                    return "", "no_root" if res.failed_step == 0 else "missing"
-                return "", "unknown_type" if res.status == "unknown_type" else "no_root"
-            typed = res.types[-1] if res.types else None
+        for i, raw in enumerate(path):
+            typed, reason = self.step(owner, raw)
             if typed is None:
-                return "", "unknown_type"
+                if reason == "missing" and i == 0:
+                    return "", "external" if self.catalog.external_bases(owner) else "no_root"
+                return "", reason
             owner = typed
         found = self.catalog.member(owner, last.removesuffix("()"))
         if found is None:
@@ -229,6 +252,9 @@ class _Resolver:
         return "", "external"
 
 
+Site = tuple[str, str, int, How, str, Reason, str]
+
+
 def _sites(
     fn: ast.FunctionDef,
     first_line: int,
@@ -236,10 +262,10 @@ def _sites(
     owner: str,
     resolver: _Resolver,
     skip: set[str],
-) -> list[tuple[str, str, int, How, str, Reason]]:
-    """(kind, text, line, how, target, reason) for each call and ``self`` write in ``fn``."""
+) -> list[Site]:
+    """(kind, text, line, how, target, reason, chain) for each call and ``self`` write."""
     names = _Names(fn)
-    out: list[tuple[str, str, int, How, str, Reason]] = []
+    out: list[Site] = []
     offset = first_line - fn.lineno
 
     def resolve(written: str, kind: str, line: int) -> None:
@@ -251,14 +277,14 @@ def _sites(
             if steps[0] in skip or steps[0].startswith("assert"):
                 return
             if not owner:
-                out.append((kind, written, line, how, "", "no_root"))
+                out.append((kind, written, line, how, "", "no_root", name))
                 return
             target, reason = resolver.from_class(owner, steps)
         elif name.startswith(MODULE) and len(name) > len(MODULE):
             target, reason = resolver.from_module(module, name.removeprefix(MODULE))
         else:
             return
-        out.append((kind, written, line, how, target, reason))
+        out.append((kind, written, line, how, target, reason, name))
 
     for node in _body(fn):
         if isinstance(node, ast.Call):
@@ -347,13 +373,51 @@ def build_suite_model(index: IndexData, settings: Settings) -> SuiteModel:
         parsed = _function(chunk.code)
         if parsed is None:
             continue
-        for kind, text, line, how, target, reason in _sites(
+        for kind, text, line, how, target, reason, chain in _sites(
             parsed, chunk.start_line + (parsed.lineno - 1), module, owner_qual, resolver, skip
         ):
             model.edges.append(
-                Edge(kind, chunk.id, "test", target, text, line, how, reason)  # type: ignore[arg-type]
+                Edge(kind, chunk.id, "test", target, text, line, how, reason, chain, owner_qual)  # type: ignore[arg-type]
             )
+    resolver.usage = usage_types(model, catalog)
+    for i, e in enumerate(model.edges):
+        if e.kind != "inherits" and not e.resolved and e.owner and e.chain.startswith("self."):
+            target, reason = resolver.from_class(e.owner, e.chain.removeprefix("self.").split("."))
+            model.edges[i] = replace(e, target=target, reason=reason)
     return model
+
+
+def usage_types(
+    model: SuiteModel, catalog: SymbolCatalog, min_calls: int = 3
+) -> dict[tuple[str, str], str]:
+    """Types for untyped fields from what is called through them (``self.F.m(...)`` sites the
+    first pass left unresolved): the suite class, not a test class, whose members (its own
+    and inherited) cover at least 90% of the members called, and the topmost such class when
+    several in one line cover them; none when unrelated classes do, or fewer than
+    ``min_calls`` members are called."""
+    called: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for e in model.edges:
+        if e.kind != "calls" or e.resolved or not e.owner or not e.chain.startswith("self."):
+            continue
+        steps = e.chain.removeprefix("self.").split(".")
+        if len(steps) != 2 or steps[0].endswith("()"):
+            continue
+        found = catalog.member(e.owner, steps[0])
+        if found is not None:
+            called[(found[0].qualname, steps[0])].add(steps[1].removesuffix("()"))
+    if not called:
+        return {}
+    tests = {c.qualname for c in model.classes if c.layer == "test"}
+    names = {q: set(catalog.members_of(q)) for q in catalog.classes if q not in tests}
+    found_types: dict[tuple[str, str], str] = {}
+    for key, members in called.items():
+        if len(members) < min_calls:
+            continue
+        covering = {q for q, have in names.items() if len(members & have) >= 0.9 * len(members)}
+        top = [q for q in covering if not any(b.qualname in covering for b in catalog.mro(q)[1:])]
+        if len(top) == 1:
+            found_types[key] = top[0]
+    return found_types
 
 
 def _add_sites(
@@ -369,10 +433,12 @@ def _add_sites(
     parsed = _function(fn.code)
     if parsed is None:
         return
-    for kind, text, line, how, target, reason in _sites(
+    for kind, text, line, how, target, reason, chain in _sites(
         parsed, fn.start_line, module, owner, resolver, skip
     ):
-        model.edges.append(Edge(kind, qual, source_kind, target, text, line, how, reason))  # type: ignore[arg-type]
+        model.edges.append(
+            Edge(kind, qual, source_kind, target, text, line, how, reason, chain, owner)  # type: ignore[arg-type]
+        )
 
 
 def measures(model: SuiteModel) -> dict[str, Counter[str]]:

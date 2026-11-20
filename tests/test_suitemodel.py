@@ -51,11 +51,24 @@ FILES = {
         "import requests\n\nfrom framework.store import STORE\n\n\n"
         "def seed(name):\n    STORE.reset()\n    requests.get(name)\n"
     ),
+    "framework/api.py": (
+        "class ApiClient:\n"
+        "    def list(self):\n        pass\n\n"
+        "    def create(self):\n        pass\n\n"
+        "    def delete(self):\n        pass\n\n\n"
+        "class Other:\n    def list(self):\n        pass\n"
+    ),
     "framework/base.py": (
+        "from framework.api import ApiClient\n"
         "from pages.rules import RulesPage\n\n\n"
         "class Nav:\n    @property\n"
         "    def rules(self) -> RulesPage:\n        return RulesPage()\n\n\n"
-        "class BaseTest:\n    @property\n    def nav(self) -> Nav:\n        return Nav()\n"
+        "class Typed:\n    client: ApiClient\n\n\n"
+        "class BaseTest(Typed):\n"
+        "    def setup(self, api, client):\n"
+        "        self.api = api\n"
+        "        self.client = client\n\n"
+        "    @property\n    def nav(self) -> Nav:\n        return Nav()\n"
     ),
     "tests/__init__.py": "",
     "tests/test_rules.py": (
@@ -75,6 +88,12 @@ FILES = {
         "        page.open('y')\n"
         "        self.nav.rules.nothing_here()\n"
         "        self.check.assertEqual(editor.count, 1)\n"
+        "\n"
+        "    def test_rules_api(self):\n"
+        "        self.client.create()\n"
+        "        self.api.list()\n"
+        "        self.api.create()\n"
+        "        self.api.delete()\n"
     ),
 }
 
@@ -140,7 +159,7 @@ def test_inherits_and_measures(model: SuiteModel) -> None:
         for e in model.edges
     )  # fmt: skip
     counts = measures(model)
-    assert counts["sites in tests"]["calls self resolved"] == 1
+    assert counts["sites in tests"]["calls self resolved"] == 5
     assert counts["sites in tests"]["calls self missing"] == 1
     assert counts["members"]["settable"] == 1
 
@@ -155,3 +174,12 @@ def test_saved_to_sqlite(model: SuiteModel, tmp_path: Path) -> None:
     db.close()
     assert resolved == sum(e.resolved for e in model.edges if e.source_kind == "test")
     assert kinds["settable"] == 1
+
+
+def test_typing_from_a_base_definition_and_from_usage(model: SuiteModel) -> None:
+    edges = _test_edges(model)
+    # BaseTest sets ``client`` from a parameter; ``Typed`` annotates it
+    assert edges["self.client.create"].target == "framework.api.ApiClient.create"
+    # ``api`` is typed nowhere: the only class (topmost) covering list, create, delete
+    assert edges["self.api.delete"].target == "framework.api.ApiClient.delete"
+    assert edges["self.api.list"].target == "framework.api.ApiClient.list"
