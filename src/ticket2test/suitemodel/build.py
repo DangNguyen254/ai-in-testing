@@ -86,9 +86,9 @@ class TestNode:
 
 @dataclass(frozen=True)
 class Edge:
-    kind: Literal["inherits", "calls", "writes"]
+    kind: Literal["inherits", "calls", "writes", "leads_to"]
     source: str  # a class qualname, a test chunk id, or a function / method qualname
-    source_kind: Literal["class", "test", "function", "method"]
+    source_kind: Literal["class", "test", "function", "method", "member"]
     target: str  # the member (``pkg.mod.Class.member``) or function reached; "" if unresolved
     text: str  # the call as written, ``self.`` kept, arguments dropped
     line: int
@@ -398,7 +398,21 @@ def build_suite_model(index: IndexData, settings: Settings) -> SuiteModel:
         if e.kind != "inherits" and not e.resolved and e.owner and e.chain.startswith("self."):
             target, reason = resolver.from_class(e.owner, e.chain.removeprefix("self.").split("."))
             model.edges[i] = replace(e, target=target, reason=reason)
+    model.edges += _navigation(model, resolver)
     return model
+
+
+def _navigation(model: SuiteModel, resolver: _Resolver) -> list[Edge]:
+    """``leads_to`` edges: a member (``pkg.mod.Class.member``) -> each class it leads to, for
+    fields and properties by their type, for methods by their return type, with the same
+    typing as the call sites (a base's definition, usage types)."""
+    found: list[Edge] = []
+    for m in model.members:
+        raw = f"{m.name}()" if m.kind == "method" else m.name
+        typed, _ = resolver.step(m.owner, raw)
+        for target in typed:
+            found.append(Edge("leads_to", f"{m.owner}.{m.name}", "member", target, m.name, m.line))
+    return found
 
 
 def usage_types(

@@ -196,3 +196,17 @@ def test_typing_from_a_base_definition_and_from_usage(model: SuiteModel) -> None
     # ``svc``: two sibling classes cover what is called; both reach the same definitions
     assert edges["self.svc.fetch"].target == "framework.api.Reads.fetch"
     assert edges["self.svc.drop"].target == "framework.api.Writes.drop"
+
+
+def test_navigation_edges_and_reach(model: SuiteModel) -> None:
+    from ticket2test.suitemodel.query import Graph, navigation_measures, root_entries
+
+    graph = Graph.of(model)
+    assert graph.leads["framework.base.BaseTest.nav"] == {"framework.base.Nav"}
+    assert graph.leads["pages.rules.RulesPage.editor"] == {"pages.rules.EditorPage"}
+    assert graph.leads["framework.base.BaseTest.api"] == {"framework.api.ApiClient"}  # usage
+    reached = graph.reachable(root_entries(model, graph, ["nav"]))
+    assert {"framework.base.Nav", "pages.rules.RulesPage", "pages.rules.EditorPage"} <= reached
+    counts = navigation_measures(model, ["nav"])
+    assert counts["reached from where tests start"] == counts["classes tests call into"]
+    assert counts["reached from the roots"] < counts["classes tests call into"]  # the API ones

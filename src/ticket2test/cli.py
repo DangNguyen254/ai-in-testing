@@ -456,6 +456,7 @@ def suite_model(
     and print counts only (no names): members by kind, call and write sites by outcome."""
     from ticket2test.index.indexer import index_dir, update_index
     from ticket2test.suitemodel.build import build_suite_model, measures
+    from ticket2test.suitemodel.query import navigation_measures
     from ticket2test.suitemodel.store import save_model
 
     state: AppState = ctx.obj
@@ -467,6 +468,8 @@ def suite_model(
     path = save_model(model, index_dir(repo_path, state.settings) / "suite.sqlite")
     for name, counts in measures(model).items():
         typer.echo(f"{name}: " + ", ".join(f"{k} {n}" for k, n in sorted(counts.items())))
+    nav = navigation_measures(model, state.settings.index.chain_roots)
+    typer.echo("navigation: " + ", ".join(f"{k} {n}" for k, n in nav.items()))
     typer.echo(f"Saved {path}")
 
 
