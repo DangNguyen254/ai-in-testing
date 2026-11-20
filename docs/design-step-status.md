@@ -1183,6 +1183,23 @@ Fix: resolve the reference's calls with the full index (the facts already do, in
 `call_keys`), and a generated class missing from the copy through its bases. Check: every
 test still scores 1.0 against itself; then re-score the kept cold runs (free, CPU only).
 
+**The scorer fixed for cold runs, and the cold set re-scored: prediction (2026-11-20, before
+the re-score; free, CPU only).** The reference's calls, writes and checks now resolve in the
+full index (kept in its facts), and a class the output adds resolves through the first of its
+bases the run's copy holds (`417d5dc`; a test reproduces the old behaviour). Re-scored:
+`train-cold-area` (the baseline), `cold-prompts-v7` (R1), `cold-v7-given-members`.
+- A match on either form still counts, so **no run's C2 recall, C2 precision or checks recall
+  can fall**; they rise only where the output reaches a reference member by another chain.
+- Mean C2 recall per kind rises by **0.00 to 0.07** in each run: local names were already
+  followed, and the cold loss is calls not made, not spelling. Given-members stays about
+  0.55 or more above R1 on real pairs (now 0.63 vs 0.04).
+- Missed keys on real pairs become mostly `Class.member` (**60% or more**); on reverse pairs
+  the unresolved share falls from about 60% (E2: 85 of 144) to **under 30%**.
+Reading: a rise above 0.10 for a kind means earlier cold readings understated it, and the
+status doc is corrected. Either way the given-members reading (grounding is the lever)
+stands unless its lead over R1 falls below 0.40. With resolved keys, the "does it exist"
+measure and E2 can be read again (each about 7 h of CPU, only if needed).
+
 **The picker's short lists: prediction (2026-11-20, before the check; `.scratch/shortlist_check.py`,
 free).** On the cold set, each reference call through a chain is walked in the full suite to
 the page its last step is looked up on (a perfect step -> page resolution); then, in the
