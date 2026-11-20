@@ -406,7 +406,8 @@ def usage_types(
 ) -> dict[tuple[str, str], list[str]]:
     """Types for untyped fields from what is called through them (``self.F.m(...)`` sites the
     first pass left unresolved): the suite classes, not test classes, whose members (their own
-    and inherited) cover at least 90% of the members called, the topmost of each line. Several
+    and inherited) cover at least 90% of the members called that some suite class defines,
+    the topmost of each line. Several
     are kept (siblings built from the same bases): a call through the field resolves only when
     they all reach the same definition (``from_class``). None when fewer than ``min_calls``
     members are called."""
@@ -424,8 +425,12 @@ def usage_types(
         return {}
     tests = {c.qualname for c in model.classes if c.layer == "test"}
     names = {q: set(catalog.members_of(q)) for q in catalog.classes if q not in tests}
+    known = set().union(*names.values())
     found_types: dict[tuple[str, str], list[str]] = {}
-    for key, members in called.items():
+    for key, called_members in called.items():
+        # members no suite class defines (set at run time, or a library's) tell no suite
+        # class from another: coverage is over the rest
+        members = called_members & known
         if len(members) < min_calls:
             continue
         covering = {q for q, have in names.items() if len(members & have) >= 0.9 * len(members)}

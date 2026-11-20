@@ -100,6 +100,7 @@ FILES = {
         "        self.api.list()\n"
         "        self.api.create()\n"
         "        self.api.delete()\n"
+        "        self.api.made_at_run_time()\n"
         "        self.svc.fetch()\n"
         "        self.svc.push()\n"
         "        self.svc.drop()\n"
@@ -169,7 +170,7 @@ def test_inherits_and_measures(model: SuiteModel) -> None:
     )  # fmt: skip
     counts = measures(model)
     assert counts["sites in tests"]["calls self resolved"] == 8
-    assert counts["sites in tests"]["calls self missing"] == 1
+    assert counts["sites in tests"]["calls self missing"] == 2  # nothing_here, made_at_run_time
     assert counts["members"]["settable"] == 1
 
 
