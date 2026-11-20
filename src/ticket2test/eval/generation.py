@@ -376,6 +376,31 @@ def steps_context(calls: list[str]) -> str:
     )
 
 
+def _run_picker(
+    draft: TestCaseDraft,
+    retrieval: RetrievalResult,
+    index: IndexData,
+    settings: Settings,
+    client: LLMClient,
+    keep_dir: Path | None,
+    pair_id: str,
+) -> tuple[str, int]:
+    """The picker's text for the writer and its model calls; its record kept with the run."""
+    from ticket2test.generate.picker import pick_members, picker_starts
+    from ticket2test.generate.planner import draft_lines
+    from ticket2test.suitemodel.cache import model_for
+
+    model = model_for(index, settings)
+    template = retrieval.templates[0].chunk_id if retrieval.templates else None
+    picked = pick_members(draft, model, settings, client, picker_starts(draft, model, template))
+    if keep_dir is not None:
+        (keep_dir / pair_id).mkdir(parents=True, exist_ok=True)
+        (keep_dir / pair_id / "picker.json").write_text(
+            json.dumps(picked.record(), indent=2), encoding="utf-8"
+        )
+    return picked.render(dict(draft_lines(draft))), picked.llm_calls
+
+
 def _one(
     pair: EvalPair,
     pair_set: PairSet,
@@ -463,6 +488,13 @@ def _one(
         if oracle_steps:  # eval.oracle_steps: with the conventions, a piece that is always kept
             given = steps_context(oracle_steps)
             conventions = f"{conventions}\n\n{given}" if conventions else given
+        elif settings.generate.picker.enabled:  # the per-step picker, from the copy's model
+            picked_text, picker_calls = _run_picker(
+                primary, retrieval, used_index, settings, client, keep_dir, pair.id
+            )
+            result.llm_calls += picker_calls
+            if picked_text:
+                conventions = f"{conventions}\n\n{picked_text}" if conventions else picked_text
         outcome = generate_reusing(
             primary,
             retrieval,

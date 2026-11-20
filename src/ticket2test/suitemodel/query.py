@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from ticket2test.index.tokens import tokenize
-from ticket2test.suitemodel.build import ClassNode, Edge, SuiteModel
+from ticket2test.suitemodel.build import ClassNode, Edge, MemberNode, SuiteModel
 
 
 @dataclass
@@ -205,6 +205,73 @@ class Related:
                 if len(out) >= limit:
                     return out
         return out
+
+
+# --- what a member does, from its own code -------------------------------------------------
+
+_KIND_TEXT = {
+    "method": "method",
+    "property": "read-only property",
+    "settable": "settable field (assign to set, read to get)",
+    "field": "field",
+    "page": "leads to a page object",
+}
+
+
+def _short(qualname: str) -> str:
+    """``pkg.mod.Class.member`` -> ``Class.member``; a function -> its own name."""
+    parts = qualname.split(".")
+    return ".".join(parts[-2:]) if len(parts) > 1 else qualname
+
+
+@dataclass
+class Facts:
+    """What each member is and does: its node, the members its own body calls and the fields
+    it sets (resolved edges only), and the class it leads to."""
+
+    graph: Graph
+    members: dict[str, MemberNode]  # member qualname -> node
+    calls_from: dict[str, list[str]]  # member qualname -> what its body calls, first use order
+    writes_from: dict[str, list[str]]
+
+    @classmethod
+    def of(cls, model: SuiteModel, graph: Graph | None = None) -> Facts:
+        calls: dict[str, list[str]] = defaultdict(list)
+        writes: dict[str, list[str]] = defaultdict(list)
+        for e in model.edges:
+            if e.source_kind != "method" or not e.target or e.target == e.source:
+                continue
+            into = calls if e.kind == "calls" else writes if e.kind == "writes" else None
+            if into is not None and e.target not in into[e.source]:
+                into[e.source].append(e.target)
+        return cls(
+            graph or Graph.of(model),
+            {f"{m.owner}.{m.name}": m for m in model.members},
+            dict(calls),
+            dict(writes),
+        )
+
+    def describe(self, member: str, limit: int = 4) -> str:
+        """One line: signature, kind, the page it leads to, what its body calls and sets, and
+        its docstring's first line. ``""`` for a member the model doesn't have."""
+        m = self.members.get(member)
+        if m is None:
+            return ""
+        signature = m.signature.replace("(self, ", "(").replace("(self)", "()")
+        parts = [f"{m.name}{signature if m.kind == 'method' else ''}: {_KIND_TEXT[m.kind]}"]
+        leads = sorted(self.graph.leads.get(member, set()))
+        if leads:
+            parts.append("leads to " + ", ".join(t.rpartition(".")[2] for t in leads[:2]))
+        calls = self.calls_from.get(member, [])
+        if calls:
+            more = f" (+{len(calls) - limit})" if len(calls) > limit else ""
+            parts.append("calls " + ", ".join(_short(c) for c in calls[:limit]) + more)
+        writes = self.writes_from.get(member, [])
+        if writes:
+            parts.append("sets " + ", ".join(_short(w) for w in writes[:limit]))
+        if m.doc:
+            parts.append(f'"{m.doc[:160]}"')
+        return "; ".join(parts)
 
 
 # --- does a member like this exist -----------------------------------------------------------
