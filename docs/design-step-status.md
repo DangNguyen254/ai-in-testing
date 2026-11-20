@@ -1152,6 +1152,16 @@ doesn't call. Reading: at 25% or more, the query is worth wiring into the writer
 (a row's top candidates offered before a placeholder is kept); far below, word matching on
 the writer's rows is not enough, and the picker (from the draft's steps) carries it alone.
 
+**The picker's short lists: prediction (2026-11-20, before the check; `.scratch/shortlist_check.py`,
+free).** On the cold set, each reference call through a chain is walked in the full suite to
+the page its last step is looked up on (a perfect step -> page resolution); then, in the
+pair's own suite copy: is the page there, reachable from the roots or the reference class's
+base, and is the member in its list; how long the list is. Predicted on real pairs: member
+in the page's list for **about 55%** of the calls (E2: 55% of missed calls exist in the
+copy); page reachable for **90% or more** of the pages present; list length median **30-80**,
+10 or fewer for **under 20%** of the lists. Reading: lists that long mean the picker needs a
+first cut (by the step's words or the member kind the step needs) before the 5-10 shown.
+
 **The shell, warm and cold, with the reasons for the misses (2026-11-19, `.scratch/shell_dryrun.py`
 with and without `--warm`; warm = the full suite with only the reference's class left out).**
 
