@@ -1162,6 +1162,39 @@ copy); page reachable for **90% or more** of the pages present; list length medi
 10 or fewer for **under 20%** of the lists. Reading: lists that long mean the picker needs a
 first cut (by the step's words or the member kind the step needs) before the 5-10 shown.
 
+**The picker's short lists: measured (2026-11-20, `.scratch/shortlist-check.log`).** Reference
+calls walked to one page in the full suite: real 36 of 55 (5 module-level, 8 not resolved, 6
+page not unique), reverse 82 of 88, test-plan 7 of 7.
+
+| Real pairs | Measured | Predicted |
+|---|---|---|
+| member in the page's list, of the calls | 18 of 36 (**50%**) | about 55%: holds |
+| page reachable, of the pages present | 18 of 18 (100%) | 90%+: holds |
+| list length median | **185** (17 of 18 over 100) | 30-80: fails |
+| lists of 10 or fewer | 0 of 18 | under 20%: holds |
+
+Reverse pairs: page present 66 of 82, reachable 29 of 66, member in the list 66 of 66, median
+1,893. Test-plan pairs: no page present (7 of 7 gone).
+
+The measure is mixed (point 5): a direct `self.x()` call is walked to the reference's own
+test class, not to the base class that defines `x`. In a cold-area copy that class is hidden
+(counted "page gone"); where it is present (most reverse pairs) it is a test class, so it is
+never "reachable" and its list is its whole lineage (hence 1,893). The real pairs' 18 present
+pages are all reachable page objects, so their lengths are clean.
+
+Reading:
+- **A page that is in the copy always has the member** (84 of 84): the copy drops pages,
+  not members.
+- **Page lists are about three times longer than predicted** (median 185 on real page
+  objects; none of 10 or fewer). The 10 the picker shows depend on ranking by the route's
+  guessed name and the line's words, and that is the picker's main risk. Each slot's shown
+  list and its page's length are now kept in `picker.json`, so after the run a free script
+  tells a short-list miss from a wrong pick.
+- Not settled: how the misses split between `self` calls and calls through a chain. A fixed
+  script (a `self` call goes to the non-test class that defines the member; counts split)
+  settles it. It is free, and through the picker's model cache it builds the models the picker
+  run then reuses. To run after the "does it exist" measure, once `picker-step` is merged.
+
 **The shell, warm and cold, with the reasons for the misses (2026-11-19, `.scratch/shell_dryrun.py`
 with and without `--warm`; warm = the full suite with only the reference's class left out).**
 
