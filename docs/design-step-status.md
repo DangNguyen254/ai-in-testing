@@ -1113,6 +1113,15 @@ pages tests really use.
 (predicted 70%+: holds), **291 (99%)** from where tests start (predicted 95%+: holds); 1,822
 `leads_to` edges. Navigation is complete enough for "members reachable from a page".
 
+**Suite model, phase 5 (related members, examples): prediction (2026-11-20, before the
+measure).** For each suite member tests use, its own uses hidden: does a related member
+(override, sibling page, shared field) give an example; against a bare-name search, and how
+many bare-name finds are on unrelated classes only. Stand-in: by structure 20 of 83, bare
+name 30 (12 of them unrelated only); unused page members with an example by structure 3 of
+252. Real suite (362 page classes, many on shared bases): by structure **40% or more** of
+used members; bare-name finds unrelated only **30% or more** of bare-name finds; unused page
+members with an example by structure **25% or more**.
+
 **The shell, warm and cold, with the reasons for the misses (2026-11-19, `.scratch/shell_dryrun.py`
 with and without `--warm`; warm = the full suite with only the reference's class left out).**
 
