@@ -1122,6 +1122,16 @@ name 30 (12 of them unrelated only); unused page members with an example by stru
 used members; bare-name finds unrelated only **30% or more** of bare-name finds; unused page
 members with an example by structure **25% or more**.
 
+**Suite model, the "does it exist" query on R1's gaps: prediction (2026-11-20, before the
+measure; `.scratch/exists_r1.py`, free).** Built on each pair's own suite copy. On R1
+(`cold-prompts-v7`, nothing given): of the reference members the writer missed that exist in
+the copy (E2: 49 on real pairs), the share the query ranks in the top 10 for at least one of
+the run's own `missing` rows (its name and step text): **25% or more** on real pairs; at top
+1, under half of that. Low by construction: 8 in 10 rows ask for something the reference
+doesn't call. Reading: at 25% or more, the query is worth wiring into the writer's gap step
+(a row's top candidates offered before a placeholder is kept); far below, word matching on
+the writer's rows is not enough, and the picker (from the draft's steps) carries it alone.
+
 **The shell, warm and cold, with the reasons for the misses (2026-11-19, `.scratch/shell_dryrun.py`
 with and without `--warm`; warm = the full suite with only the reference's class left out).**
 
