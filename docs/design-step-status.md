@@ -1122,6 +1122,26 @@ name 30 (12 of them unrelated only); unused page members with an example by stru
 used members; bare-name finds unrelated only **30% or more** of bare-name finds; unused page
 members with an example by structure **25% or more**.
 
+**Suite model, phase 5 (related members, examples): measured (2026-11-20,
+`.scratch/suite-model-real-examples.log`).** Of 5,512 suite members tests use, own uses hidden:
+
+| | Count | Share | Predicted |
+|---|---|---|---|
+| example by structure | 920 (sibling 893, override 14, shared field 13) | **17%** | 40%+: fails |
+| example by bare name | 1,056 | 19% | |
+| bare-name finds on unrelated classes only | 149 | **14%** of them | 30%+: fails |
+| page members no test uses, with an example by structure | 472 of 13,902 | **3%** | 25%+: fails |
+
+Reading:
+- Structural relations are sparse: most used members have no override, sibling or shared
+  field that tests use. Siblings carry what there is. Bare names find about as much and are
+  mostly right (86%) in this suite, so structure's advantage over words is small here.
+- **For a member no test uses, there is almost never an example** (3%). In the cold case the
+  picker and writer get a member's kind, signature and docstring (14% have one), not a usage
+  line; "examples for a member" helps only where a sibling page is used.
+- Shared state is under-counted: only writes are edges (reads of `self.<field>` are not);
+  adding reads is cheap but would not change the cold-case reading.
+
 **Suite model, the "does it exist" query on R1's gaps: prediction (2026-11-20, before the
 measure; `.scratch/exists_r1.py`, free).** Built on each pair's own suite copy. On R1
 (`cold-prompts-v7`, nothing given): of the reference members the writer missed that exist in
