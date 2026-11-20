@@ -1073,6 +1073,27 @@ Changed after reading this (so the next number is not a clean test of a predicti
 candidates are kept, and a call through the field resolves only when every candidate reaches
 the same definition. Measured next against the same 88%.
 
+**Suite model typing, final (2026-11-20, `.scratch/suite-model-real-typed2.log`, `-typed3.log`,
+`.scratch/suite-model-cand-diag.log`).** The sibling-candidates change moved nothing on tests
+(72%): its reading was wrong. Counted over test sites alone, one class covers the main field;
+the rule also counts the framework methods' calls through it, which add 13 members no suite
+class defines (set at run time or a library's) and pushed every class under 90%. Fixed: the
+coverage counts only called members some suite class defines (on that count one class covers
+it, and 100 of its 104 members agree across candidates).
+
+| Test call sites | Before typing | Rules (a)+(b) | Final |
+|---|---|---|---|
+| `self` chains (12,927) | 67% | 72% | **96%** |
+| locals bound to a chain (27,208) | 93% | 97% | **98%** |
+| chains together (40,135) | 85% | 90% | **97%** |
+| module-level (1,491, external left out) | 82% | 82% | 82% |
+
+Against the 88% prediction for `self` chains: met at 96%, but after two changes made from the
+real suite's diagnostics, so not a clean test. Of what is left on `self` chains, 373 are
+calls to a member the reached class doesn't define (most of them through the main field: run-time
+members), 145 an unknown type. Module-level names (211 the module neither imports nor defines)
+are next, then the picker (plan step 5).
+
 **The shell, warm and cold, with the reasons for the misses (2026-11-19, `.scratch/shell_dryrun.py`
 with and without `--warm`; warm = the full suite with only the reference's class left out).**
 
