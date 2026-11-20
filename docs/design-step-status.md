@@ -1091,8 +1091,13 @@ it, and 100 of its 104 members agree across candidates).
 Against the 88% prediction for `self` chains: met at 96%, but after two changes made from the
 real suite's diagnostics, so not a clean test. Of what is left on `self` chains, 373 are
 calls to a member the reached class doesn't define (most of them through the main field: run-time
-members), 145 an unknown type. Module-level names (211 the module neither imports nor defines)
-are next, then the picker (plan step 5).
+members), 145 an unknown type. Module-level names: the 211 unlinked sites are 14 names (top 5: 93%;
+`.scratch/suite-model-modnames.log`): 43 are an index gap (an import inside a `try`/`if`
+block, or a definition not seen as top-level), 167 have no import in the module at all
+(defined in another suite module, or nowhere: run-time names). Fixing the gap would lift
+module-level from 82% to about 85%; module-level calls are 4% of test call sites, so it waits.
+The edges are good enough for the next phases (navigation edges, the "does it exist" query,
+related members), which the picker (plan step 5) builds on.
 
 **The shell, warm and cold, with the reasons for the misses (2026-11-19, `.scratch/shell_dryrun.py`
 with and without `--warm`; warm = the full suite with only the reference's class left out).**
