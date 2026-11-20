@@ -56,7 +56,12 @@ FILES = {
         "    def list(self):\n        pass\n\n"
         "    def create(self):\n        pass\n\n"
         "    def delete(self):\n        pass\n\n\n"
-        "class Other:\n    def list(self):\n        pass\n"
+        "class Other:\n    def list(self):\n        pass\n\n\n"
+        "class Reads:\n    def fetch(self):\n        pass\n\n\n"
+        "class Writes:\n    def push(self):\n        pass\n\n"
+        "    def drop(self):\n        pass\n\n\n"
+        "class ServiceA(Reads, Writes):\n    pass\n\n\n"
+        "class ServiceB(Reads, Writes):\n    pass\n"
     ),
     "framework/base.py": (
         "from framework.api import ApiClient\n"
@@ -67,7 +72,8 @@ FILES = {
         "class BaseTest(Typed):\n"
         "    def setup(self, api, client):\n"
         "        self.api = api\n"
-        "        self.client = client\n\n"
+        "        self.client = client\n"
+        "        self.svc = None\n\n"
         "    @property\n    def nav(self) -> Nav:\n        return Nav()\n"
     ),
     "tests/__init__.py": "",
@@ -94,6 +100,9 @@ FILES = {
         "        self.api.list()\n"
         "        self.api.create()\n"
         "        self.api.delete()\n"
+        "        self.svc.fetch()\n"
+        "        self.svc.push()\n"
+        "        self.svc.drop()\n"
     ),
 }
 
@@ -159,7 +168,7 @@ def test_inherits_and_measures(model: SuiteModel) -> None:
         for e in model.edges
     )  # fmt: skip
     counts = measures(model)
-    assert counts["sites in tests"]["calls self resolved"] == 5
+    assert counts["sites in tests"]["calls self resolved"] == 8
     assert counts["sites in tests"]["calls self missing"] == 1
     assert counts["members"]["settable"] == 1
 
@@ -183,3 +192,6 @@ def test_typing_from_a_base_definition_and_from_usage(model: SuiteModel) -> None
     # ``api`` is typed nowhere: the only class (topmost) covering list, create, delete
     assert edges["self.api.delete"].target == "framework.api.ApiClient.delete"
     assert edges["self.api.list"].target == "framework.api.ApiClient.list"
+    # ``svc``: two sibling classes cover what is called; both reach the same definitions
+    assert edges["self.svc.fetch"].target == "framework.api.Reads.fetch"
+    assert edges["self.svc.drop"].target == "framework.api.Writes.drop"

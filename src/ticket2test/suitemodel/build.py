@@ -182,18 +182,21 @@ class _Resolver:
         self.modules = modules
         self.variables = variables  # module-level ``X = SomeClass(...)``: qualname -> class
         # Fields typed by usage (``usage_types``): (defining class, name) -> class
-        self.usage: dict[tuple[str, str], str] = {}
+        # Fields typed by usage (``usage_types``): (defining class, name) -> the candidate
+        # classes (one, or several siblings that all cover what is called through it)
+        self.usage: dict[tuple[str, str], list[str]] = {}
 
-    def step(self, owner: str, raw: str) -> tuple[str | None, Reason]:
-        """The class one step (``name`` or ``name()``) leads to from the class ``owner``. Where
-        the catalog can't type it: the type another definition of the member up the class
-        tree gives it (a base's annotated field), else its usage type."""
+    def step(self, owner: str, raw: str) -> tuple[list[str], Reason]:
+        """The classes one step (``name`` or ``name()``) leads to from the class ``owner``
+        (one, or several usage candidates; empty with a reason when none). Where the catalog
+        can't type it: the type another definition of the member up the class tree gives it
+        (a base's annotated field), else its usage type."""
         res = self.catalog.resolve_chain(owner, [raw])
         if res.ok and res.types and res.types[-1]:
-            return res.types[-1], ""
+            return [res.types[-1]], ""
         name = raw.removesuffix("()")
         if self.catalog.member(owner, name) is None:
-            return None, "missing"
+            return [], "missing"
         for cls in self.catalog.mro(owner):
             if name not in cls.members:
                 continue
@@ -203,29 +206,40 @@ class _Resolver:
                 else None
             )
             if typed is not None:
-                return typed.qualname, ""
+                return [typed.qualname], ""
             if (cls.qualname, name) in self.usage:
                 return self.usage[(cls.qualname, name)], ""
-        return None, "unknown_type"
+        return [], "unknown_type"
 
     def from_class(self, start: str, steps: list[str]) -> tuple[str, Reason]:
         """``steps`` from the class ``start`` (qualname): the last step's defining class and
-        name."""
+        name. Through a field with several usage candidates, a call resolves only when every
+        candidate reaches the same definition."""
         *path, last = steps
-        owner = start
+        owners = [start]
         for i, raw in enumerate(path):
-            typed, reason = self.step(owner, raw)
-            if typed is None:
-                if reason == "missing" and i == 0:
-                    return "", "external" if self.catalog.external_bases(owner) else "no_root"
-                return "", reason
-            owner = typed
-        found = self.catalog.member(owner, last.removesuffix("()"))
-        if found is None:
-            if self.catalog.external_bases(owner):  # e.g. a method of a library base class
-                return "", "external"
-            return "", "no_root" if not path else "missing"
-        return f"{found[0].qualname}.{last.removesuffix('()')}", ""
+            reached: set[str] = set()
+            for owner in owners:
+                typed, reason = self.step(owner, raw)
+                if not typed:
+                    if reason == "missing" and i == 0:
+                        external = self.catalog.external_bases(owner)
+                        return "", "external" if external else "no_root"
+                    return "", reason
+                reached.update(typed)
+            owners = sorted(reached)
+        name = last.removesuffix("()")
+        defined: set[str] = set()
+        for owner in owners:
+            found = self.catalog.member(owner, name)
+            if found is None:
+                if self.catalog.external_bases(owner):  # e.g. a method of a library base
+                    return "", "external"
+                return "", "no_root" if not path else "missing"
+            defined.add(found[0].qualname)
+        if len(defined) != 1:
+            return "", "unknown_type"
+        return f"{defined.pop()}.{name}", ""
 
     def from_module(self, module: str, name: str) -> tuple[str, Reason]:
         """A module-level name (``helper``, ``Page().open``, ``mod.helper``) as ``module``
@@ -389,12 +403,13 @@ def build_suite_model(index: IndexData, settings: Settings) -> SuiteModel:
 
 def usage_types(
     model: SuiteModel, catalog: SymbolCatalog, min_calls: int = 3
-) -> dict[tuple[str, str], str]:
+) -> dict[tuple[str, str], list[str]]:
     """Types for untyped fields from what is called through them (``self.F.m(...)`` sites the
-    first pass left unresolved): the suite class, not a test class, whose members (its own
-    and inherited) cover at least 90% of the members called, and the topmost such class when
-    several in one line cover them; none when unrelated classes do, or fewer than
-    ``min_calls`` members are called."""
+    first pass left unresolved): the suite classes, not test classes, whose members (their own
+    and inherited) cover at least 90% of the members called, the topmost of each line. Several
+    are kept (siblings built from the same bases): a call through the field resolves only when
+    they all reach the same definition (``from_class``). None when fewer than ``min_calls``
+    members are called."""
     called: dict[tuple[str, str], set[str]] = defaultdict(set)
     for e in model.edges:
         if e.kind != "calls" or e.resolved or not e.owner or not e.chain.startswith("self."):
@@ -409,14 +424,14 @@ def usage_types(
         return {}
     tests = {c.qualname for c in model.classes if c.layer == "test"}
     names = {q: set(catalog.members_of(q)) for q in catalog.classes if q not in tests}
-    found_types: dict[tuple[str, str], str] = {}
+    found_types: dict[tuple[str, str], list[str]] = {}
     for key, members in called.items():
         if len(members) < min_calls:
             continue
         covering = {q for q, have in names.items() if len(members & have) >= 0.9 * len(members)}
         top = [q for q in covering if not any(b.qualname in covering for b in catalog.mro(q)[1:])]
-        if len(top) == 1:
-            found_types[key] = top[0]
+        if top:
+            found_types[key] = sorted(top)
     return found_types
 
 
