@@ -1233,6 +1233,24 @@ Next (free): replay the places from each copy's saved model with the run's own s
 count for the reference's page classes whether they were offered at all, at what rank and
 depth; that splits "not offered" from "offered, not routed to" before any change is made.
 
+**Picker v2 on the cold set: prediction (2026-11-21, before the run).** The four fixes are
+built as switches (`917d31d`): `branches`, `made_pages`, `more_rounds: 1`, `soft_gaps`.
+They are run together, label `cold-v7-picker2`, R1's settings plus the picker with all four,
+22 x 2, Haiku API, about 2-2.5 USD; the copies' suite models are saved, so no model builds.
+One run for four switches departs from method point 3; each stage is still told apart for
+free from `picker.json` (a pick's place is a branch, a made page or a second list), and a
+switch whose stage shows no gain is turned off before the held-out check. Against R1 and
+picker v1, pair by pair:
+- **Reverse page members shown: 1 -> 40 or more of 122** (made pages reach ta20-22's 74,
+  branches ta18-19's 28). Reverse C2 recall 0.19 (R1) -> **0.30 or more**, and no reverse
+  pair worse than R1 in both runs (soft gaps leave the writer's own finds).
+- **Real framework members shown: 13 -> 20 or more of 42** (MORE). Real C2 0.17 (v1) ->
+  **0.20-0.30**; no real pair worse than R1 in both runs.
+- C7 within 10 points of R1 on each kind; checks recall on reverse above 0.00.
+Reading: both hold, the picker is worth the held-out check (with the switches whose stages
+gained). Pages shown but C2 flat says the pick or the writer loses them (the shown and
+picked counts tell which). Pages still not shown says the route doesn't choose the branches.
+
 **Where the picker loses the reference's members (2026-11-21, free; `.scratch/places_replay.py`,
 `.scratch/unreached_why.py`; `.scratch/places-replay.log`, `.scratch/unreached-why.log`).**
 The run's own starts (the area's base, the template's class) replayed in each copy's saved
