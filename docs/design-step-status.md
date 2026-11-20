@@ -1200,6 +1200,47 @@ status doc is corrected. Either way the given-members reading (grounding is the 
 stands unless its lead over R1 falls below 0.40. With resolved keys, the "does it exist"
 measure and E2 can be read again (each about 7 h of CPU, only if needed).
 
+**The cold set re-scored with the fixed scorer: measured (2026-11-20,
+`.scratch/rescore-cold.log`, `.scratch/rescore-compare.log`; old reports kept as
+`report-before-fix.json`).** Before -> after, mean, no pair worse anywhere (as built):
+
+| Run, kind | C2 recall | C2 precision | Checks recall |
+|---|---|---|---|
+| baseline, real / reverse | 0.05 -> 0.05 / 0.25 -> 0.27 | 0.04 -> 0.04 / 0.27 -> 0.29 | now scored with the fixed checks score too: 0.08 / 0.14 |
+| R1, real / reverse | 0.04 -> 0.04 / 0.18 -> 0.19 | 0.04 -> 0.04 / 0.22 -> 0.23 | 0.08 -> 0.08 / 0.00 -> 0.00 |
+| given-members, real / reverse | 0.63 -> 0.63 / 0.60 -> 0.62 | 0.45 -> 0.45 / 0.59 -> 0.61 | 0.42 -> 0.42 / 0.32 -> 0.39 |
+
+Test-plan pairs: unchanged. Given-members against R1 after the fix: C2 real 0.04 -> 0.63 (6
+pairs better, 0 worse), reverse 0.19 -> 0.62 (6 / 0).
+
+Missed keys, R1 after the fix (`.scratch/exists_keys.py`):
+
+| R1 | Real (85) | Reverse (123) |
+|---|---|---|
+| on a class in a test file (the class's own or a base test helper) | 34 | 20 |
+| on a page / framework class | 2 / 6 | 84 / 4 |
+| a `name.member` whose name is no class (an untyped attribute or local) | 33 | 11 |
+| a longer chain / module-level, unresolved | 10 / 8 | 4 / 4 |
+
+Against the prediction: no score fell (holds); C2 rose 0.00-0.02 per kind (0.00-0.07:
+holds); the given-members' lead over R1 on real pairs is 0.59 (stays above 0.55: holds);
+resolved missed keys on real pairs **49%** (60% or more: fails); on reverse the unresolved
+share is **12%** (under 30%: holds).
+
+Reading:
+- **The earlier cold readings stand.** The fix moved means by 0.02 at most (checks on
+  given-members reverse by 0.07); spelling was not where the cold loss was. Comparisons made
+  before the fix are kept.
+- **On real tickets, the missed calls are mostly not page members.** Of R1's 85: 34 are
+  helpers on classes in test files (the reference class's own helpers, gone with the area,
+  or a base test class's), 8 page or framework members, 43 unresolved even in the full index
+  (33 through an attribute or local the catalog can't type). Reverse tickets are the
+  opposite: 88 of 123 are page or framework members.
+- So for real tickets the picker (members of pages and of `self`'s bases) can reach a small
+  part of what is missed; the area's own helpers need missing-piece proposals, and the
+  untyped attributes are an index gap (the catalog can't type them). The "does it exist"
+  measure would have only 8 members to find on real pairs: not worth 7 hours to re-run.
+
 **The picker's short lists: prediction (2026-11-20, before the check; `.scratch/shortlist_check.py`,
 free).** On the cold set, each reference call through a chain is walked in the full suite to
 the page its last step is looked up on (a perfect step -> page resolution); then, in the
