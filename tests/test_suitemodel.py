@@ -1,0 +1,157 @@
+"""The suite model (plan 9.3, phases 1-2): member kinds and resolved call / write edges."""
+
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+
+import pytest
+
+from ticket2test.config import Settings
+from ticket2test.index.indexer import update_index
+from ticket2test.suitemodel.build import Edge, SuiteModel, build_suite_model, measures
+from ticket2test.suitemodel.store import save_model
+
+FILES = {
+    "pages/__init__.py": "",
+    "pages/rules.py": (
+        "class EditorPage:\n"
+        "    def __init__(self):\n"
+        "        self.title = None\n"
+        "\n"
+        "    @property\n"
+        "    def name(self):\n"
+        '        """The rule name field."""\n'
+        "        return ''\n"
+        "\n"
+        "    @name.setter\n"
+        "    def name(self, value):\n"
+        "        pass\n"
+        "\n"
+        "    @property\n"
+        "    def count(self):\n"
+        "        return 0\n"
+        "\n"
+        "    def save(self, wait=True):\n"
+        '        """Save the rule."""\n'
+        "        pass\n"
+        "\n"
+        "\n"
+        "class RulesPage:\n"
+        "    @property\n"
+        "    def editor(self) -> EditorPage:\n"
+        "        return EditorPage()\n"
+        "\n"
+        "    def open(self, name):\n"
+        "        self.editor.save()\n"
+    ),
+    "framework/__init__.py": "",
+    "framework/store.py": "class Store:\n    def reset(self):\n        pass\n\n\nSTORE = Store()\n",
+    "framework/helpers.py": (
+        "import requests\n\nfrom framework.store import STORE\n\n\n"
+        "def seed(name):\n    STORE.reset()\n    requests.get(name)\n"
+    ),
+    "framework/base.py": (
+        "from pages.rules import RulesPage\n\n\n"
+        "class Nav:\n    @property\n"
+        "    def rules(self) -> RulesPage:\n        return RulesPage()\n\n\n"
+        "class BaseTest:\n    @property\n    def nav(self) -> Nav:\n        return Nav()\n"
+    ),
+    "tests/__init__.py": "",
+    "tests/test_rules.py": (
+        "from framework.base import BaseTest\n"
+        "from framework.helpers import seed\n"
+        "from pages.rules import RulesPage\n"
+        "\n"
+        "\n"
+        "class TestRules(BaseTest):\n"
+        "    def test_rules_add(self):\n"
+        "        seed('x')\n"
+        "        self.nav.rules.open('x')\n"
+        "        editor = self.nav.rules.editor\n"
+        "        editor.name = 'new'\n"
+        "        editor.save()\n"
+        "        page = RulesPage()\n"
+        "        page.open('y')\n"
+        "        self.nav.rules.nothing_here()\n"
+        "        self.check.assertEqual(editor.count, 1)\n"
+    ),
+}
+
+
+@pytest.fixture(scope="module")
+def model(tmp_path_factory: pytest.TempPathFactory) -> SuiteModel:
+    root = tmp_path_factory.mktemp("repo")
+    for path, text in FILES.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(text, encoding="utf-8")
+    settings = Settings.model_validate(
+        {"paths": {"cache_dir": str(tmp_path_factory.mktemp("cache"))}}
+    )
+    index = update_index(root, settings)[0]
+    assert index is not None
+    return build_suite_model(index, settings)
+
+
+def _test_edges(model: SuiteModel) -> dict[str, Edge]:
+    return {e.text: e for e in model.edges if e.source_kind == "test"}
+
+
+def test_member_kinds(model: SuiteModel) -> None:
+    kinds = {(m.owner.rsplit(".", 1)[-1], m.name): m for m in model.members}
+    assert kinds[("EditorPage", "name")].kind == "settable"
+    assert kinds[("EditorPage", "name")].doc == "The rule name field."
+    assert kinds[("EditorPage", "count")].kind == "property"
+    assert kinds[("EditorPage", "title")].kind == "field"
+    assert kinds[("EditorPage", "save")].kind == "method"
+    assert kinds[("EditorPage", "save")].signature == "(self, wait=True)"
+    assert kinds[("RulesPage", "editor")].type == "pages.rules.EditorPage"
+
+
+def test_test_call_sites_resolve_through_chains_locals_and_imports(model: SuiteModel) -> None:
+    edges = _test_edges(model)
+    assert edges["seed"].target == "framework.helpers.seed"
+    assert edges["seed"].how == "module"
+    assert edges["self.nav.rules.open"].target == "pages.rules.RulesPage.open"
+    assert edges["self.nav.rules.open"].how == "self"
+    assert edges["editor.save"].target == "pages.rules.EditorPage.save"
+    assert edges["editor.save"].how == "local"
+    assert edges["editor.name"].kind == "writes"
+    assert edges["editor.name"].target == "pages.rules.EditorPage.name"
+    assert edges["page.open"].target == "pages.rules.RulesPage.open"
+    assert edges["RulesPage"].target == "pages.rules.RulesPage"  # the class built
+    missing = edges["self.nav.rules.nothing_here"]
+    assert not missing.resolved and missing.reason == "missing"
+    assert not any(t.startswith("self.check") for t in edges)  # the assertion object
+
+
+def test_helper_sites_module_objects_and_external(model: SuiteModel) -> None:
+    sites = {e.text: e for e in model.edges if e.source == "framework.helpers.seed"}
+    assert sites["STORE.reset"].target == "framework.store.Store.reset"
+    assert sites["requests.get"].reason == "external"
+    inside = {e.text: e for e in model.edges if e.source == "pages.rules.RulesPage.open"}
+    assert inside["self.editor.save"].target == "pages.rules.EditorPage.save"
+
+
+def test_inherits_and_measures(model: SuiteModel) -> None:
+    assert any(
+        e.kind == "inherits" and e.source == "tests.test_rules.TestRules"
+        and e.target == "framework.base.BaseTest"
+        for e in model.edges
+    )  # fmt: skip
+    counts = measures(model)
+    assert counts["sites in tests"]["calls self resolved"] == 1
+    assert counts["sites in tests"]["calls self missing"] == 1
+    assert counts["members"]["settable"] == 1
+
+
+def test_saved_to_sqlite(model: SuiteModel, tmp_path: Path) -> None:
+    path = save_model(model, tmp_path / "suite.sqlite")
+    with sqlite3.connect(path) as db:
+        resolved = db.execute(
+            "SELECT count(*) FROM edges WHERE source_kind = 'test' AND resolved = 1"
+        ).fetchone()[0]
+        kinds = dict(db.execute("SELECT kind, count(*) FROM members GROUP BY kind").fetchall())
+    db.close()
+    assert resolved == sum(e.resolved for e in model.edges if e.source_kind == "test")
+    assert kinds["settable"] == 1

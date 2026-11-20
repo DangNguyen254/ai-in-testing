@@ -444,6 +444,32 @@ def index(
         typer.echo(f"  ... and {len(unkeyed) - 10} more data files")
 
 
+@app.command(name="suite-model")
+def suite_model(
+    ctx: typer.Context,
+    repo_path: Annotated[
+        Path | None,
+        typer.Argument(help="Target repo (read-only; default: paths.repo)."),
+    ] = None,
+) -> None:
+    """Build the suite model (nodes, facts and resolved edges) into SQLite next to the index,
+    and print counts only (no names): members by kind, call and write sites by outcome."""
+    from ticket2test.index.indexer import index_dir, update_index
+    from ticket2test.suitemodel.build import build_suite_model, measures
+    from ticket2test.suitemodel.store import save_model
+
+    state: AppState = ctx.obj
+    repo_path = _repo(state, repo_path)
+    index = update_index(repo_path, state.settings)[0]
+    if index is None:
+        raise typer.Exit(code=1)
+    model = build_suite_model(index, state.settings)
+    path = save_model(model, index_dir(repo_path, state.settings) / "suite.sqlite")
+    for name, counts in measures(model).items():
+        typer.echo(f"{name}: " + ", ".join(f"{k} {n}" for k, n in sorted(counts.items())))
+    typer.echo(f"Saved {path}")
+
+
 @app.command(name="map")
 def map_(
     ctx: typer.Context,
