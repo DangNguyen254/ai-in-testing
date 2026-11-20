@@ -1183,6 +1183,56 @@ Fix: resolve the reference's calls with the full index (the facts already do, in
 `call_keys`), and a generated class missing from the copy through its bases. Check: every
 test still scores 1.0 against itself; then re-score the kept cold runs (free, CPU only).
 
+**The picker on the cold set: measured (2026-11-21, `cold-v7-picker`, 44 of 44 after one
+resume of 4 timeouts; `.scratch/picker-compare.log`).** Against R1 (re-scored), pair by pair:
+
+| Kind | C2 recall R1 -> picker | Better / worse | Checks recall | C2 precision | C7 |
+|---|---|---|---|---|---|
+| real (9) | 0.04 -> **0.17** | 1 / 0 | 0.08 -> 0.25 | 0.04 -> 0.23 | 0.94 -> 0.78 (no pair worse in both) |
+| reverse (11) | 0.19 -> **0.14** | 0 / **3** (ta12, ta18, ta19) | 0.00 -> 0.00 | 0.23 -> 0.17 | 0.82 -> 0.77 |
+| test-plan (2) | 0.00 -> 0.00 | 0 / 0 | 0.00 -> 0.00 | 0.00 -> 0.00 | 1.00 -> 0.75 |
+
+C3 moves as noise. The given-members run stays above the picker on 5 real and 6 reverse pairs.
+
+What the picker showed and picked (`.scratch/picker_check.py`, the reference's resolved calls
+against each run's `picker.json`):
+
+| Reference calls, both runs | In the copy | Shown in a short list | Picked |
+|---|---|---|---|
+| real, framework members | 42 | 13 | 5 |
+| real, page members | 2 | 2 | 2 |
+| reverse, page members | 122 | **1** | 1 |
+| reverse, framework members | 22 | 8 | 8 |
+| on test-file classes (real / reverse / test-plan) | 40 / 22 / 14 | 0 / 4 / 0 in the copy | 0 |
+
+Shown lists: median 25 (real), 37 (reverse) members.
+
+Against the prediction: real 0.10-0.25 **holds** (0.17); reverse 0.35 or more **fails**
+(0.14, three pairs worse in both runs); checks on reverse **fail** (0.00); C7 within 10
+points **fails** on real pairs (16 points, no pair worse in both runs); the right member in
+the shown list for 50% or more of reverse page calls **fails** (1 of 122).
+
+**Decision: `generate.picker.enabled` stays off.** It fails the keep rule's (b): three
+reverse pairs are worse in both runs.
+
+Reading:
+- **The loss is before the pick, in the places.** Every reverse page member the reference
+  calls is in the copy, but 1 of 122 was ever shown: the route did not send the step to the
+  reference's page, or the page was not among the places offered (`max_places` 60,
+  `max_depth` 4, ranked by word overlap). When the right member is shown, it is mostly
+  picked (reverse 9 of 9, real 7 of 15).
+- **The gaps cost reverse pairs what R1 found by itself.** A step with no member becomes a
+  placeholder the writer is told to keep, where R1's writer sometimes found the member in
+  its context.
+- **On real pairs the gain is framework members** (helpers on base classes): 5 picked of
+  42, so the lift is real but small, and the page members there are few (2).
+- **Your question (the 28 test-file helpers): they are gone.** Of the test-file helpers the
+  given-members run missed, 2 of 28 on real pairs have their class in the copy, 0 of 17 on
+  reverse. The cold ceiling below 1.0 is the hidden area, as read before.
+Next (free): replay the places from each copy's saved model with the run's own starts, and
+count for the reference's page classes whether they were offered at all, at what rank and
+depth; that splits "not offered" from "offered, not routed to" before any change is made.
+
 **The scorer fixed for cold runs, and the cold set re-scored: prediction (2026-11-20, before
 the re-score; free, CPU only).** The reference's calls, writes and checks now resolve in the
 full index (kept in its facts), and a class the output adds resolves through the first of its
