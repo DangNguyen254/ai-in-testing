@@ -21,7 +21,7 @@ import csv
 import gc
 import shutil
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
@@ -344,11 +344,15 @@ def rescore_golden(
     project_root: Path,
     settings: Settings,
     progress: Callable[[str], None] | None = None,
+    skip: Collection[str] = (),
+    after_pair: Callable[[str], None] | None = None,
 ) -> int:
     """Score a finished run again from its kept outputs (after a scorer fix): no model calls.
     The reference facts come from the full index, each run's calls resolve against its pair's
     leave-one-out copy (left in the cache by the run, rebuilt if gone). The C6 answers stay.
-    Returns how many runs were scored."""
+    ``skip``: pairs already re-scored (a resumed re-score); ``after_pair`` is called with each
+    pair's id once its runs are scored, so the caller can save. Returns how many runs were
+    scored."""
     from ticket2test.models.generated import GeneratedTest
 
     say = progress or (lambda _: None)
@@ -360,7 +364,7 @@ def rescore_golden(
     facts: dict[str, tuple[ReferenceFacts | None, Path]] = {}
     for pair_id in dict.fromkeys(r.pair_id for r in report.runs):
         pair = pairs.get(pair_id)
-        if pair is None:
+        if pair is None or pair_id in skip:
             continue
         linked = {manifest_test_to_chunk_id(t) for t in pair.tests} | hidden_tests(pair.hide, index)
         copy = settings.paths.cache_dir / "eval" / "loo" / pair.id
@@ -397,7 +401,18 @@ def rescore_golden(
         del used_index
         clear_index_caches()
         gc.collect()
+        if after_pair is not None:
+            after_pair(pair_id)
     return scored
+
+
+def write_whole(path: Path, text: str) -> None:
+    """Write ``text`` to a side file, then swap it in: a crash or a lost connection leaves the
+    old file or the new one, never half of one."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    partial = path.with_name(path.name + ".partial")
+    partial.write_text(text, encoding="utf-8")
+    partial.replace(path)
 
 
 def config_snapshot(settings: Settings) -> dict[str, Any]:

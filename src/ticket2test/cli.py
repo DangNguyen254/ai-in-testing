@@ -1185,28 +1185,50 @@ def golden_rescore(
     pair_set: Annotated[
         Path, typer.Option("--set", help="The golden pair set the run used (golden.json).")
     ],
+    fresh: Annotated[
+        bool, typer.Option(help="Ignore an unfinished re-score's progress and start over.")
+    ] = False,
 ) -> None:
     """Score a finished golden run again from its kept outputs (after a scorer change): no
-    model calls. Rewrites report.json and report.md; C6 answers are kept."""
-    from ticket2test.eval.golden import GoldenReport, render_report, rescore_golden
+    model calls. Rewrites report.json and report.md; C6 answers are kept. The report is saved
+    after every pair, with the pairs done in ``<report>.rescore.json``: run the same command
+    again after a crash and it goes on from there."""
+    import json
+
+    from ticket2test.eval.golden import GoldenReport, render_report, rescore_golden, write_whole
     from ticket2test.eval.pairs import load_pair_set
 
     state: AppState = ctx.obj
+    progress_file = report_file.with_name(report_file.stem + ".rescore.json")
+    done: list[str] = []
+    if progress_file.is_file() and not fresh:
+        done = json.loads(progress_file.read_text(encoding="utf-8")).get("done", [])
+        typer.echo(f"resuming the re-score: {len(done)} pair(s) already done", err=True)
+
     try:
         report = GoldenReport.model_validate_json(report_file.read_text(encoding="utf-8"))
+
+        def save(pair_id: str) -> None:
+            done.append(pair_id)
+            write_whole(report_file, report.model_dump_json(indent=2))
+            write_whole(progress_file, json.dumps({"done": done}, indent=2))
+
         scored = rescore_golden(
             report,
             load_pair_set(pair_set),
             Path.cwd(),
             state.settings,
             progress=lambda line: typer.echo(line, err=True),
+            skip=set(done),
+            after_pair=save,
         )
     except (OSError, ValueError) as exc:
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(code=1) from exc
-    report_file.write_text(report.model_dump_json(indent=2), encoding="utf-8")
+    write_whole(report_file, report.model_dump_json(indent=2))
     markdown = render_report(report)
-    report_file.with_suffix(".md").write_text(markdown, encoding="utf-8")
+    write_whole(report_file.with_suffix(".md"), markdown)
+    progress_file.unlink(missing_ok=True)
     typer.echo(markdown)
     typer.echo(f"Re-scored {scored} run(s); wrote {report_file} and .md")
 

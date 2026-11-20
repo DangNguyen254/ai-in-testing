@@ -660,3 +660,33 @@ def test_x(self, n):
     )
     table = render_report(report)
     assert "| checks recall | 0.50 | 1 |" in table
+
+
+def test_a_rescore_saves_after_each_pair_and_skips_the_pairs_done(tmp_path: Path) -> None:
+    """A re-score cut short goes on from the pairs it saved: those are not scored again, and
+    each pair it finishes is handed to the caller to save. Files are swapped in whole."""
+    from ticket2test.eval.golden import rescore_golden, run_golden, write_whole
+    from ticket2test.llm.fake import FakeLLMClient
+
+    from .test_eval_harness import _DRAFT, ROOT, _draft_reply
+
+    golden_set, settings, one_run = _golden_smoke(tmp_path)
+    report = run_golden(
+        golden_set, ROOT, settings, FakeLLMClient([_draft_reply(_DRAFT), *one_run]), 1,
+        "smoke", tmp_path / "runs",
+    )  # fmt: skip
+    before = report.runs[0].scores
+    report.runs[0].scores = {}
+    saved: list[str] = []
+    skipped = rescore_golden(
+        report, golden_set, ROOT, settings, skip={"standin-104"}, after_pair=saved.append
+    )
+    assert skipped == 0 and saved == [] and report.runs[0].scores == {}
+    scored = rescore_golden(report, golden_set, ROOT, settings, after_pair=saved.append)
+    assert scored == 1 and saved == ["standin-104"] and report.runs[0].scores == before
+
+    target = tmp_path / "out" / "report.json"
+    write_whole(target, "one")
+    write_whole(target, "two")
+    assert target.read_text(encoding="utf-8") == "two"
+    assert not target.with_name("report.json.partial").exists()
