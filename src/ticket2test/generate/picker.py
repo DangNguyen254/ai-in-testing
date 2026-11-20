@@ -210,6 +210,7 @@ class PickerResult:
     llm_calls: int = 0
     invalid: int = 0  # answers code rejected (unknown line, place or label)
     reasked: int = 0  # calls asked again
+    shown: list[dict[str, object]] = field(default_factory=list)  # per slot, for diagnosis
 
     def render(self, lines: dict[str, str]) -> str:
         """The picks and gaps as text for the writer's context."""
@@ -243,6 +244,7 @@ class PickerResult:
             "llm_calls": self.llm_calls,
             "invalid": self.invalid,
             "reasked": self.reasked,
+            "shown": self.shown,
         }
 
 
@@ -361,6 +363,15 @@ def pick_members(
                 graph, facts, place.cls, call.guess, line_text[line], cfg.short_list
             )
             slots.append(_Slot(f"{line}.{n}", line, place, call.guess, tuple(candidates)))
+            result.shown.append(
+                {
+                    "slot": f"{line}.{n}",
+                    "place": place.chain,
+                    "guess": call.guess,
+                    "list_size": len(_public(graph, place.cls)),
+                    "candidates": list(candidates),
+                }
+            )
 
     pick = load_prompt(cfg.pick_prompt, settings.paths.prompts_dir)
     pending = [s for s in slots if s.candidates]

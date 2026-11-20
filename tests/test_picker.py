@@ -206,6 +206,8 @@ def test_pick_members_end_to_end(built: tuple[SuiteModel, Settings, object]) -> 
     # every pick in the record names a member the model has
     names = {f"{m.owner}.{m.name}" for m in model.members}
     assert all(p["member"] in names for p in result.record()["picked"])  # type: ignore[index]
+    shown = result.record()["shown"]
+    assert shown and all(s["candidates"] and s["list_size"] for s in shown)  # type: ignore[index]
 
 
 def test_unanswered_calls_become_gaps_within_the_budget(
