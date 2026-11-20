@@ -1099,6 +1099,15 @@ module-level from 82% to about 85%; module-level calls are 4% of test call sites
 The edges are good enough for the next phases (navigation edges, the "does it exist" query,
 related members), which the picker (plan step 5) builds on.
 
+**Suite model, phase 3 (navigation): prediction (2026-11-20, before the measure).** The
+measure is not "pages reachable from the root" (the catalog's page list is defined that way,
+so it would be 100%), but: of the suite classes whose members tests call, how many are
+reached by member steps (fields, properties, method returns) from (a) the chain roots alone,
+(b) where tests start (their own class and its mixins, `self.<x>`, classes built through
+module-level names). Stand-in: 18 / 26 and 26 / 26. Real suite: (a) **70% or more**, (b) **95%
+or more**. Below 95% on (b) means the picker's "members reachable from a page" would miss
+pages tests really use.
+
 **The shell, warm and cold, with the reasons for the misses (2026-11-19, `.scratch/shell_dryrun.py`
 with and without `--warm`; warm = the full suite with only the reference's class left out).**
 
