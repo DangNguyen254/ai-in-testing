@@ -1063,6 +1063,16 @@ unique). Test call sites: `self` chains 67% -> **88% or more**; locals 93% -> 93
 nothing resolved before becomes unresolved. On the stand-in, no change expected (its fields
 are typed).
 
+**Suite model typing rules: measured (2026-11-20, `.scratch/suite-model-real-typed.log`).**
+`self` chains 67% -> **72%** (predicted 88% or more: fails); locals 93% -> 97%; module-level
+unchanged. Why (`.scratch/suite-model-usage-diag.log`): the main field (3,833 sites, 107
+members called through it) is covered at 93% by four classes, none above another, so "one
+topmost class" refused it. The second (173 sites) isn't a member the catalog finds on the
+owner at all; the third has one member called through it, under the minimum of 3.
+Changed after reading this (so the next number is not a clean test of a prediction): sibling
+candidates are kept, and a call through the field resolves only when every candidate reaches
+the same definition. Measured next against the same 88%.
+
 **The shell, warm and cold, with the reasons for the misses (2026-11-19, `.scratch/shell_dryrun.py`
 with and without `--warm`; warm = the full suite with only the reference's class left out).**
 
