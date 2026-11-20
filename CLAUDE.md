@@ -250,13 +250,22 @@ here" block says where the work is), `docs/design-direction.md` (the decisions m
   before touching the container while something runs in it.
 - The repo is mounted into the container: **never edit `src/` while a run is going there.**
   Docs and `.scratch/` are fine.
-- **Runs the human can watch (the human, 2026-11-19):** start every run as a background task
-  whose output streams to the task tab, and keep a copy in `.scratch/`: `... 2>&1 | grep
-  --line-buffered -E "^run |^Wrote|resume|^\|" | tee .scratch/<label>.log`. Never send a
-  run's output only to a file.
-- A golden run saves its report after every run; `--resume <folder>` continues it and makes
-  again the runs that failed on a model call. After Ctrl+C on `podman exec`, the process may
-  still be running inside: check before resuming.
+- **Every run has checkpoints and survives a lost connection (the human, 2026-11-20; the
+  machine may disconnect at any time).** Start container jobs with `.scratch/crun.sh start
+  <label> <keep-regex> <drop-regex> <command...>` as a background task: the job runs
+  detached in the container (it keeps going when the session or connection drops), its
+  output is filtered inside the container, streamed to the task tab and copied to
+  `.scratch/<label>.log`. After a drop, `.scratch/crun.sh watch <label>` re-attaches; if the
+  container or machine restarted, run the same start command again and the job resumes.
+  Check `podman top t2t args` first: one job at a time.
+  - Golden runs save the report after every run; `--resume <folder>` continues one and makes
+    again the runs that failed on a model call.
+  - `golden-rescore` saves after every pair; the same command again goes on from there.
+  - Every `.scratch` script that loops over pairs uses `.scratch/ckpt.py` (a pair done is
+    saved and skipped when run again), prints per pair, runs with `-u`, and reuses saved
+    models and indexes (`suitemodel.cache.model_for`) instead of rebuilding them.
+  - Filters: golden runs keep `"^run |^Wrote|resume|^\|"`; scripts drop `"Warning|^Index"`.
+    Never send a run's output only to a file.
 
 ### The method (don't skip steps)
 1. **Measure first.** The golden set (15 tickets, criteria C1–C8, `eval/reference.py`) is the
