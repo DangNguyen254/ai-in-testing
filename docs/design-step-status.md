@@ -1233,6 +1233,25 @@ Next (free): replay the places from each copy's saved model with the run's own s
 count for the reference's page classes whether they were offered at all, at what rank and
 depth; that splits "not offered" from "offered, not routed to" before any change is made.
 
+**Picker v3 (the two-level route) on the cold set: prediction (2026-11-21, before the
+run).** `two_level` built (`07f5ea8`): a call routed to a branch gets a page step (the
+branch's 30 best pages by class name, members and chain; the model picks one), then that
+page's own short list. Run: R1's settings plus the picker with `soft_gaps`, `branches`,
+`made_pages`, `two_level` (`more_rounds` off: 4 picks of 80 in v2), label `cold-v7-picker3`,
+22 x 2, Haiku API, about 2-2.5 USD. Against R1 and v2, pair by pair:
+- **Reverse page members shown: 6 -> 25 or more of 122**: the page step narrows the
+  branch to one page, so the member is one of that page's own list (median about 30, as on
+  real pages), not of 20,000.
+- Reverse C2 recall 0.22 -> **0.28 or more**, at least 2 of ta18-22 better than R1 in both
+  runs, no pair worse than R1 in both.
+- Real C2 about 0.20 (within 0.05 of v2): real page members are few (2).
+- C7 within 10 points of R1 on each kind.
+- From `picker.json` (`pages`): the reference's page is among the offered pages for 50% or
+  more of the branch slots that hold it, and chosen for half of those.
+Reading: reverse at 0.28 or more with the targets better says the route was the missing
+step; the picker then goes to the held-out check. The page offered but not chosen says the
+page step's description is too thin; not offered says the page ranking (by words) misses it.
+
 **Picker v2 on the cold set: measured (2026-11-21, `cold-v7-picker2`, 44 of 44 first time;
 `.scratch/picker2-compare.log`).** Pair by pair:
 
