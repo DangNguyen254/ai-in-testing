@@ -278,7 +278,11 @@ def test_eval_hook_writes_the_record_and_the_writer_text(
     assert record["picked"][0]["member"] == "pages.rules.RulesPage.open"
 
 
-def _scripted(route: dict[str, tuple[str, str]], picks: dict[str, str]) -> FakeLLMClient:
+def _scripted(
+    route: dict[str, tuple[str, str]],
+    picks: dict[str, str],
+    pages: dict[str, str] | None = None,
+) -> FakeLLMClient:
     """A fake model answering from what each prompt shows: the route sends each line to the
     branch with the given title (or NONE) and guess; the pick chooses, per slot, the candidate
     whose description starts with the given text, MORE while ``"MORE:<text>"`` isn't shown,
@@ -288,6 +292,20 @@ def _scripted(route: dict[str, tuple[str, str]], picks: dict[str, str]) -> FakeL
     class Scripted(FakeLLMClient):
         def complete(self, request: LLMRequest) -> LLMResponse:
             text = request.messages[1].content
+            if "<pages>" in text:  # the page step: choose by class name, else NONE
+                choices = []
+                current = None
+                for ln in text.splitlines():
+                    head = re.match(r"^([A-Z]\d*\.\d+) \(", ln)
+                    if head:
+                        current = head.group(1)
+                        choices.append({"slot": current, "page": "NONE"})
+                    elif current and ln.startswith("  "):
+                        lab, rest = ln.strip().split(". ", 1)
+                        if rest.startswith((pages or {}).get(current, "?") + " ("):
+                            choices[-1]["page"] = lab
+                self._responses = [json.dumps({"choices": choices})]
+                return super().complete(request)
             if "<places>" in text:
                 labels = {
                     m.group(2): m.group(1)
@@ -302,7 +320,7 @@ def _scripted(route: dict[str, tuple[str, str]], picks: dict[str, str]) -> FakeL
                 rows: dict[str, list[str]] = {}
                 current = None
                 for ln in text.splitlines():
-                    head = re.match(r"^(S\d+\.\d+) \(", ln)
+                    head = re.match(r"^([A-Z]\d*\.\d+) \(", ln)
                     if head:
                         current = head.group(1)
                         rows[current] = []
@@ -375,3 +393,46 @@ def test_pages_no_chain_reaches_are_offered_as_made_by_the_class(
     assert (p.chain, p.made) == ("RulesPage.open", "RulesPage()")
     text = result.render({})
     assert "the test class creates itself" in text and "self.<name> = RulesPage()" in text
+
+
+def test_two_level_route_picks_the_page_within_a_branch(
+    built: tuple[SuiteModel, Settings, object],
+) -> None:
+    """A call routed to a branch gets a second route step: the branch's pages, the model picks
+    one, and that page's own short list follows (not one list across every page)."""
+    model, settings, _ = built
+    s = settings.model_copy(deep=True)
+    cfg = s.generate.picker
+    cfg.max_places, cfg.branches, cfg.two_level = 1, True, True
+    client = _scripted(
+        {"S3": ("self.nav.rules", "save"), "E": ("self.nav.rules", "export")},
+        {"S3.1": "save("},
+        {"S3.1": "EditorPage", "E.1": "Nothing"},
+    )
+    result = pick_members(_draft(), model, s, client, ["BaseTest"])
+    assert [(p.line, p.chain) for p in result.picked] == [("S3", "self.nav.rules.editor.save")]
+    assert [(g.line, g.place) for g in result.gaps] == [("E", "self.nav.rules")]  # page NONE
+    assert result.llm_calls == 3  # route, page, pick
+    s3 = next(x for x in result.pages if x["slot"] == "S3.1")
+    assert s3["chosen"] == "pages.rules.EditorPage"
+    assert set(s3["offered"]) == {"pages.rules.RulesPage", "pages.rules.EditorPage"}  # type: ignore[arg-type]
+    shown = next(x for x in result.shown if x["slot"] == "S3.1")
+    assert set(shown["on"]) == {"self.nav.rules.editor"}  # type: ignore[arg-type]
+
+
+def test_two_level_route_into_the_pages_the_class_creates(
+    built: tuple[SuiteModel, Settings, object],
+) -> None:
+    model, settings, _ = built
+    s = settings.model_copy(deep=True)
+    s.generate.picker.made_pages = s.generate.picker.two_level = True
+    client = _scripted(
+        {"S1": ("pages the test class creates itself", "open")},
+        {"S1.1": "open("},
+        {"S1.1": "RulesPage"},
+    )
+    result = pick_members(_draft(), model, s, client, ["Typed"])
+    [p] = result.picked
+    assert (p.chain, p.made) == ("RulesPage.open", "RulesPage()")
+    page_prompt = client.requests[1].messages[1].content
+    assert "RulesPage (created by the test class)" in page_prompt

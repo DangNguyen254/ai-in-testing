@@ -216,6 +216,9 @@ generate:
     max_branches: 40
     made_pages: false             # page classes no chain reaches, as one more branch
     route_branches_prompt: picker_route_v2
+    two_level: false              # a call routed to a branch picks its page in a second step
+    page_prompt: picker_page_v1
+    branch_places: 30             # pages shown per branch slot
   area_scaffold: false            # a confirmed new area: the scaffold from its base class
   skeleton: false                 # the class shell from the suite's conventions, not the borrowed class
   conventions_doc: null          # e.g. standin/CONVENTIONS.md; always included when set

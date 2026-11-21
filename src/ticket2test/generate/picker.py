@@ -21,6 +21,10 @@ Four switches, each off by default (2026-11-21, from the cold set's stage counts
   often makes its pages in its own setup) form one more branch.
 - ``more_rounds``: the pick may answer MORE for a slot and see its next candidates.
 - ``soft_gaps``: a gap tells the writer the picker found nothing, not to keep a placeholder.
+- ``two_level``: a call routed to a branch gets a second route step, the page: the model
+  sees the branch's best pages (class, chain, a few members) and picks one; that page's short
+  list follows. Without it, a branch's short list spans all its places (too many in a large
+  suite: the cold set's reverse slots had a median of 20,000 candidates).
 """
 
 from __future__ import annotations
@@ -82,6 +86,19 @@ class PickReply(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     picks: list[SlotPick] = Field(max_length=120)
+
+
+class PageChoice(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    slot: str = Field(min_length=1, max_length=12)  # S2.1
+    page: str = Field(max_length=8)  # a page label (p1..) or NONE
+
+
+class PageReply(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    choices: list[PageChoice] = Field(max_length=120)
 
 
 # --- places and short lists --------------------------------------------------------------------
@@ -279,6 +296,30 @@ def ranked_members(
     return [(place, member) for _, _, _, place, member in found]
 
 
+def ranked_pages(graph: Graph, on: list[Place], guess: str, text: str, k: int) -> list[Place]:
+    """Up to ``k`` places of a branch, best first: a place with a member of the guessed name
+    (3), the words its class name shares with the guess (2) and the line (1), the best
+    member name's words shared with the guess (1), the chain's with the line (0.5)."""
+    guess_words, text_words = _words(guess), _words(text)
+    exact = guess.strip().removesuffix("()").rpartition(".")[2]
+    scored: list[tuple[float, int, str, Place]] = []
+    for place in on:
+        node = graph.classes.get(place.cls)
+        cls_words = _words(node.name if node is not None else place.cls)
+        names = _public(graph, place.cls)
+        best = max((len(guess_words & _words(n)) for n in names), default=0)
+        score = (
+            3.0 * (exact in names)
+            + 2 * len(guess_words & cls_words)
+            + len(text_words & cls_words)
+            + best
+            + 0.5 * len(text_words & _words(place.chain))
+        )
+        scored.append((-score, place.chain.count("."), place.chain, place))
+    scored.sort(key=lambda x: x[:3])
+    return [place for *_, place in scored[:k]]
+
+
 # --- the result --------------------------------------------------------------------------------
 
 
@@ -308,6 +349,7 @@ class PickerResult:
     reasked: int = 0  # calls asked again
     shown: list[dict[str, object]] = field(default_factory=list)  # per slot, for diagnosis
     more: int = 0  # slots that asked for more candidates
+    pages: list[dict[str, object]] = field(default_factory=list)  # the page step, per slot
     soft_gaps: bool = False  # gaps say the picker found nothing, not "keep a placeholder"
 
     def render(self, lines: dict[str, str]) -> str:
@@ -355,6 +397,7 @@ class PickerResult:
             "invalid": self.invalid,
             "reasked": self.reasked,
             "more": self.more,
+            "pages": self.pages,
             "shown": self.shown,
         }
 
@@ -514,6 +557,25 @@ def pick_members(
     assert isinstance(reply, RouteReply)
 
     slots: list[_Slot] = []
+
+    def add_slot(label: str, line: str, guess: str, on: list[Place], where: Place) -> None:
+        all_ranked = ranked_members(graph, facts, on, guess, line_text[line])
+        slot = _Slot(
+            label, line, where, guess, tuple(all_ranked), k=cfg.short_list, branch=len(on) > 1
+        )
+        slots.append(slot)
+        result.shown.append(
+            {
+                "slot": slot.label,
+                "place": where.chain,
+                "guess": guess,
+                "list_size": len(all_ranked),
+                "candidates": [m for _, m in slot.candidates],
+                "on": [p.chain for p, _ in slot.candidates],
+            }
+        )
+
+    to_branch: list[tuple[str, str, str, Branch]] = []  # (slot label, line, guess, branch)
     for rl in reply.lines:
         line = rl.line.strip().upper()
         if line not in line_text:
@@ -525,29 +587,68 @@ def pick_members(
             key = call.place.strip().upper()
             place = by_label.get(key)
             group = by_branch.get(key)
-            if place is None and group is None:
+            if place is not None:
+                add_slot(f"{line}.{n}", line, call.guess, [place], place)
+            elif group is not None and cfg.two_level:
+                to_branch.append((f"{line}.{n}", line, call.guess, group))
+            elif group is not None:
+                where = Place(key, group.title, "")
+                add_slot(f"{line}.{n}", line, call.guess, list(group.places), where)
+            else:
                 if key != NONE:
                     result.invalid += 1
                 result.gaps.append(Gap(line, "", call.guess))
-                continue
-            on = [place] if place is not None else list(group.places)  # type: ignore[union-attr]
-            where = place if place is not None else Place(key, group.title, "")  # type: ignore[union-attr]
-            all_ranked = ranked_members(graph, facts, on, call.guess, line_text[line])
-            slot = _Slot(
-                f"{line}.{n}", line, where, call.guess, tuple(all_ranked),
-                k=cfg.short_list, branch=group is not None,
-            )  # fmt: skip
-            slots.append(slot)
-            result.shown.append(
+
+    if to_branch:  # the second route step: the page within the branch
+        offered: dict[str, dict[str, Place]] = {}
+        rows: list[str] = []
+        words = _words(all_text)
+        for label, line, guess, group in to_branch:
+            best = ranked_pages(
+                graph, list(group.places), guess, line_text[line], cfg.branch_places
+            )
+            offered[label] = {f"p{i}": pl for i, pl in enumerate(best, 1)}
+            rows.append(f"{label} (line {line}, in {group.title}, looking for `{guess}`):")
+            for lab, pl in offered[label].items():
+                cls_node = graph.classes.get(pl.cls)
+                names = sorted(
+                    _public(graph, pl.cls),
+                    key=lambda n: (-len((words | _words(guess)) & _words(n)), n),
+                )[: cfg.place_hints]
+                reached = "created by the test class" if pl.made else pl.chain
+                cls_name = cls_node.name if cls_node else pl.cls
+                rows.append(f"  {lab}. {cls_name} ({reached}): " + ", ".join(names))
+        page_prompt = load_prompt(cfg.page_prompt, settings.paths.prompts_dir)
+        answer, calls = _ask(
+            client,
+            settings,
+            page_prompt.system,
+            page_prompt.render_user(
+                intent=scrub_text(draft.intent),
+                draft_lines=scrub_text("\n".join(f"{lab}. {t}" for lab, t in lines)),
+                pages=scrub_text("\n".join(rows)),
+            ),
+            PageReply,
+        )
+        result.llm_calls += calls
+        assert isinstance(answer, PageReply)
+        page_of = {c.slot.strip().upper(): c.page.strip().lower() for c in answer.choices}
+        for label, line, guess, group in to_branch:
+            page = offered[label].get(page_of.get(label.upper(), ""))
+            result.pages.append(
                 {
-                    "slot": slot.label,
-                    "place": where.chain,
-                    "guess": call.guess,
-                    "list_size": len(all_ranked),
-                    "candidates": [m for _, m in slot.candidates],
-                    "on": [p.chain for p, _ in slot.candidates],
+                    "slot": label,
+                    "branch": group.title,
+                    "offered": [pl.cls for pl in offered[label].values()],
+                    "chosen": page.cls if page is not None else "",
                 }
             )
+            if page is None:
+                if page_of.get(label.upper(), NONE.lower()) != NONE.lower():
+                    result.invalid += 1
+                result.gaps.append(Gap(line, group.title, guess))
+            else:
+                add_slot(label, line, guess, [page], page)
 
     pick = load_prompt(
         cfg.pick_more_prompt if cfg.more_rounds else cfg.pick_prompt, settings.paths.prompts_dir

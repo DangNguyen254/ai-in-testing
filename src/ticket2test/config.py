@@ -464,6 +464,9 @@ class PickerSettings(_Section):
     max_branches: int = Field(default=40, ge=1, le=200)
     made_pages: bool = False  # page classes no chain reaches, as one more branch
     route_branches_prompt: str = "picker_route_v2"  # the route prompt when branches are shown
+    two_level: bool = False  # a call routed to a branch picks its page in a second step
+    page_prompt: str = "picker_page_v1"
+    branch_places: int = Field(default=30, ge=2, le=100)  # pages shown per branch slot
 
 
 class GenerateSettings(_Section):
