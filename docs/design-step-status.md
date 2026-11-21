@@ -1233,6 +1233,56 @@ Next (free): replay the places from each copy's saved model with the run's own s
 count for the reference's page classes whether they were offered at all, at what rank and
 depth; that splits "not offered" from "offered, not routed to" before any change is made.
 
+**Picker v2 on the cold set: measured (2026-11-21, `cold-v7-picker2`, 44 of 44 first time;
+`.scratch/picker2-compare.log`).** Pair by pair:
+
+| Kind | C2 recall R1 / v1 / **v2** | v2 vs R1 better / worse | Checks recall R1 -> v2 | C7 R1 / v1 / v2 |
+|---|---|---|---|---|
+| real (9) | 0.04 / 0.17 / **0.20** | 1 / 0 | 0.08 -> 0.29 | 0.94 / 0.78 / 0.83 |
+| reverse (11) | 0.19 / 0.14 / **0.22** | 1 / **0** | 0.00 -> 0.00 | 0.82 / 0.77 / 0.82 |
+| test-plan (2) | 0.00 / 0.00 / 0.00 | 0 / 0 | 0.00 -> 0.00 | 1.00 / 0.75 / 1.00 |
+
+C3 moves as noise. Per fix, from `picker.json` (`.scratch/picker_fixes.py`, both runs):
+
+| | Real | Reverse |
+|---|---|---|
+| picks (slots) | 77 (118) | 98 (167) |
+| picks on a made page | 10 | 18 |
+| slots on a branch / picks there | 49 / 0 | 72 / 0 |
+| MORE asked / picks from the second list | 21 / 0 | 59 / 4 |
+| reference members shown / picked | framework 14 / 6, page 2 / 2 | page **6** / 5 of 122, framework 8 / 8 |
+| median candidates behind a slot | 237 | **20,363** |
+
+Against the prediction: real C2 0.20 (0.20-0.30: holds, at the edge); no pair worse than R1
+on C2 in either kind (holds); reverse page members shown 6 of 122 (40 or more: **fails**);
+reverse C2 0.22 (0.30 or more: **fails**); real framework shown 14 (20 or more: **fails**);
+C7 within 10 points of R1 (real 11: **fails**, at the edge); checks on reverse (fails).
+
+Reading, per fix:
+- **`soft_gaps` works**: v1's three reverse pairs worse than R1 are gone (0 worse), and C7
+  is back to R1's on reverse pairs.
+- **`branches` and `made_pages` route but don't reach the member**: the model sends 72
+  reverse slots to a branch, but a branch's short list is the best 10 by words out of every
+  member of every place in it (median 20,363 for reverse; the made-pages branch holds every
+  page no chain reaches). Word ranking cannot find one member there: 0 picks on a branch,
+  and most made-page picks are not the reference's pages (6 of 122 shown). As built, the
+  branch flattens the second level of the route instead of asking it.
+- **`more_rounds` adds little** (4 picks from 80 MORE): the next 10 of a long word-ranked
+  list is rarely better than the first.
+- So the picker, on what it can be shown, picks well (reverse 13 of 14, real 8 of 16); what
+  it lacks is a way to narrow a large suite to the right page. That is a routing step, not
+  a ranking one.
+
+**Decision:** `soft_gaps` stays with the picker; `branches`, `made_pages` and `more_rounds`
+stay off as built. The picker itself (with soft gaps) is no worse than R1 on any pair and
+lifts real C2 by 0.16 and checks by 0.21; it is not kept yet: the targets (reverse ta18-22)
+did not improve.
+
+Next (general, from the stage counts): **route in two levels for real**: a slot sent to a
+branch gets a second route call that shows the branch's places (class name, chain, a few
+members, a docstring line) and picks the page, then the usual short list of that page.
+About one more small call per run.
+
 **Picker v2 on the cold set: prediction (2026-11-21, before the run).** The four fixes are
 built as switches (`917d31d`): `branches`, `made_pages`, `more_rounds: 1`, `soft_gaps`.
 They are run together, label `cold-v7-picker2`, R1's settings plus the picker with all four,
