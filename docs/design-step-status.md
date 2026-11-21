@@ -1233,6 +1233,47 @@ Next (free): replay the places from each copy's saved model with the run's own s
 count for the reference's page classes whether they were offered at all, at what rank and
 depth; that splits "not offered" from "offered, not routed to" before any change is made.
 
+**Picker v3 (the two-level route) on the cold set: measured (2026-11-22,
+`cold-v7-picker3`, 44 of 44 after two resumes of 7 and 2 timeouts;
+`.scratch/picker3-compare.log`).** Pair by pair:
+
+| Kind | C2 recall R1 / v2 / **v3** | v3 vs R1 better / worse | Checks recall R1 -> v3 | C7 R1 / v2 / v3 |
+|---|---|---|---|---|
+| real (9) | 0.04 / 0.20 / **0.18** | 1 / 0 | 0.08 -> 0.29 | 0.94 / 0.83 / 0.89 |
+| reverse (11) | 0.19 / 0.22 / **0.22** | 2 (ta16, ta18) / **1** (ta12) | 0.00 -> 0.00 | 0.82 / 0.82 / 0.73 |
+| test-plan (2) | 0.00 / 0.00 / 0.00 | 0 / 0 | 0.00 -> 0.00 | 1.00 / 1.00 / 1.00 |
+
+The page step (`.scratch/page_step.py`, from `picker.json` `pages`, both runs):
+
+| | Real | Reverse |
+|---|---|---|
+| calls routed to a branch | 46 | 66 |
+| a page chosen | 28 | 47 |
+| **the reference's page among the 30 offered** | **1** | **0** |
+| the chosen page is the reference's | 0 | 0 |
+
+Reference members shown / picked: reverse page 9 / 8 of 122 (v2: 6 / 5), real framework 10 / 4.
+Made-page picks: real 19, reverse 14, none on a reference page.
+
+Against the prediction: reverse page members shown 25 or more (**fails**, 9); reverse C2
+0.28 or more (**fails**, 0.22); no reverse pair worse than R1 (**fails**, ta12); the
+reference page offered in 50% or more of branch slots (**fails**, 0 of 66); real C2 about
+0.20 (holds, 0.18); C7 within 10 points (holds, reverse 9 points down).
+
+**Decision:** `two_level` stays off; the picker is not kept. Three runs (v1-v3, about 6 USD)
+say the same thing at every level: the picker chooses well among what it is shown, and
+nothing in it finds the right page in a large suite. Words fail at each cut: the place
+ranking (v1), the flattened branch list (v2) and the page ranking (v3; the reference page is
+never in the 30 offered).
+
+Reading: the draft's words don't name the suite's pages. Finding the page needs another
+signal than words. Two free checks before any more building:
+1. Route or ranking: is the reference's page in the branch the route chose at all (rebuild
+   the branch from the copy's saved model)? If not, the route picks the wrong branch.
+2. A signal that isn't words: is the reference's page's module or folder related to the
+   confirmed area's folder (the area is given in these runs)? If it is for most pairs, pages
+   can be ranked by the area, which a new test in an existing area always has.
+
 **Picker v3 (the two-level route) on the cold set: prediction (2026-11-21, before the
 run).** `two_level` built (`07f5ea8`): a call routed to a branch gets a page step (the
 branch's 30 best pages by class name, members and chain; the model picks one), then that
