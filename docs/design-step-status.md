@@ -1233,6 +1233,39 @@ Next (free): replay the places from each copy's saved model with the run's own s
 count for the reference's page classes whether they were offered at all, at what rank and
 depth; that splits "not offered" from "offered, not routed to" before any change is made.
 
+**Members the suite calls that no repo class defines (2026-11-22, free;
+`.scratch/untyped_why.py`, `.scratch/outside_usage.py`, `.scratch/outside_replay.py`).**
+R1's unresolved misses, distinct (pair, call): real 18, reverse 6.
+- 17 of the real 18 (and all 6 reverse) go through **one** attribute: set from a class
+  outside the repo (to the catalog) and typed by the suite model to an in-repo class that
+  doesn't define the members called on it, the shape of a wrapper passing calls on to an
+  outside object. Its package isn't installed where the tool runs, so its members can't be
+  read from the library.
+- **The suite's own calls know them**: 13 of the 18 real misses are made elsewhere in the
+  pair's copy (11 by 3 or more tests or methods); the copy calls a median of 145 distinct
+  members on that attribute.
+- Built (`e12ebb0`, refined after): `generate.picker.outside_members` learns members from
+  the suite's unresolved call chains, walked from the class `self` is: a step a class doesn't
+  define is added to that class ("called N times in the suite through it"); an attribute
+  leading nowhere gets a stand-in class. Ranked by use when the guess doesn't decide.
+- Replayed on each copy with R1's own starts: **16 of the 18 real misses are now listed on
+  their place** (was 0), 3 in the top 10 by use alone, 16 in the top 30; reverse 6 of 6. The
+  places are long (median about 210 members), so the route's guessed name decides.
+
+**The picker with `soft_gaps` and `outside_members` on the cold set: prediction (2026-11-22,
+before the run).** R1's settings plus the picker with those two (branches, made pages, MORE
+and two levels off), label `cold-v7-picker4`, 22 x 2, Haiku API, about 2 USD. Against R1
+and v2, pair by pair:
+- **Real C2 recall 0.04 (R1) / 0.20 (v2) -> 0.30 or more**, 3 or more real pairs better
+  than R1 in both runs, none worse.
+- Reverse C2 at least R1's 0.19, no reverse pair worse than R1 in both runs.
+- From `picker.json`: 8 or more of the 16 listed real misses picked (both runs counted
+  apart, so 16 or more of 32).
+- C7 within 10 points of R1 on each kind.
+Reading: real at 0.30 or more says the suite's usage is a signal for members, as the
+area folder might be for pages; then the held-out check. Listed but not picked says the
+guess or the short list loses them among 210.
+
 **The two free checks after picker v3 (2026-11-22; `.scratch/route_or_rank.py`,
 `.scratch/area_page.py`, `.scratch/page_base_rule.py`; `.scratch/page-checks.log`,
 `.scratch/page-base-rule.log`).**
