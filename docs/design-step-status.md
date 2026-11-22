@@ -1233,6 +1233,36 @@ Next (free): replay the places from each copy's saved model with the run's own s
 count for the reference's page classes whether they were offered at all, at what rank and
 depth; that splits "not offered" from "offered, not routed to" before any change is made.
 
+**The picker with `soft_gaps` and `outside_members` on the cold set: measured (2026-11-22,
+`cold-v7-picker4`, 44 of 44 after one resume of 8 timeouts; `.scratch/picker4-compare.log`,
+`.scratch/learned-route.log`).** Pair by pair:
+
+| Kind | C2 recall R1 / v2 / **v4** | v4 vs R1 better / worse | Checks R1 / v2 / v4 | C7 R1 / v4 |
+|---|---|---|---|---|
+| real (9) | 0.04 / 0.20 / **0.15** | 1 / 0 | 0.08 / 0.29 / 0.21 | 0.94 / 0.83 |
+| reverse (11) | 0.19 / 0.22 / **0.20** | 0 / 0 | 0.00 / 0.00 / 0.00 | 0.82 / 0.82 |
+
+Learned members: 4 real picks and 3 reverse were on a learned member, **none a reference
+call**. For the reference's unresolved calls (`self.<attr>.<member>`, per run): a slot went
+to their place in 7 of 10 real cases, the member was among the 10 shown in 2, picked in 0.
+The rule learned members on every class the suite reaches (about 3,700 per real run), so 38
+of 95 real slots were on places of more than 100 members.
+
+Against the prediction: real C2 0.30 or more (**fails**, 0.15); 16 or more listed misses
+picked (**fails**, 0); no pair worse than R1 (holds); C7 within 10 points (real 11: fails
+at the edge).
+
+**Decision: `outside_members` stays off.** The route goes to the right place; the member is
+lost in a list of hundreds ranked by the guess's words, and the learned names lengthen every
+other list too.
+
+**Where the picker stands after four runs (v1-v4, about 8 USD).** Best on real pairs is v2,
+0.20 C2 (R1 0.04, the given-members ceiling 0.63), with one pair better than R1 in both runs
+(ta03); `soft_gaps` is the one switch that showed a gain (no pair worse than R1). Every
+other loss has the same shape: the right member, page or place exists and is in reach, and
+word ranking over a long list puts it outside what the model sees. The picker is not kept;
+its code stays, off.
+
 **Members the suite calls that no repo class defines (2026-11-22, free;
 `.scratch/untyped_why.py`, `.scratch/outside_usage.py`, `.scratch/outside_replay.py`).**
 R1's unresolved misses, distinct (pair, call): real 18, reverse 6.
