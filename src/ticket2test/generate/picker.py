@@ -21,6 +21,10 @@ Four switches, each off by default (2026-11-21, from the cold set's stage counts
   often makes its pages in its own setup) form one more branch.
 - ``more_rounds``: the pick may answer MORE for a slot and see its next candidates.
 - ``soft_gaps``: a gap tells the writer the picker found nothing, not to keep a placeholder.
+- ``outside_members`` (2026-11-22): an attribute whose type is outside the repo (or none)
+  leads nowhere in the model; it gets a stand-in class whose members are the names the suite
+  calls on it, with how often (R1's real misses: 17 of 18 unresolved calls go through one
+  such attribute, 13 of them made elsewhere in the copy).
 - ``two_level``: a call routed to a branch gets a second route step, the page: the model
   sees the branch's best pages (class, chain, a few members) and picks one; that page's short
   list follows. Without it, a branch's short list spans all its places (too many in a large
@@ -30,7 +34,7 @@ Four switches, each off by default (2026-11-21, from the cold set's stage counts
 from __future__ import annotations
 
 import random
-from collections import deque
+from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field, replace
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -45,7 +49,7 @@ from ticket2test.llm.structured import complete_structured
 from ticket2test.models.draft import TestCaseDraft
 from ticket2test.prompts import load_prompt
 from ticket2test.security import scrub_text
-from ticket2test.suitemodel.build import SuiteModel
+from ticket2test.suitemodel.build import ClassNode, MemberNode, SuiteModel
 from ticket2test.suitemodel.query import Facts, Graph
 
 NONE = "NONE"
@@ -268,7 +272,12 @@ def short_list(graph: Graph, facts: Facts, cls: str, guess: str, text: str, k: i
 
 
 def ranked_members(
-    graph: Graph, facts: Facts, on: list[Place], guess: str, text: str
+    graph: Graph,
+    facts: Facts,
+    on: list[Place],
+    guess: str,
+    text: str,
+    weight: dict[str, float] | None = None,
 ) -> list[tuple[Place, str]]:
     """Every public member of the places ``on``, as (place, member qualname), best first: the
     guessed name, then the words shared with the guess (2), the line (1), the docstring (0.5);
@@ -290,10 +299,67 @@ def ranked_members(
                 + len(text_words & name_words)
                 + 0.5 * len(text_words & _words(doc))
                 + bonus
+                + (weight or {}).get(member, 0.0)
             )
             found.append((-s, place.chain, name, place, member))
     found.sort(key=lambda x: (x[0], x[1].count("."), x[1], x[2]))
     return [(place, member) for _, _, _, place, member in found]
+
+
+OUTSIDE = "outside"
+
+
+def outside_members(
+    model: SuiteModel, graph: Graph, facts: Facts, starts: list[str], min_uses: int
+) -> dict[str, float]:
+    """Give each attribute of the start classes' lineage that leads nowhere (its type is
+    outside the repo, or unknown) a stand-in class: its members are the names the suite calls
+    on ``self.<attribute>`` (unresolved call sites, any test or method), used ``min_uses``
+    times or more, each described by how often. Changes ``graph`` and ``facts`` in place;
+    returns a ranking weight per stand-in member (0..1, by use)."""
+    usage: dict[str, Counter[str]] = defaultdict(Counter)
+    for e in model.edges:
+        if e.kind != "calls" or e.target or not e.chain.startswith("self."):
+            continue
+        steps = e.chain.split(".")
+        if len(steps) >= 3:
+            usage[steps[1].removesuffix("()")][steps[2].removesuffix("()")] += 1
+    weight: dict[str, float] = {}
+    lineage = list(dict.fromkeys(c for s in starts for c in graph.lineage(s)))
+    for owner in lineage:
+        for name in graph.own.get(owner, []):
+            member = f"{owner}.{name}"
+            node = facts.members.get(member)
+            if graph.leads.get(member) or node is None or node.kind != "field":
+                continue
+            uses = {
+                m: n
+                for m, n in usage.get(name, {}).items()
+                if n >= min_uses and not m.startswith("_")
+            }
+            qual = f"{OUTSIDE}.{owner}.{name}"
+            if not uses or qual in graph.classes:
+                continue
+            graph.classes[qual] = ClassNode(
+                qual, f"{name} (a type outside the suite)", OUTSIDE, "", 0, "framework", (), ()
+            )
+            graph.own[qual] = sorted(uses)
+            graph.leads[member] = {qual}
+            top = max(uses.values())
+            for m, n in uses.items():
+                key = f"{qual}.{m}"
+                facts.members[key] = MemberNode(
+                    qual,
+                    m,
+                    "method",
+                    0,
+                    "",
+                    "",
+                    "",
+                    f"called {n} times in the suite on self.{name}",
+                )
+                weight[key] = n / top
+    return weight
 
 
 def ranked_pages(graph: Graph, on: list[Place], guess: str, text: str, k: int) -> list[Place]:
@@ -350,6 +416,7 @@ class PickerResult:
     shown: list[dict[str, object]] = field(default_factory=list)  # per slot, for diagnosis
     more: int = 0  # slots that asked for more candidates
     pages: list[dict[str, object]] = field(default_factory=list)  # the page step, per slot
+    outside: int = 0  # attributes given stand-in members from the suite's usage
     soft_gaps: bool = False  # gaps say the picker found nothing, not "keep a placeholder"
 
     def render(self, lines: dict[str, str]) -> str:
@@ -398,6 +465,7 @@ class PickerResult:
             "reasked": self.reasked,
             "more": self.more,
             "pages": self.pages,
+            "outside": self.outside,
             "shown": self.shown,
         }
 
@@ -517,6 +585,12 @@ def pick_members(
     all_text = " ".join([draft.intent, *line_text.values()])
     result.soft_gaps = cfg.soft_gaps
     starts = start_classes(model, graph, start)
+    weight = (
+        outside_members(model, graph, facts, starts, cfg.outside_min_uses)
+        if cfg.outside_members
+        else {}
+    )
+    result.outside = len({m.rpartition(".")[0] for m in weight})
     chains = _reach(graph, starts, settings.index.chain_roots, cfg.max_depth)
     ranked = _ranked(graph, chains, all_text)[: cfg.max_places]
     found = [Place(f"G{n}", chain, cls) for n, (chain, cls) in enumerate(ranked, 1)]
@@ -559,7 +633,7 @@ def pick_members(
     slots: list[_Slot] = []
 
     def add_slot(label: str, line: str, guess: str, on: list[Place], where: Place) -> None:
-        all_ranked = ranked_members(graph, facts, on, guess, line_text[line])
+        all_ranked = ranked_members(graph, facts, on, guess, line_text[line], weight)
         slot = _Slot(
             label, line, where, guess, tuple(all_ranked), k=cfg.short_list, branch=len(on) > 1
         )

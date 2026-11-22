@@ -219,6 +219,8 @@ generate:
     two_level: false              # a call routed to a branch picks its page in a second step
     page_prompt: picker_page_v1
     branch_places: 30             # pages shown per branch slot
+    outside_members: false        # an attribute typed outside the repo: members from the suite's usage
+    outside_min_uses: 1
   area_scaffold: false            # a confirmed new area: the scaffold from its base class
   skeleton: false                 # the class shell from the suite's conventions, not the borrowed class
   conventions_doc: null          # e.g. standin/CONVENTIONS.md; always included when set

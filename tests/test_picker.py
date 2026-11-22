@@ -436,3 +436,90 @@ def test_two_level_route_into_the_pages_the_class_creates(
     assert (p.chain, p.made) == ("RulesPage.open", "RulesPage()")
     page_prompt = client.requests[1].messages[1].content
     assert "RulesPage (created by the test class)" in page_prompt
+
+
+OUTSIDE_FILES = {
+    "framework/__init__.py": "",
+    "framework/base.py": (
+        "import outside_lib\n\n\n"
+        "class BaseTest:\n"
+        "    def setup(self):\n"
+        "        self.driver = outside_lib.Driver()\n"
+    ),
+    "tests/__init__.py": "",
+    "tests/test_a.py": (
+        "from framework.base import BaseTest\n\n\n"
+        "class TestA(BaseTest):\n"
+        "    def test_one(self):\n"
+        "        self.driver.refresh()\n"
+        "        self.driver.get('x')\n\n"
+        "    def test_two(self):\n"
+        "        self.driver.refresh()\n"
+        "        self.driver.refresh()\n"
+    ),
+}
+
+
+def test_an_attribute_typed_outside_the_suite_gets_members_from_its_usage(
+    tmp_path: Path,
+) -> None:
+    """2026-11-22: R1's unresolved real misses go through one attribute whose type is outside
+    the repo; the suite's own calls on it give it members, the most used ranked first."""
+    root = tmp_path / "repo"
+    for path, text in OUTSIDE_FILES.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(text, encoding="utf-8")
+    settings = Settings.model_validate(
+        {"paths": {"cache_dir": str(tmp_path / "cache"), "prompts_dir": str(PROJECT / "prompts")}}
+    )
+    index = update_index(root, settings)[0]
+    assert index is not None
+    model = model_for(index, settings)
+    graph = Graph.of(model)
+    starts = start_classes(model, graph, ["BaseTest"])
+    assert "self.driver" not in {p.chain for p in places(graph, starts, [], "", 60, 4)}
+
+    from ticket2test.generate.picker import outside_members
+
+    facts = Facts.of(model, graph)
+    weight = outside_members(model, graph, facts, starts, 1)
+    stand_in = "outside.framework.base.BaseTest.driver"
+    assert graph.own[stand_in] == ["get", "refresh"]
+    assert weight == {f"{stand_in}.refresh": 1.0, f"{stand_in}.get": 1 / 3}
+    assert "called 3 times in the suite on self.driver" in facts.describe(f"{stand_in}.refresh")
+    assert {p.chain: p.cls for p in places(graph, starts, [], "", 60, 4)}["self.driver"] == stand_in
+
+    s = settings.model_copy(deep=True)
+    s.generate.picker.outside_members = True
+    # the route sees self.driver as a place; send the line there by its label
+    from ticket2test.llm.base import LLMRequest, LLMResponse
+
+    class Route(FakeLLMClient):
+        def complete(self, request: LLMRequest) -> LLMResponse:
+            text = request.messages[1].content
+            if "<places>" in text:
+                label = re.search(r"^(G\d+)\. self\.driver ", text, re.M)
+                assert label is not None, text
+                self._responses = [
+                    json.dumps(
+                        {
+                            "lines": [
+                                {
+                                    "line": "S1",
+                                    "calls": [{"place": label.group(1), "guess": "reload"}],
+                                }
+                            ]
+                        }
+                    )
+                ]
+            else:
+                rows = [ln.strip() for ln in text.splitlines() if ln.startswith("  ")]
+                assert rows[0].startswith("a. refresh"), rows  # the most used first
+                self._responses = [json.dumps({"picks": [{"slot": "S1.1", "choice": "a"}]})]
+            return super().complete(request)
+
+    result = pick_members(_draft(), model, s, Route(["{}"]), ["BaseTest"])
+    assert [(p.line, p.chain, p.kind) for p in result.picked] == [
+        ("S1", "self.driver.refresh", "method")
+    ]
+    assert result.outside == 1 and result.record()["outside"] == 1

@@ -467,6 +467,9 @@ class PickerSettings(_Section):
     two_level: bool = False  # a call routed to a branch picks its page in a second step
     page_prompt: str = "picker_page_v1"
     branch_places: int = Field(default=30, ge=2, le=100)  # pages shown per branch slot
+    # 2026-11-22: attributes typed outside the repo get members from the suite's usage
+    outside_members: bool = False
+    outside_min_uses: int = Field(default=1, ge=1, le=20)
 
 
 class GenerateSettings(_Section):
