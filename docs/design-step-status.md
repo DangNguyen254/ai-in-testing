@@ -2,7 +2,9 @@
 
 ## Start here (2026-11-16)
 
-**Newest (2026-11-19): `docs/plan-2026-11-19.md`** gathers everything validated, the
+**Newest (2026-11-22): the picker is paused after four runs; `docs/plan-2026-11-19.md` section 11** says where it stands and the next levers (A: the picker where the area has tests; B: missing-piece proposals; C: another signal than words).
+
+**2026-11-19: `docs/plan-2026-11-19.md`** gathers everything validated, the
 experiments pending and the work planned, and is where the next session starts. This file
 stays the history.
 
