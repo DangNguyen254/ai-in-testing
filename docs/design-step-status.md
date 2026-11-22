@@ -1235,6 +1235,54 @@ Next (free): replay the places from each copy's saved model with the run's own s
 count for the reference's page classes whether they were offered at all, at what rank and
 depth; that splits "not offered" from "offered, not routed to" before any change is made.
 
+**Lever A measured: the picker where the area has tests (2026-11-23, `warm-v7` and
+`warm-v7-picker`, golden.json 15 x 2, 30 of 30 each after resumes of 1 and 2 timeouts;
+`.scratch/warm-and-checks.log`).** Pair by pair, `warm-v7` -> `warm-v7-picker`:
+
+| | Mean | Better / worse in both runs |
+|---|---|---|
+| C2 recall | 0.37 -> **0.50** | 2 (g07, g12) / 0 |
+| C2 precision | 0.42 -> 0.44 | 3 / 1 (g04) |
+| checks recall | 0.40 -> 0.50 | 2 / 0 |
+| C3 recall | 0.60 -> 0.66 | 2 / 0 |
+| C3 precision | 0.78 -> 0.78 | 0 / 0 |
+| C7 | 0.87 -> 0.90 | 0 / 0 |
+
+Against the prediction (C2 within 0.05, at most one pair better): **fails, upward**. The
+picker helps more where the area has tests than on the cold set (real cold 0.04 -> 0.20):
+with the area's pages reachable from `self`, the right member is on a short list.
+**By the keep rule the picker with `soft_gaps` passes on the warm set** (the pairs it lifts
+improve in both runs, none worse, no other criterion falls); it is kept as a candidate and
+goes to the held-out set, which is not built yet (it needs the human's tickets that have a
+test in the codebase).
+
+**Lever B, free (2026-11-23, `.scratch/helper_match.py`, `.scratch/helper-match.log`).**
+Missing-piece proposals were already on in R1 (19 made on real pairs, 18 accepted, 13 used by
+the test). Of the 34 uses of hidden area helpers on real pairs, **0** are redone by a
+proposal or a new helper making half or more of the helper's calls; 4 have their calls made
+inline (given-members: 0 and 7). So today's proposals propose other things than the area's
+helpers. Making them cover those needs a design change (what a proposal is asked for, and
+where it goes), not a switch: brought to the human, not built.
+
+**Lever C, free (2026-11-23, `.scratch/couse_replay.py` on picker v2's cold runs).** Of the
+reference members on a slot's place: shown by words real 14 of 28, reverse 11 of 25; not
+shown but in the top 10 by co-use with the run's picks real **8**, reverse 6; by co-use with
+the template's calls real 1, reverse 6. Built (`4319fce`): `generate.picker.couse_round`, a
+slot answered NONE gets one more list ranked by co-use with the picks.
+
+**The picker with `soft_gaps` and `couse_round`: prediction (2026-11-23, before the runs).**
+Two runs, about 2 + 1.5 USD (the human's yes for B and C, 2026-11-22): `cold-v7-picker5` (the
+cold set, R1's settings plus the picker with those two) and `warm-v7-picker-couse` (the warm
+set, the same). Pair by pair:
+- Cold, against R1 and v2: real C2 **0.22 or more** (v2 0.20), no real or reverse pair worse
+  than R1 in both runs; 4 or more picks from the co-use round on real pairs.
+- Warm, against `warm-v7-picker`: C2 within 0.05 or up (0.50), no pair worse than `warm-v7`
+  in both runs; 4 or more co-use picks.
+- C7 within 10 points of each run's baseline.
+Reading: co-use picks that are reference members and real C2 up say co-use is the signal
+words lack, and the switch joins the picker for the held-out check; co-use picks that aren't
+reference members say it brings in neighbours of the picks, not the needed member.
+
 **The picker where the area has tests (lever A, plan 11.4): prediction (2026-11-22, before
 the runs).** The warm golden set (`golden.json`, 15 x 2, only the reference hidden, its
 neighbours present). Two runs, identical but for the picker: `warm-v7` (R1's settings:
