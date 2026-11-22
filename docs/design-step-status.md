@@ -1235,6 +1235,20 @@ Next (free): replay the places from each copy's saved model with the run's own s
 count for the reference's page classes whether they were offered at all, at what rank and
 depth; that splits "not offered" from "offered, not routed to" before any change is made.
 
+**The picker where the area has tests (lever A, plan 11.4): prediction (2026-11-22, before
+the runs).** The warm golden set (`golden.json`, 15 x 2, only the reference hidden, its
+neighbours present). Two runs, identical but for the picker: `warm-v7` (R1's settings:
+generate_v7, repair_v3, area given, area scaffold) and `warm-v7-picker` (the same plus the
+picker with `soft_gaps`; everything else off). Haiku API, about 1-1.5 USD each. Pair by pair:
+- **C2 recall within 0.05 of `warm-v7`**, at most 1 pair better and none worse in both runs:
+  with neighbours present the template and context already show the area's members, so the
+  picker repeats what the writer has; its gain on the cold set (real 0.04 -> 0.20) came from
+  framework members the cold writer lacked.
+- Checks recall and C7 within 10 points of `warm-v7`.
+Reading: within noise says the picker adds nothing where neighbours exist and stays off (its
+cold gain alone doesn't justify 2-3 more calls a run); C2 up 0.05 or more with 2 or more
+pairs better says it helps in the common case too, and goes to the held-out check.
+
 **The picker with `soft_gaps` and `outside_members` on the cold set: measured (2026-11-22,
 `cold-v7-picker4`, 44 of 44 after one resume of 8 timeouts; `.scratch/picker4-compare.log`,
 `.scratch/learned-route.log`).** Pair by pair:
