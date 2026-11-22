@@ -556,3 +556,59 @@ def test_a_wrapper_passing_calls_on_gets_the_members_the_suite_calls_through_it(
     assert "framework.base.Browser.close" not in weight  # defined: nothing to add
     assert "back" in graph.own["framework.base.Browser"]
     assert "not defined on this class" in facts.describe("framework.base.Browser.back")
+
+
+def test_a_none_answer_gets_a_list_ranked_by_co_use_with_the_picks(
+    built: tuple[SuiteModel, Settings, object],
+) -> None:
+    """2026-11-23: a slot answered NONE gets one more list, of the members the suite's tests
+    call together with the members already picked; a pick there replaces the gap."""
+    from ticket2test.generate.picker import couse_ranked
+    from ticket2test.llm.base import LLMRequest, LLMResponse
+
+    model, settings, _ = built
+    s = settings.model_copy(deep=True)
+    s.generate.picker.short_list = 2
+    s.generate.picker.couse_round = True
+
+    class Scripted(FakeLLMClient):
+        def complete(self, request: LLMRequest) -> LLMResponse:
+            text = request.messages[1].content
+            if "<places>" in text:
+                label = {
+                    m.group(2): m.group(1) for m in re.finditer(r"^(G\d+)\. (\S+) ", text, re.M)
+                }
+                calls = {
+                    "S1": [{"place": label["self.nav.rules"], "guess": "open"}],
+                    "S3": [{"place": label["self.nav.rules.editor"], "guess": "zzz"}],
+                }
+                out = [{"line": ln, "calls": c} for ln, c in calls.items()]
+                self._responses = [json.dumps({"lines": out})]
+            else:
+                picks = []
+                for slot, want in (("S1.1", "open("), ("S3.1", "save(")):
+                    block = text.split(f"{slot} (", 1)
+                    if len(block) < 2:
+                        continue
+                    rows = [r.strip() for r in block[1].splitlines()[1:] if r.startswith("  ")]
+                    lab = next(
+                        (r.split(". ", 1)[0] for r in rows if r.split(". ", 1)[1].startswith(want)),
+                        "NONE",
+                    )
+                    picks.append({"slot": slot, "choice": lab})
+                self._responses = [json.dumps({"picks": picks})]
+            return super().complete(request)
+
+    draft = _draft(steps=["Open the rule", "Set the rule name", "Finish the edit"])
+    result = pick_members(draft, model, s, Scripted(["{}"]), ["BaseTest"])
+    assert [(p.line, p.chain) for p in result.picked] == [
+        ("S1", "self.nav.rules.open"),
+        ("S3", "self.nav.rules.editor.save"),
+    ]
+    assert result.gaps == [] and result.couse == 1 and result.couse_picked == 1
+    assert result.llm_calls == 3  # route, pick, the co-use round
+    first, again = [x for x in result.shown if x["slot"] == "S3.1"]
+    assert "pages.rules.EditorPage.save" not in first["candidates"]  # type: ignore[operator]
+    assert again["candidates"] == ["pages.rules.EditorPage.save"] and again["round"] == "couse"
+    # nothing co-used with nothing picked
+    assert couse_ranked(model, (), set(), set(), 10) == ()

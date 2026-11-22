@@ -25,6 +25,9 @@ Four switches, each off by default (2026-11-21, from the cold set's stage counts
   wrapper passing calls on to an outside object, or an attribute typed outside the repo) are
   learned from the suite's call sites, with how often (R1's real misses: 17 of 18 unresolved
   calls go through one such attribute, 13 of them made elsewhere in the copy).
+- ``couse_round`` (2026-11-23): a slot answered NONE gets one more short list, ranked by
+  co-use with the members already picked (how many of the suite's tests call both), not by
+  words; one more pick call (cold set replay: 8 more real reference members in the top 10).
 - ``two_level``: a call routed to a branch gets a second route step, the page: the model
   sees the branch's best pages (class, chain, a few members) and picks one; that page's short
   list follows. Without it, a branch's short list spans all its places (too many in a large
@@ -427,6 +430,8 @@ class PickerResult:
     more: int = 0  # slots that asked for more candidates
     pages: list[dict[str, object]] = field(default_factory=list)  # the page step, per slot
     outside: int = 0  # members learned from the suite's call sites
+    couse: int = 0  # slots answered NONE that got a list ranked by co-use
+    couse_picked: int = 0  # picks from those lists
     soft_gaps: bool = False  # gaps say the picker found nothing, not "keep a placeholder"
 
     def render(self, lines: dict[str, str]) -> str:
@@ -476,6 +481,8 @@ class PickerResult:
             "more": self.more,
             "pages": self.pages,
             "outside": self.outside,
+            "couse": self.couse,
+            "couse_picked": self.couse_picked,
             "shown": self.shown,
         }
 
@@ -742,6 +749,7 @@ def pick_members(
         if not s.candidates:
             result.gaps.append(Gap(s.line, s.place.chain, s.guess))
     rng = random.Random(settings.llm.seed or 0)
+    answered_none: list[_Slot] = []
     for _ in range(1 + cfg.max_reasks + cfg.more_rounds):
         if not pending:
             break
@@ -767,6 +775,7 @@ def pick_members(
             word = (choice or "").upper()
             if word == NONE:
                 result.gaps.append(Gap(s.line, s.place.chain, s.guess))
+                answered_none.append(s)
             elif word == MORE and cfg.more_rounds:
                 nxt = s.offset + s.k
                 if s.more_used < cfg.more_rounds and nxt < len(s.ranked):
@@ -808,10 +817,104 @@ def pick_members(
         pending = retry
     for s in pending:  # no valid answer within the budget
         result.gaps.append(Gap(s.line, s.place.chain, s.guess))
+    if cfg.couse_round and answered_none and result.picked:
+        _couse_round(model, graph, facts, settings, client, draft, lines, answered_none, result)
     order = {label: n for n, (label, _) in enumerate(lines)}
     result.picked.sort(key=lambda p: order.get(p.line, 99))
     result.gaps.sort(key=lambda g: order.get(g.line, 99))
     return result
+
+
+def couse_ranked(
+    model: SuiteModel,
+    slot_ranked: tuple[tuple[Place, str], ...],
+    shown: set[str],
+    picked: set[str],
+    k: int,
+) -> tuple[tuple[Place, str], ...]:
+    """Up to ``k`` of a slot's candidates not yet shown, ranked by co-use: how many of the
+    suite's tests call the candidate and also call one of the members already picked (from
+    the model's resolved test call sites). Candidates no such test calls are left out."""
+    users: dict[str, set[str]] = defaultdict(set)
+    for e in model.edges:
+        if e.kind == "calls" and e.source_kind == "test" and e.target:
+            users[e.target].add(e.source)
+    with_picks = set().union(*(users.get(m, set()) for m in picked)) if picked else set()
+    scored = [
+        (len(users.get(member, set()) & with_picks), n, (place, member))
+        for n, (place, member) in enumerate(slot_ranked)
+        if member not in shown
+    ]
+    scored = [x for x in scored if x[0] > 0]
+    scored.sort(key=lambda x: (-x[0], x[1]))
+    return tuple(c for _, _, c in scored[:k])
+
+
+def _couse_round(
+    model: SuiteModel,
+    graph: Graph,
+    facts: Facts,
+    settings: Settings,
+    client: LLMClient,
+    draft: TestCaseDraft,
+    lines: list[tuple[str, str]],
+    answered_none: list[_Slot],
+    result: PickerResult,
+) -> None:
+    """One more pick for the slots answered NONE: a new short list ranked by co-use with the
+    members already picked (the suite's tests that call those also call these), not words."""
+    picked = {p.member for p in result.picked}
+    again: list[_Slot] = []
+    for s in answered_none:
+        ranked = couse_ranked(model, s.ranked, {m for _, m in s.candidates}, picked, s.k)
+        if ranked:
+            again.append(replace(s, ranked=ranked, offset=0, tries=0))
+            result.shown.append(
+                {
+                    "slot": s.label,
+                    "place": s.place.chain,
+                    "guess": s.guess,
+                    "list_size": len(s.ranked),
+                    "candidates": [m for _, m in ranked],
+                    "on": [p.chain for p, _ in ranked],
+                    "round": "couse",
+                }
+            )
+    if not again:
+        return
+    result.couse += len(again)
+    cfg = settings.generate.picker
+    pick = load_prompt(cfg.pick_prompt, settings.paths.prompts_dir)
+    text, labels = _render_slots(again, facts, None)
+    answer, calls = _ask(
+        client,
+        settings,
+        pick.system,
+        pick.render_user(
+            intent=scrub_text(draft.intent),
+            draft_lines=scrub_text("\n".join(f"{label}. {t}" for label, t in lines)),
+            slots=scrub_text(text),
+        ),
+        PickReply,
+    )
+    result.llm_calls += calls
+    assert isinstance(answer, PickReply)
+    choices = {p.slot.strip().upper(): p.choice.strip().lower() for p in answer.picks}
+    for s in again:
+        chosen = labels[s.label].get(choices.get(s.label.upper(), ""))
+        if chosen is None:
+            continue
+        at, member = chosen
+        gap = Gap(s.line, s.place.chain, s.guess)
+        if gap in result.gaps:
+            result.gaps.remove(gap)
+        node = facts.members.get(member)
+        made = _made(graph, facts, at.cls) if at.made else ""
+        name = member.rpartition(".")[2]
+        result.picked.append(
+            Picked(s.line, f"{at.chain}.{name}", member, node.kind if node else "", made)
+        )
+        result.couse_picked += 1
 
 
 def picker_starts(

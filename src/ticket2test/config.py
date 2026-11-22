@@ -470,6 +470,7 @@ class PickerSettings(_Section):
     # 2026-11-22: attributes typed outside the repo get members from the suite's usage
     outside_members: bool = False
     outside_min_uses: int = Field(default=1, ge=1, le=20)
+    couse_round: bool = False  # NONE answers get one more list, ranked by co-use with the picks
 
 
 class GenerateSettings(_Section):

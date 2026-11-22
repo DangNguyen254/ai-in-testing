@@ -449,6 +449,7 @@ def config_snapshot(settings: Settings) -> dict[str, Any]:
         "generate.picker.made_pages": g.picker.made_pages,
         "generate.picker.two_level": g.picker.two_level,
         "generate.picker.outside_members": g.picker.outside_members,
+        "generate.picker.couse_round": g.picker.couse_round,
         "generate.context_entry_list": g.context_entry_list,
         "generate.base_entry_from_class": g.base_entry_from_class,
         "repair.max_attempts": settings.repair.max_attempts,

@@ -221,6 +221,7 @@ generate:
     branch_places: 30             # pages shown per branch slot
     outside_members: false        # an attribute typed outside the repo: members from the suite's usage
     outside_min_uses: 1
+    couse_round: false            # NONE answers get one more list, ranked by co-use with the picks
   area_scaffold: false            # a confirmed new area: the scaffold from its base class
   skeleton: false                 # the class shell from the suite's conventions, not the borrowed class
   conventions_doc: null          # e.g. standin/CONVENTIONS.md; always included when set
