@@ -442,9 +442,15 @@ OUTSIDE_FILES = {
     "framework/__init__.py": "",
     "framework/base.py": (
         "import outside_lib\n\n\n"
+        "class Browser:\n"
+        "    def __getattr__(self, name):\n"
+        "        return getattr(outside_lib.Browser(), name)\n\n"
+        "    def close(self):\n"
+        "        pass\n\n\n"
         "class BaseTest:\n"
         "    def setup(self):\n"
         "        self.driver = outside_lib.Driver()\n"
+        "        self.browser = Browser()\n"
     ),
     "tests/__init__.py": "",
     "tests/test_a.py": (
@@ -456,6 +462,8 @@ OUTSIDE_FILES = {
         "    def test_two(self):\n"
         "        self.driver.refresh()\n"
         "        self.driver.refresh()\n"
+        "        self.browser.back()\n"
+        "        self.browser.close()\n"
     ),
 }
 
@@ -485,7 +493,10 @@ def test_an_attribute_typed_outside_the_suite_gets_members_from_its_usage(
     weight = outside_members(model, graph, facts, starts, 1)
     stand_in = "outside.framework.base.BaseTest.driver"
     assert graph.own[stand_in] == ["get", "refresh"]
-    assert weight == {f"{stand_in}.refresh": 1.0, f"{stand_in}.get": 1 / 3}
+    assert {k: v for k, v in weight.items() if k.startswith(stand_in)} == {
+        f"{stand_in}.refresh": 1.0,
+        f"{stand_in}.get": 1 / 3,
+    }
     assert "called 3 times in the suite on self.driver" in facts.describe(f"{stand_in}.refresh")
     assert {p.chain: p.cls for p in places(graph, starts, [], "", 60, 4)}["self.driver"] == stand_in
 
@@ -522,4 +533,26 @@ def test_an_attribute_typed_outside_the_suite_gets_members_from_its_usage(
     assert [(p.line, p.chain, p.kind) for p in result.picked] == [
         ("S1", "self.driver.refresh", "method")
     ]
-    assert result.outside == 1 and result.record()["outside"] == 1
+    assert result.outside == 3 and result.record()["outside"] == 3
+
+
+def test_a_wrapper_passing_calls_on_gets_the_members_the_suite_calls_through_it(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "repo"
+    for path, text in OUTSIDE_FILES.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(text, encoding="utf-8")
+    settings = Settings.model_validate({"paths": {"cache_dir": str(tmp_path / "cache")}})
+    index = update_index(root, settings)[0]
+    assert index is not None
+    model = model_for(index, settings)
+    graph = Graph.of(model)
+    facts = Facts.of(model, graph)
+    from ticket2test.generate.picker import outside_members
+
+    weight = outside_members(model, graph, facts, [], 1)
+    assert "framework.base.Browser.back" in weight  # used through it, not defined on it
+    assert "framework.base.Browser.close" not in weight  # defined: nothing to add
+    assert "back" in graph.own["framework.base.Browser"]
+    assert "not defined on this class" in facts.describe("framework.base.Browser.back")

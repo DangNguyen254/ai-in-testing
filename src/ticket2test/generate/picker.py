@@ -21,10 +21,10 @@ Four switches, each off by default (2026-11-21, from the cold set's stage counts
   often makes its pages in its own setup) form one more branch.
 - ``more_rounds``: the pick may answer MORE for a slot and see its next candidates.
 - ``soft_gaps``: a gap tells the writer the picker found nothing, not to keep a placeholder.
-- ``outside_members`` (2026-11-22): an attribute whose type is outside the repo (or none)
-  leads nowhere in the model; it gets a stand-in class whose members are the names the suite
-  calls on it, with how often (R1's real misses: 17 of 18 unresolved calls go through one
-  such attribute, 13 of them made elsewhere in the copy).
+- ``outside_members`` (2026-11-22): members the suite calls that no repo class defines (a
+  wrapper passing calls on to an outside object, or an attribute typed outside the repo) are
+  learned from the suite's call sites, with how often (R1's real misses: 17 of 18 unresolved
+  calls go through one such attribute, 13 of them made elsewhere in the copy).
 - ``two_level``: a call routed to a branch gets a second route step, the page: the model
   sees the branch's best pages (class, chain, a few members) and picks one; that page's short
   list follows. Without it, a branch's short list spans all its places (too many in a large
@@ -312,53 +312,63 @@ OUTSIDE = "outside"
 def outside_members(
     model: SuiteModel, graph: Graph, facts: Facts, starts: list[str], min_uses: int
 ) -> dict[str, float]:
-    """Give each attribute of the start classes' lineage that leads nowhere (its type is
-    outside the repo, or unknown) a stand-in class: its members are the names the suite calls
-    on ``self.<attribute>`` (unresolved call sites, any test or method), used ``min_uses``
-    times or more, each described by how often. Changes ``graph`` and ``facts`` in place;
-    returns a ranking weight per stand-in member (0..1, by use)."""
-    usage: dict[str, Counter[str]] = defaultdict(Counter)
+    """Members the suite calls that no repo class defines, learned from its call sites. Each
+    unresolved call ``self.a.b.c`` is walked from the class ``self`` is (the edge's owner):
+    - at a class that doesn't define the next step (a wrapper passing calls on to an outside
+      object), the step is added to that class as a used member;
+    - at an attribute that leads nowhere (its type is outside the repo, or unknown), with
+      steps after it, the attribute gets a stand-in class holding the next step.
+    Names used ``min_uses`` times or more; private ones left out. Changes ``graph`` and
+    ``facts`` in place; returns a ranking weight per added member (0..1, by use in its class).
+    ``starts`` is kept for the caller's record; every class the suite reaches gains members."""
+    used: dict[str, Counter[str]] = defaultdict(Counter)
+    stand_ins: dict[str, str] = {}  # stand-in qualname -> the attribute member it stands for
     for e in model.edges:
-        if e.kind != "calls" or e.target or not e.chain.startswith("self."):
+        if e.kind != "calls" or e.target or not e.chain.startswith("self.") or not e.owner:
             continue
-        steps = e.chain.split(".")
-        if len(steps) >= 3:
-            usage[steps[1].removesuffix("()")][steps[2].removesuffix("()")] += 1
+        cur = e.owner
+        steps = [x.removesuffix("()") for x in e.chain.split(".")[1:]]
+        for n, name in enumerate(steps):
+            members = _public(graph, cur)
+            if name not in members:
+                used[cur][name] += 1
+                break
+            nxt = graph.leads.get(members[name])
+            if nxt:
+                cur = sorted(nxt)[0]
+                continue
+            node = facts.members.get(members[name])
+            if n + 1 < len(steps) and node is not None and node.kind == "field":
+                stand = f"{OUTSIDE}.{members[name]}"
+                stand_ins[stand] = members[name]
+                used[stand][steps[n + 1]] += 1
+            break
     weight: dict[str, float] = {}
-    lineage = list(dict.fromkeys(c for s in starts for c in graph.lineage(s)))
-    for owner in lineage:
-        for name in graph.own.get(owner, []):
-            member = f"{owner}.{name}"
-            node = facts.members.get(member)
-            if graph.leads.get(member) or node is None or node.kind != "field":
-                continue
-            uses = {
-                m: n
-                for m, n in usage.get(name, {}).items()
-                if n >= min_uses and not m.startswith("_")
-            }
-            qual = f"{OUTSIDE}.{owner}.{name}"
-            if not uses or qual in graph.classes:
-                continue
-            graph.classes[qual] = ClassNode(
-                qual, f"{name} (a type outside the suite)", OUTSIDE, "", 0, "framework", (), ()
+    for cls, counts in sorted(used.items()):
+        uses = {m: k for m, k in counts.items() if k >= min_uses and not m.startswith("_")}
+        if not uses:
+            continue
+        if cls in stand_ins:
+            attr = stand_ins[cls].rpartition(".")[2]
+            graph.classes[cls] = ClassNode(
+                cls, f"{attr} (a type outside the suite)", OUTSIDE, "", 0, "framework", (), ()
             )
-            graph.own[qual] = sorted(uses)
-            graph.leads[member] = {qual}
-            top = max(uses.values())
-            for m, n in uses.items():
-                key = f"{qual}.{m}"
-                facts.members[key] = MemberNode(
-                    qual,
-                    m,
-                    "method",
-                    0,
-                    "",
-                    "",
-                    "",
-                    f"called {n} times in the suite on self.{name}",
-                )
-                weight[key] = n / top
+            graph.leads[stand_ins[cls]] = {cls}
+            graph.own[cls] = []
+            how = f"called {{n}} times in the suite on self.{attr}"
+        else:
+            how = "not defined on this class: called {n} times in the suite through it"
+        if cls not in graph.classes:
+            continue
+        top = max(uses.values())
+        own = graph.own.setdefault(cls, [])
+        for m, k in sorted(uses.items()):
+            key = f"{cls}.{m}"
+            if m in own or key in facts.members:
+                continue
+            own.append(m)
+            facts.members[key] = MemberNode(cls, m, "method", 0, "", "", "", how.format(n=k))
+            weight[key] = k / top
     return weight
 
 
@@ -416,7 +426,7 @@ class PickerResult:
     shown: list[dict[str, object]] = field(default_factory=list)  # per slot, for diagnosis
     more: int = 0  # slots that asked for more candidates
     pages: list[dict[str, object]] = field(default_factory=list)  # the page step, per slot
-    outside: int = 0  # attributes given stand-in members from the suite's usage
+    outside: int = 0  # members learned from the suite's call sites
     soft_gaps: bool = False  # gaps say the picker found nothing, not "keep a placeholder"
 
     def render(self, lines: dict[str, str]) -> str:
@@ -590,7 +600,7 @@ def pick_members(
         if cfg.outside_members
         else {}
     )
-    result.outside = len({m.rpartition(".")[0] for m in weight})
+    result.outside = len(weight)
     chains = _reach(graph, starts, settings.index.chain_roots, cfg.max_depth)
     ranked = _ranked(graph, chains, all_text)[: cfg.max_places]
     found = [Place(f"G{n}", chain, cls) for n, (chain, cls) in enumerate(ranked, 1)]
