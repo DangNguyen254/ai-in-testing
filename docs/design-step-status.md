@@ -1233,6 +1233,35 @@ Next (free): replay the places from each copy's saved model with the run's own s
 count for the reference's page classes whether they were offered at all, at what rank and
 depth; that splits "not offered" from "offered, not routed to" before any change is made.
 
+**The two free checks after picker v3 (2026-11-22; `.scratch/route_or_rank.py`,
+`.scratch/area_page.py`, `.scratch/page_base_rule.py`; `.scratch/page-checks.log`,
+`.scratch/page-base-rule.log`).**
+
+1. **Route or ranking: the route, but for a reason in the index.** 62 of 66 reverse branch
+   slots went to the made-pages branch (over 100 pages each); the reference's page was in the
+   chosen branch for 0 of 66 (real: 1 of 46). On ta20-22 one of the two reference page
+   classes is in the copy as a *framework* class: the index calls a class a page only when a
+   chain from a root reaches it (`catalog._page_objects`), and a page only the hidden area's
+   test classes create never is. So it was never in the made-pages branch.
+2. **The area's folder points to the page only partly.** Pages ranked by the rare words
+   their module and class name share with the reference's folder: of the 8 reference page
+   classes on reverse pairs, all share a word, 3 rank in the top 5 and 6 in the top 30 of 362
+   pages (the draft's words: 0 of 66 offered). With a structural page rule (a class whose
+   bases include a base page classes have: 914 candidates in the copy), the ta20-22 class the
+   index calls framework is taken in, and ranks in the top 5 by the area on each of the three;
+   ta18-19's pages rank below 30. Real pairs have one reference page class (ta03), below 30.
+
+Reading:
+- For reverse pairs, a page rule by structure plus ranking by the area would put one page of
+  each of ta20-22 in front of the page step; ta18-19 stay out. That is at most three pairs.
+- **For real tickets the picker has little left to win**: their reference calls are 2 page
+  members, 42 framework members (picked 4-6), and the rest helpers gone with the area or
+  calls through attributes the index can't type (43 of R1's 85 misses; the given-members run
+  found 25 of those when given their names).
+- So the next lever for real tickets is the index, not the picker: typing the attributes
+  the catalog leaves untyped (fields set from a constructor or a helper's return in setup or
+  `__init__`). It can be measured for free first: how many of those 43 misses resolve after it.
+
 **Picker v3 (the two-level route) on the cold set: measured (2026-11-22,
 `cold-v7-picker3`, 44 of 44 after two resumes of 7 and 2 timeouts;
 `.scratch/picker3-compare.log`).** Pair by pair:
