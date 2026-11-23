@@ -1311,6 +1311,42 @@ neighbours, and the picker's short lists take the place of what the neighbours s
 `soft_gaps` stays off; its held-out check is not run. Its code stays (every switch off).
 Means of all 44: C2 0.43 -> 0.35, C2 pass 8 -> 4.
 
+**Lever B, free checks (2026-11-24).** (1) The ceiling (`.scratch/helper_bodies.py` on R1,
+counts only): the distinct hidden helpers the references call, and how many could be
+rebuilt in one step from members of a base the cold copy still holds (every call of the
+body available):
+
+| Kind | hidden helpers | rebuildable | half or more of their calls available | their calls: through a base / another hidden helper / neither |
+|---|---|---|---|---|
+| real | 17 | **8** | 9 | 21 / 5 / 6 |
+| reverse | 9 | 7 | 7 | 21 / 1 / 2 |
+| test-plan | 7 | 7 | 7 | 17 / 0 / 0 |
+
+About half the real tickets' hidden helpers are within reach of a helper written on the new
+class from its bases' members; the rest call other hidden helpers or attributes the hidden
+class set up. (2) C2 one level down (`c2u_recall`, a call to the test's own helper counts as
+the calls inside it, both sides), the cold runs re-scored: R1 real 0.09 (C2 0.04), reverse
+0.25 (0.19), test-plan 0.24 (0.00); given-members real 0.59 (0.63), reverse 0.63, test-plan
+0.15.
+
+**Two cold runs: predictions (2026-11-24, before the runs).** `draft_v7`/`skeleton_v2` are the
+default from today (the human: before any further run), so lever B is compared against a
+cold baseline made with them, and that baseline also measures the draft change against R1.
+Both on `train-cold-area.json`, 22 x 2, R1's settings (generate_v7, repair_v3, area given,
+area scaffold, proposals on), Haiku API, about 2 USD each.
+- **`cold-v8-base`** (R1's settings, new drafts) against R1: C2 and checks on every kind
+  within noise (real 0.04, reverse 0.19 +-0.05); no pair worse in both runs on C2; any
+  difference on the pairs whose old drafts carried bug wording (real 3, reverse 3, test-plan
+  1); C7 within 10 points.
+- **`cold-v8-helpers`** (the same plus `proposals.new_class_helpers`) against `cold-v8-base`:
+  real `c2u_recall` up **0.05 or more**, 2 or more real pairs better in both runs, none worse;
+  reverse `c2u_recall` no worse, no reverse pair worse in both runs; plain C2 flat (a written
+  helper's name rarely matches the reference's); 4 or more helpers written and accepted on
+  real pairs across the two runs; C7 within 10 points.
+Reading: holds -> lever B goes to the held-out set; helpers written but `c2u` flat -> read
+which calls the helpers make against the ceiling's 8 before any change; few helpers written
+-> the writer doesn't list `helper` rows for them (a count of its gap rows says which).
+
 **The co-use round on the cold set: measured (2026-11-23, `cold-v7-picker5`, picker with
 `soft_gaps` and `couse_round`, 43 of 44 generated, ta14 r1 timed out (to re-make);
 `.scratch/picker5-compare.log`).** Pair by pair:
