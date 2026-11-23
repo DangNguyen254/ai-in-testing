@@ -1235,6 +1235,22 @@ Next (free): replay the places from each copy's saved model with the run's own s
 count for the reference's page classes whether they were offered at all, at what rank and
 depth; that splits "not offered" from "offered, not routed to" before any change is made.
 
+**The training set warm, first measured with today's settings (2026-11-23, `train-warm-v7`,
+R1's settings, 41 of 44 generated, 3 timeouts to re-make; `.scratch/train-warm-baseline.log`).**
+Against R1 on the cold set, the same 22 tickets (ids `ta`n = `t`n, checked 22 of 22): what
+hiding the area costs.
+
+| Kind | C2 recall cold -> warm | Checks | C3 recall | C3 precision | C7 |
+|---|---|---|---|---|---|
+| real (9) | 0.04 -> **0.26** (2 better, 0 worse) | 0.08 -> 0.36 | 0.37 -> 0.60 | 0.29 -> 0.75 | 0.94 -> 0.94 |
+| reverse (11) | 0.19 -> **0.56** (8 better, 2 worse) | 0.00 -> 0.36 | 0.42 -> 0.69 | 0.28 -> 0.64 | 0.82 -> 0.90 |
+| test-plan (2) | 0.00 -> 0.35 | 0.00 -> 0.38 | 0.55 -> 0.82 | 0.45 -> 1.00 | 1.00 -> 1.00 |
+
+Reading: with the area's tests present, real tickets reach 0.26 calls recall, data recall
+0.60 at precision 0.75, validators 94%. Given the reference's member names on the cold set
+(given-members), real C2 is 0.63: more than the warm writer gets from the area's own tests.
+Naming the right members matters more than having neighbours to copy from.
+
 **The draft step treated every ticket as a bug (found 2026-11-23, by the human, on one
 blind ticket's draft; nothing tuned on it).** `draft_v6` says "turn a bug ticket into draft
 test cases", asks for steps to reproduce, and makes the main draft "reproduce the reported
