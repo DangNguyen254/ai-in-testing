@@ -79,7 +79,16 @@ whether a reviewer accepts a proposed helper.
 3. **One cold run** (about 2 USD), against R1: helper body recall, placeholders, C7, C2.
 4. If it helps: warm on `train.json`, then the held-out set.
 
-## Open questions for the human
+## Decisions (the human, 2026-11-23)
+
+1. **Helpers go on the new test class** (option a).
+2. **"C2 one level down" is added** as a new column next to C2 (C2 itself unchanged).
+3. Open, with a default: every proposed helper is **flagged in the review checklist** ("new
+   helper, built from these existing members: check it"). Whether the team accepts helpers in
+   a test file, or prefers the steps inline, is asked of the mentor at the first milestone,
+   with one example.
+
+## The questions as first asked
 
 1. Where helpers go: option a first (recommended), b, or c?
 2. Add "C2 one level down" as a new column? (It doesn't change C2, but it's a new yardstick
