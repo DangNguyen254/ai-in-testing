@@ -11,6 +11,8 @@ from ticket2test.index.catalog import ChainEntry, Member
 from ticket2test.index.indexer import IndexData
 from ticket2test.models.proposal import Proposal
 
+NEW_CLASS = "new:"  # owner_class prefix of a helper for the generated test's own new class
+
 
 def with_proposals(index: IndexData, proposals: list[Proposal]) -> IndexData:
     """A copy of the index whose catalog has every accepted proposal's member."""
@@ -39,8 +41,22 @@ def proposal_context(proposals: list[Proposal]) -> str:
         f"`{p.owner_class.rsplit('.', 1)[-1]}.{p.member}` ({p.kind}), proposed for this ticket "
         f"and pending review. Use it where the test needs it:\n```python\n{p.code.strip()}\n```"
         for p in proposals
-        if p.ok
+        if p.ok and not p.owner_class.startswith(NEW_CLASS)
     ]
-    if not blocks:
-        return ""
-    return "New page-object/helper members (not in the suite yet):\n\n" + "\n\n".join(blocks)
+    helpers = [
+        f"`{p.member}`, for the new test class `{p.owner_class.removeprefix(NEW_CLASS)}`: put "
+        f"this method in that class as it is, and call `self.{p.member}(...)` where the step "
+        f"needs it, instead of a NEEDS placeholder:\n```python\n{p.code.strip()}\n```"
+        for p in proposals
+        if p.ok and p.owner_class.startswith(NEW_CLASS)
+    ]
+    parts = []
+    if blocks:
+        parts.append(
+            "New page-object/helper members (not in the suite yet):\n\n" + "\n\n".join(blocks)
+        )
+    if helpers:
+        parts.append(
+            "New helpers for your test class (written for this ticket):\n\n" + "\n\n".join(helpers)
+        )
+    return "\n\n".join(parts)

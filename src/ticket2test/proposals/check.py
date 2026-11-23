@@ -42,8 +42,10 @@ def check_patched(
     kind: str,
     catalog: SymbolCatalog,
     qualname: str,
+    extra: frozenset[str] = frozenset(),
 ) -> list[str]:
-    """Findings (empty when the patch only adds the member and uses only what exists)."""
+    """Findings (empty when the patch only adds the member and uses only what exists).
+    ``extra``: more member names ``self`` has (a new class's own, which the catalog lacks)."""
     try:
         old_tree, new_tree = ast.parse(before), ast.parse(after)
     except SyntaxError as exc:
@@ -85,7 +87,7 @@ def check_patched(
         findings.append(f"the test calls {member}(): make it a method")
     if len(defs) > 2 or (len(defs) == 2 and not is_property):
         findings.append("only a property may have a second definition (its setter)")
-    findings += _unknown_names(defs, new_tree, catalog, qualname, member)
+    findings += _unknown_names(defs, new_tree, catalog, qualname, member, extra)
     return findings
 
 
@@ -95,8 +97,9 @@ def _unknown_names(
     catalog: SymbolCatalog,
     qualname: str,
     member: str,
+    extra: frozenset[str] = frozenset(),
 ) -> list[str]:
-    known_members = set(catalog.members_of(qualname)) | {member}
+    known_members = set(catalog.members_of(qualname)) | {member} | extra
     bound = bound_names(module) | _BUILTINS
     unknown: set[str] = set()
     for fn in defs:

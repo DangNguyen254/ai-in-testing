@@ -308,3 +308,161 @@ def test_the_test_is_generated_again(
         assert outcome.generated.code == first.code and outcome.first_generated is None
         assert any("kept the first: it failed validation" in n for n in outcome.notes)
         assert any("doesn't fully test" in n for n in checklist)
+
+
+NEW_TEST = (
+    "from framework.base_test import BaseTest\n\n\n"
+    "class TestNewArea(BaseTest):\n"
+    "   def test_new_area_rename(self):\n"
+    '      raise NotImplementedError("NEEDS: open the rule editor by name")\n'
+)
+
+
+def _new_generated() -> Any:
+    from ticket2test.models.generated import GeneratedTest, TemplateEntryRef
+
+    return GeneratedTest(
+        code=NEW_TEST,
+        file_name="tests/new_area/test_new_area.py",
+        data_file_name="tests/new_area/test_new_area.json",
+        data_entries=[],
+        data_format="array",
+        test_ids=["test_new_area_rename"],
+        new_test_ids=["test_new_area_rename"],
+        template_entry_ref=TemplateEntryRef(chunk_id="x", entry_key="x"),
+        ticket_id="X",
+        draft_ref="X/d1",
+        retrieved_chunk_ids=[],
+        prompt_version="t",
+        provider="fake",
+        model="fake",
+        attempts=1,
+        context_tokens=0,
+    )
+
+
+def _row(owner: str, kind: str = "helper", name: str = "open_rule_editor") -> MissingPiece:
+    return MissingPiece(
+        kind=kind,  # type: ignore[arg-type]
+        owner=owner,
+        name=name,
+        needed_for="open the rule editor by name",
+        source="noted",
+    )
+
+
+def test_helper_rows_for_the_new_class_are_split_off(index: IndexData) -> None:
+    """Lever B: a helper the writer needs goes on its own new class when it names that class,
+    one of its bases, or nothing; page members and other classes' members stay as they are."""
+    from ticket2test.proposals.helpers import split_helper_rows
+
+    rows = [
+        _row("TestNewArea"),
+        _row("BaseTest", name="seed_rules"),
+        _row("", name="go_to_rules"),
+        _row("nav.rules.list", kind="page_object_member", name="open_first"),
+        _row("ExceptionEditorPage", name="clear_all"),
+    ]
+    keep, helpers = split_helper_rows(rows, _new_generated(), index)
+    assert [(c, p.name) for c, p in helpers] == [
+        ("TestNewArea", "open_rule_editor"),
+        ("TestNewArea", "seed_rules"),
+        ("TestNewArea", "go_to_rules"),
+    ]
+    assert [p.name for p in keep] == ["open_first", "clear_all"]
+
+
+def test_a_helper_for_the_new_class_is_checked_and_repaired(
+    index: IndexData, tmp_path: Path
+) -> None:
+    """The model's first helper calls a member nothing has: the finding goes back; the fixed
+    helper passes the same checks as any proposed member and is kept for the new class."""
+    from ticket2test.proposals.apply import NEW_CLASS
+    from ticket2test.proposals.helpers import propose_helpers
+
+    bad = "def open_rule_editor(self, name):\n   self.open_the_editor(name)\n"
+    good = "def open_rule_editor(self, name):\n   self.nav.rules.list.open(name)\n"
+    reply = lambda code: json.dumps(  # noqa: E731
+        {"member": "open_rule_editor", "kind": "method", "code": code, "rationale": "nav"}
+    )
+    client = FakeLLMClient([reply(bad), reply(good)])
+    settings = _settings(tmp_path, new_class_helpers=True)
+    settings = settings.model_copy(
+        update={"paths": settings.paths.model_copy(update={"prompts_dir": REPO_ROOT / "prompts"})}
+    )
+    [proposal] = propose_helpers(
+        [("TestNewArea", _row("TestNewArea"))], _new_generated(), index, settings, client
+    )
+    assert proposal.ok and proposal.owner_class == f"{NEW_CLASS}TestNewArea"
+    assert proposal.attempts == 2 and "self.nav.rules.list.open" in proposal.code
+    first_prompt = client.requests[0].messages[1].content
+    assert "TestNewArea" in first_prompt and "open the rule editor by name" in first_prompt
+    assert "open_the_editor" in client.requests[1].messages[-1].content  # the finding went back
+
+    text = proposal_context([proposal])
+    assert "New helpers for your test class" in text and "self.open_rule_editor(...)" in text
+    assert "New page-object/helper members" not in text
+
+
+def test_the_pipeline_proposes_a_helper_on_the_new_class_and_writes_the_test_again(
+    index: IndexData, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Lever B end to end: the writer's helper row goes to a helper on its new class (not to
+    the existing base class's proposals), the test is written again with it, and the review
+    checklist names it as new code."""
+    from tests.test_patch import _ticketed
+    from tests.test_reuse import SCENARIOS
+    from ticket2test.generate import pipeline
+    from ticket2test.generate.reuse import ReuseDecision
+    from ticket2test.models.retrieval import MissingHint
+    from ticket2test.proposals.apply import NEW_CLASS
+    from ticket2test.validate.report import ValidationReport
+
+    settings = _settings(tmp_path, new_class_helpers=True)
+    draft = SCENARIOS["method"][0]
+    retrieval = _ticketed(settings, index, draft)
+    decision = ReuseDecision("module", "rules", False, None, None)
+    row = MissingHint(
+        kind="helper", owner="TestNewArea", name="open_rule_editor",
+        needed_for="open the rule editor by name",
+    )  # fmt: skip
+    first = _new_generated().model_copy(update={"noted_missing": [row]})
+    helper = "def open_rule_editor(self, name):\n   self.nav.rules.list.open(name)\n"
+    second = first.model_copy(
+        update={
+            "code": NEW_TEST.replace(
+                '      raise NotImplementedError("NEEDS: open the rule editor by name")\n',
+                "      self.open_rule_editor('a')\n\n   " + helper.replace("\n   ", "\n      "),
+            ),
+            "noted_missing": [],
+        }
+    )
+    calls: list[str | None] = []
+
+    def fake(*args: Any) -> pipeline.ReuseOutcome:
+        calls.append(args[8])
+        generated = first if len(calls) == 1 else second
+        return pipeline.ReuseOutcome(
+            "module", decision, generated=generated, report=ValidationReport()
+        )
+
+    accepted = Proposal(
+        owner_class=f"{NEW_CLASS}TestNewArea", member="open_rule_editor", kind="method",
+        file_path=first.file_name, ok=True, code=helper, rationale="nav.rules.list.open",
+    )  # fmt: skip
+    given: list[Any] = []
+    monkeypatch.setattr(pipeline, "_generate_reusing", fake)
+    monkeypatch.setattr(pipeline, "propose_gaps", lambda gaps, *a: given.append(gaps) or [])
+    monkeypatch.setattr(pipeline, "propose_helpers", lambda rows, *a: [accepted])
+    outcome = pipeline.generate_reusing(
+        draft, retrieval, index, settings, FakeLLMClient([]), "f", "m", STANDIN
+    )
+    assert not given  # the row didn't go to a proposal on the existing base class
+    assert len(calls) == 2 and calls[1] is not None
+    assert "New helpers for your test class" in calls[1]
+    assert [p.member for p in outcome.uses_proposals] == ["open_rule_editor"]
+    assert outcome.generated is not None and "def open_rule_editor" in outcome.generated.code
+    assert any(
+        line.startswith("New helper `open_rule_editor`")
+        for line in outcome.generated.review_checklist
+    )

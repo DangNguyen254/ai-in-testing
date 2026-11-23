@@ -127,7 +127,7 @@ class EvalSettings(_Section):
 
 
 class DraftSettings(_Section):
-    prompt_version: str = "draft_v6"
+    prompt_version: str = "draft_v7"
     # How the draft chooses a priority (draft_v5 on): the team's own convention, e.g. "p2 for
     # most tests; p1 only for release-blocking core flows or a vulnerability in the product".
     priority_guide: str = (
@@ -144,7 +144,7 @@ class DraftSettings(_Section):
     # the ticket is judged insufficient or lacks an explicit steps or expected section (checked
     # in code), "always" (every ticket, to compare), or "never".
     skeleton: Literal["auto", "always", "never"] = "auto"
-    skeleton_prompt: str = "skeleton_v1"
+    skeleton_prompt: str = "skeleton_v2"
 
 
 class ClassVariantRule(_Section):
@@ -869,6 +869,10 @@ class ProposalSettings(_Section):
     collect: bool = True  # load the suite with the patch in the sandbox
     regenerate: bool = True  # generate the test again using the accepted members
     max_class_tokens: int = Field(default=3000, ge=200)  # larger classes go in as an outline
+    # Lever B (2026-11-23, docs/lever-b-design.md): a helper the new test needs goes on its own
+    # new class, not on an existing base; off until measured.
+    new_class_helpers: bool = False
+    helper_prompt: str = "proposal_helper_v1"
 
 
 class KnowledgeSettings(_Section):
