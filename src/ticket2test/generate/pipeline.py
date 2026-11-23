@@ -49,7 +49,8 @@ from ticket2test.models.plan import Plan
 from ticket2test.models.proposal import Proposal
 from ticket2test.models.retrieval import RetrievalResult
 from ticket2test.proposals import propose_gaps, use_kind
-from ticket2test.proposals.apply import proposal_context, with_proposals
+from ticket2test.proposals.apply import NEW_CLASS, proposal_context, with_proposals
+from ticket2test.proposals.helpers import propose_helpers, split_helper_rows
 from ticket2test.validate.repair import generate_with_repair
 from ticket2test.validate.report import ValidationReport
 from ticket2test.validate.suite import file_findings
@@ -276,17 +277,25 @@ def generate_reusing(
     pieces += [p for p in outcome.attempt_pieces if (p.owner, p.name) not in seen]
     if retrieval.investigation is not None:
         pieces += from_hints(retrieval.investigation.missing)
+    helper_rows: list[tuple[str, MissingPiece]] = []
     if outcome.generated is not None:  # what the model said it needed and left out
         seen = {(p.owner, p.name) for p in pieces}
-        noted = _owned_in_repo(
-            from_hints(outcome.generated.noted_missing, source="noted"), outcome.generated, index
-        )
+        noted = from_hints(outcome.generated.noted_missing, source="noted")
+        if settings.proposals.enabled and settings.proposals.new_class_helpers:
+            noted, helper_rows = split_helper_rows(noted, outcome.generated, index)
+        noted = _owned_in_repo(noted, outcome.generated, index)
         pieces += [p for p in noted if (p.owner, p.name) not in seen]
     outcome.missing = check_pieces(pieces, index, settings)
     gaps = [v for v in outcome.missing if v.status in ("missing", "close_match")]
-    if gaps and settings.proposals.enabled:
+    if (gaps or helper_rows) and settings.proposals.enabled:
         code = outcome.generated.code if outcome.generated else ""
-        outcome.proposals = propose_gaps(gaps, code, index, settings, client, repo_root)
+        outcome.proposals = (
+            propose_gaps(gaps, code, index, settings, client, repo_root) if gaps else []
+        )
+        if helper_rows and outcome.generated is not None:  # lever B: on the new class
+            outcome.proposals += propose_helpers(
+                helper_rows, outcome.generated, index, settings, client
+            )
         accepted = [p for p in outcome.proposals if p.ok]
         if accepted and settings.proposals.regenerate and outcome.generated is not None:
             _regenerate(
@@ -428,6 +437,18 @@ def _regenerate(
         generated = generated.model_copy(update={"reuse_reasons": reasons})
     outcome.generated, outcome.report, outcome.kind = generated, report, second.kind
     outcome.uses_proposals = used
+    helpers = [p for p in used if p.owner_class.startswith(NEW_CLASS)]
+    if helpers:  # new code a person reviews: name it in the checklist
+        lines = [
+            f"New helper `{p.member}` written by the tool for this test (from existing members: "
+            f"{p.rationale or 'see its code'}): check it."
+            for p in helpers
+        ]
+        generated = outcome.generated
+        if generated is not None:
+            outcome.generated = generated.model_copy(
+                update={"review_checklist": [*generated.review_checklist, *lines]}
+            )
     names = ", ".join(p.member for p in used)
     outcome.notes.append(f"generated again with the proposed members; the test uses {names}")
 

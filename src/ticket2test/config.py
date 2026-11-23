@@ -869,6 +869,10 @@ class ProposalSettings(_Section):
     collect: bool = True  # load the suite with the patch in the sandbox
     regenerate: bool = True  # generate the test again using the accepted members
     max_class_tokens: int = Field(default=3000, ge=200)  # larger classes go in as an outline
+    # Lever B (2026-11-23, docs/lever-b-design.md): a helper the new test needs goes on its own
+    # new class, not on an existing base; off until measured.
+    new_class_helpers: bool = False
+    helper_prompt: str = "proposal_helper_v1"
 
 
 class KnowledgeSettings(_Section):
