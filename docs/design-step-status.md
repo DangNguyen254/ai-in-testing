@@ -1253,8 +1253,9 @@ picker helps more where the area has tests than on the cold set (real cold 0.04 
 with the area's pages reachable from `self`, the right member is on a short list.
 **By the keep rule the picker with `soft_gaps` passes on the warm set** (the pairs it lifts
 improve in both runs, none worse, no other criterion falls); it is kept as a candidate and
-goes to the held-out set, which is not built yet (it needs the human's tickets that have a
-test in the codebase).
+goes to the held-out set: the validation set `val.json` (6 real tickets, built 2026-11-18
+from the human's traced tickets), looked at once. (Corrected 2026-11-23: an earlier version of
+this line said the held-out set wasn't built; it was, on 2026-11-18.)
 
 **Lever B, free (2026-11-23, `.scratch/helper_match.py`, `.scratch/helper-match.log`).**
 Missing-piece proposals were already on in R1 (19 made on real pairs, 18 accepted, 13 used by
