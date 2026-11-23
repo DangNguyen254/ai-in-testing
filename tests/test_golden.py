@@ -740,3 +740,25 @@ def test_a_cold_run_resolves_the_reference_in_the_full_index_and_a_new_class_thr
     from ticket2test.eval.reference import _resolution_classes
 
     assert _resolution_classes(new_class, cold).get("TestRulesNew", "").endswith(".BaseTest")
+
+
+def test_runs_record_their_stage_times_and_the_report_shows_them(tmp_path: Path) -> None:
+    """2026-11-23: where a run's minutes go. Each run records seconds per stage and the
+    time spent waiting on the model; the eval's own copy setup only on a pair's first run."""
+    from ticket2test.eval.golden import render_report, run_golden, time_table
+    from ticket2test.llm.fake import FakeLLMClient
+
+    from .test_eval_harness import _DRAFT, ROOT, _draft_reply
+
+    golden_set, settings, one_run = _golden_smoke(tmp_path)
+    report = run_golden(
+        golden_set, ROOT, settings, FakeLLMClient([_draft_reply(_DRAFT), *one_run, *one_run]),
+        2, "timed", tmp_path / "runs",
+    )  # fmt: skip
+    first, second = (r.result.timings for r in report.runs)
+    assert {"draft", "retrieval", "generate", "model calls"} <= set(first)
+    assert "copy index (eval only)" in first and "copy index (eval only)" not in second
+    assert all(v >= 0 for v in first.values())
+    table = time_table(report.runs)
+    assert any(line.startswith("| model calls |") for line in table)
+    assert "Time per run" in render_report(report)

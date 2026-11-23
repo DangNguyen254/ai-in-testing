@@ -37,7 +37,7 @@ from ticket2test.generate.reuse import draft_words, words_of_test
 from ticket2test.index.datafile import layout_of
 from ticket2test.index.indexer import IndexData, update_index
 from ticket2test.index.tokens import split_identifier
-from ticket2test.llm.base import LLMClient, LLMError
+from ticket2test.llm.base import LLMClient, LLMError, LLMRequest, LLMResponse
 from ticket2test.llm.factory import model_name
 from ticket2test.llm.meter import Usage, usage_of
 from ticket2test.models.chunk import Chunk
@@ -95,6 +95,11 @@ class GenerationPairResult(BaseModel):
     llm_calls: int = 0
     usage: Usage | None = None  # metered clients only
     seconds: float = 0.0
+    # Seconds per stage of the run (2026-11-23): draft, retrieval, suite model, picker,
+    # generate (writing, validation, repair, proposals), collect; "model calls" is the time
+    # spent waiting on the model across them; "copy index (eval only)" is the eval's own
+    # setup, on a pair's first run (a real run has no leave-one-out copy to index).
+    timings: dict[str, float] = Field(default_factory=dict)
     judge: JudgeVerdict | None = None
 
 
@@ -384,15 +389,22 @@ def _run_picker(
     client: LLMClient,
     keep_dir: Path | None,
     pair_id: str,
+    timings: dict[str, float] | None = None,
 ) -> tuple[str, int]:
-    """The picker's text for the writer and its model calls; its record kept with the run."""
+    """The picker's text for the writer and its model calls; its record kept with the run.
+    ``timings`` gets the seconds to load or build the suite model and to pick."""
     from ticket2test.generate.picker import pick_members, picker_starts
     from ticket2test.generate.planner import draft_lines
     from ticket2test.suitemodel.cache import model_for
 
+    started = time.monotonic()
     model = model_for(index, settings)
+    loaded = time.monotonic()
     template = retrieval.templates[0].chunk_id if retrieval.templates else None
     picked = pick_members(draft, model, settings, client, picker_starts(draft, model, template))
+    if timings is not None:
+        timings["suite model"] = round(loaded - started, 1)
+        timings["picker"] = round(time.monotonic() - loaded, 1)
     if keep_dir is not None:
         (keep_dir / pair_id).mkdir(parents=True, exist_ok=True)
         (keep_dir / pair_id / "picker.json").write_text(
@@ -429,6 +441,9 @@ def _one(
     result = GenerationPairResult(
         pair_id=pair.id, ticket=pair.ticket, status="failed", expected=pair.expect
     )
+    timed = TimedClient(client)
+    client = timed
+    stage = _Stages(result)
     if prepared is not None:
         used_repo, used_index, linked = prepared
         leave_one_out = True
@@ -442,6 +457,7 @@ def _one(
     if leave_one_out and prepared is None:  # a copy without the linked tests: files, index agree
         used_repo = loo_copy(pair, repo, index, linked, settings, whole=collect)
         used_index, _, _ = update_index(used_repo, loo_settings(settings))
+        stage.done("copy index (eval only)")
     try:
         ticket = normalize(cache.raw_ticket(pair_set, pair, project_root), settings)
         if pair.draft_file:  # reviewed by a person: the same draft every run
@@ -457,9 +473,10 @@ def _one(
         if judge:
             verdict, judge_calls = judge_draft(ticket, drafts, client, settings)
             result.judge, result.llm_calls = verdict, result.llm_calls + judge_calls
+        stage.done("draft")
         if drafts.status != "ok":
             result.status = "insufficient_info"
-            return _finish(result, started)
+            return _finish(result, started, timed)
         primary = next(d for d in drafts.drafts if d.kind == "primary")
         if oracle_area is not None:  # eval.oracle_area: the reviewed draft confirms the area
             primary = primary.model_copy(
@@ -475,6 +492,7 @@ def _one(
         result.test_kind = primary.test_kind
         retrieval = retrieve(ticket, used_index, settings, client, primary)
         result.llm_calls += retrieval.llm_calls
+        stage.done("retrieval")
         if pin_class is not None:  # eval.oracle_template: the reference class's nearest test
             pinned = pin_template(retrieval, used_index, pin_class, primary, settings)
             if capture is not None:
@@ -490,8 +508,10 @@ def _one(
             conventions = f"{conventions}\n\n{given}" if conventions else given
         elif settings.generate.picker.enabled:  # the per-step picker, from the copy's model
             picked_text, picker_calls = _run_picker(
-                primary, retrieval, used_index, settings, client, keep_dir, pair.id
-            )
+                primary, retrieval, used_index, settings, client, keep_dir, pair.id,
+                result.timings,
+            )  # fmt: skip
+            stage.last = time.monotonic()
             result.llm_calls += picker_calls
             if picked_text:
                 conventions = f"{conventions}\n\n{picked_text}" if conventions else picked_text
@@ -506,12 +526,13 @@ def _one(
             repo_root=used_repo,
             conventions=conventions,
         )
+        stage.done("generate")
     except LLMError as exc:
         result.error = str(exc)[:500]
-        return _finish(result, started)
+        return _finish(result, started, timed)
     except Exception as exc:  # one ticket's bug must not lose the whole run
         result.error = f"unexpected {type(exc).__name__}: {exc}"[:500]
-        return _finish(result, started)
+        return _finish(result, started, timed)
 
     result.reuse_kind, result.decided = outcome.kind, outcome.decision.kind
     result.reuse_target, result.reuse_notes = outcome.decision.target, list(outcome.notes)
@@ -532,11 +553,11 @@ def _one(
     ]
     if outcome.kind == "out_of_scope":  # a legacy area: nothing generated
         result.status = "out_of_scope"
-        return _finish(result, started)
+        return _finish(result, started, timed)
     if outcome.generated is None or outcome.report is None:  # covered: nothing generated
         result.status = "covered"
         result.test_ids = [outcome.decision.test_id or ""]
-        return _finish(result, started)
+        return _finish(result, started, timed)
     generated, final = outcome.generated, outcome.report
     result.status = "generated"
     result.llm_calls += generated.attempts  # generation + repairs, or the variant plan
@@ -570,6 +591,7 @@ def _one(
             generated = generated.model_copy(
                 update={"collect_report": collected.model_dump(mode="json")}
             )
+        stage.done("collect")
     if capture is not None:
         capture["generated"], capture["index"] = generated, used_index
     if keep_dir is not None:
@@ -583,7 +605,7 @@ def _one(
                 json.dumps([p.model_dump(mode="json") for p in outcome.proposals], indent=2),
                 encoding="utf-8",
             )
-    return _finish(result, started)
+    return _finish(result, started, timed)
 
 
 def loo_copy(
@@ -682,8 +704,40 @@ def _keep(folder: Path, generated: Any, settings: Settings) -> None:
     (folder / "generated.json").write_text(generated.model_dump_json(indent=2), encoding="utf-8")
 
 
-def _finish(result: GenerationPairResult, started: float) -> GenerationPairResult:
+class TimedClient(LLMClient):
+    """Passes calls on and counts the seconds spent waiting on them."""
+
+    def __init__(self, inner: LLMClient) -> None:
+        self.inner = inner
+        self.seconds = 0.0
+
+    def complete(self, request: LLMRequest) -> LLMResponse:
+        started = time.monotonic()
+        try:
+            return self.inner.complete(request)
+        finally:
+            self.seconds += time.monotonic() - started
+
+
+class _Stages:
+    """Times the stages of one run into ``result.timings``."""
+
+    def __init__(self, result: GenerationPairResult) -> None:
+        self.result = result
+        self.last = time.monotonic()
+
+    def done(self, stage: str) -> None:
+        now = time.monotonic()
+        self.result.timings[stage] = round(self.result.timings.get(stage, 0.0) + now - self.last, 1)
+        self.last = now
+
+
+def _finish(
+    result: GenerationPairResult, started: float, timed: TimedClient | None = None
+) -> GenerationPairResult:
     result.seconds = round(time.monotonic() - started, 1)
+    if timed is not None:
+        result.timings["model calls"] = round(timed.seconds, 1)
     if result.expected == "insufficient_info":
         result.expectation_met = result.status == "insufficient_info"
     elif result.expected == "gap":

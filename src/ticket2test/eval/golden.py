@@ -164,6 +164,7 @@ def run_golden(
     assert index is not None
     prepared: list[tuple[EvalPair, ReferenceFacts | None, Path, set[str]]] = []
     areas: dict[str, tuple[str, str]] = {}  # eval.oracle_area: the reference's folder and base
+    copy_made: dict[str, float] = {}  # seconds to make each pair's copy (eval only)
     for number, pair in enumerate(todo, start=1):
         linked = {manifest_test_to_chunk_id(t) for t in pair.tests} | hidden_tests(pair.hide, index)
         facts = reference_facts(pair.tests, index, settings, linked)
@@ -171,7 +172,9 @@ def run_golden(
             found = reference_area(facts, index)
             if found is not None:
                 areas[pair.id] = found
+        made_started = time.monotonic()
         copy = loo_copy(pair, repo, index, linked, settings, whole=collect)
+        copy_made[pair.id] = time.monotonic() - made_started
         say(f"[{number}/{len(todo)}] {pair.id}: copy without {len(linked)} test(s) ready")
         prepared.append((pair, facts, copy, linked))
     index = None  # the full index isn't needed again: free it before the copies are indexed
@@ -207,7 +210,9 @@ def run_golden(
     done = len(have)
     for pair, facts, copy, linked in prepared:
         say(f"{pair.id}: indexing its copy")
+        copy_started = time.monotonic()
         used_index = update_index(copy, loo_settings(settings))[0]
+        copy_seconds = time.monotonic() - copy_started + copy_made.get(pair.id, 0.0)
         pin = (
             (facts.file_path, facts.class_name)
             if settings.eval.oracle_template and facts is not None and facts.class_name
@@ -276,6 +281,11 @@ def run_golden(
                     result.collect_ok,
                     used_index,
                 )
+                if copy_seconds:  # the eval's own setup, on the pair's first run made
+                    result.timings["copy index (eval only)"] = round(
+                        result.timings.get("copy index (eval only)", 0.0) + copy_seconds, 1
+                    )
+                    copy_seconds = 0.0
                 report.runs.append(
                     GoldenRun(
                         pair_id=pair.id,
@@ -294,6 +304,41 @@ def run_golden(
         gc.collect()
     save()
     return report
+
+
+STAGES = [
+    "copy index (eval only)", "draft", "retrieval", "suite model", "picker", "generate",
+    "collect", "model calls",
+]  # fmt: skip
+
+
+def time_table(runs: list[GoldenRun]) -> list[str]:
+    """Mean seconds per stage over the runs that recorded timings, a pair's first run apart
+    from its later ones (the eval's setup and the caches fill on the first)."""
+    timed = [r for r in runs if r.result.timings]
+    if not timed:
+        return []
+    groups = {
+        "first run": [r for r in timed if r.run == 1],
+        "later runs": [r for r in timed if r.run > 1],
+    }
+    lines = [
+        "",
+        "Time per run, mean seconds (model calls: the waiting on the model, inside the stages):",
+        "",
+        "| Stage | " + " | ".join(f"{g} ({len(rs)})" for g, rs in groups.items()) + " |",
+        "|---|" + "---|" * len(groups),
+    ]
+    for stage in [*STAGES, "total"]:
+        cells = []
+        for rs in groups.values():
+            values = [
+                r.result.seconds if stage == "total" else r.result.timings.get(stage, 0.0)
+                for r in rs
+            ]
+            cells.append(f"{sum(values) / len(values):.0f}" if values else "-")
+        lines.append(f"| {stage} | " + " | ".join(cells) + " |")
+    return lines
 
 
 def _retry(run: GoldenRun) -> bool:
@@ -573,6 +618,7 @@ def render_report(report: GoldenReport) -> str:
             if values
             else f"| {label} | - | 0 |"
         )
+    lines += time_table(report.runs)
     lines += [
         "",
         "Reading C8 with C2/C3: C8 fails -> retrieval missed it; C8 passes but C2/C3 fail -> "

@@ -612,3 +612,22 @@ def test_a_none_answer_gets_a_list_ranked_by_co_use_with_the_picks(
     assert again["candidates"] == ["pages.rules.EditorPage.save"] and again["round"] == "couse"
     # nothing co-used with nothing picked
     assert couse_ranked(model, (), set(), set(), 10) == ()
+
+
+def test_the_model_cache_key_follows_the_files_not_the_index_time(tmp_path: Path) -> None:
+    """2026-11-23: the eval updated each copy's index every run, which stamps a new time, so
+    the suite model was rebuilt every run (about 12 minutes on the real suite)."""
+    from ticket2test.suitemodel.cache import model_source
+
+    root = tmp_path / "repo"
+    for path, text in OUTSIDE_FILES.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(text, encoding="utf-8")
+    settings = Settings.model_validate({"paths": {"cache_dir": str(tmp_path / "cache")}})
+    first = update_index(root, settings)[0]
+    again = update_index(root, settings)[0]
+    assert first is not None and again is not None
+    assert model_source(first) == model_source(again)
+    (root / "tests/test_a.py").write_text(OUTSIDE_FILES["tests/test_a.py"] + "\n# changed\n")
+    changed = update_index(root, settings)[0]
+    assert changed is not None and model_source(changed) != model_source(first)
