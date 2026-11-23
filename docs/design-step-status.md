@@ -1235,6 +1235,19 @@ Next (free): replay the places from each copy's saved model with the run's own s
 count for the reference's page classes whether they were offered at all, at what rank and
 depth; that splits "not offered" from "offered, not routed to" before any change is made.
 
+**The draft step treated every ticket as a bug (found 2026-11-23, by the human, on one
+blind ticket's draft; nothing tuned on it).** `draft_v6` says "turn a bug ticket into draft
+test cases", asks for steps to reproduce, and makes the main draft "reproduce the reported
+problem and verify the fixed behavior"; the questions step (`draft.skeleton: auto`) runs
+whenever a ticket has no explicit steps or expected section (most feature and test-plan
+tickets) and `skeleton_v1` asks what "fixed" looks like (the human's feature test-plan ticket
+got "what failure do you see"). The scope was never bugs only (CLAUDE.md). Unseen so far:
+the eval turns the questions step off, and the training set's drafts went through.
+New, not default: `draft_v7` and `skeleton_v2` (`88cb284`), any ticket kind. Making
+`draft_v7` the default changes every training ticket's draft, so it is measured first (the
+training set's 2 test-plan pairs and its feature-like reverse pairs are where it should
+differ); `skeleton_v2` only runs in real use.
+
 **Correction (2026-11-23): lever A ran on the retired 15-ticket `golden.json`, not the
 training set.** The warm comparison above (`warm-v7` -> `warm-v7-picker`, C2 0.37 -> 0.50) is a
 real measurement but on the old set, whose references were mostly not written for their
