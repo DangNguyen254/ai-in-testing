@@ -594,6 +594,7 @@ def render_report(report: GoldenReport) -> str:
     made = [r.scores for r in report.runs if r.result.status == "generated"]
     means = {
         "calls recall (C2)": "c2_recall",
+        "calls recall, one level down": "c2u_recall",
         "calls and writes recall": "c2w_recall",
         "checks recall": "checks_recall",
         "calls precision": "c2_precision",

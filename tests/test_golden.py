@@ -762,3 +762,43 @@ def test_runs_record_their_stage_times_and_the_report_shows_them(tmp_path: Path)
     table = time_table(report.runs)
     assert any(line.startswith("| model calls |") for line in table)
     assert "Time per run" in render_report(report)
+
+
+def test_c2_one_level_down_counts_a_helper_the_output_wrote_by_its_calls(
+    index: IndexData,
+) -> None:
+    """2026-11-23, lever B: the output moves the reference test's steps into a helper of its
+    own class under another name and calls it. C2 misses the steps; C2 one level down counts
+    them, since the helper makes the same calls."""
+    import ast
+    import textwrap
+
+    from ticket2test.eval.reference import _unfold
+
+    settings = Settings()
+    chunk = next(c for c in index.chunks if c.id == TEMPLATE_CHUNK)
+    code = (STANDIN / chunk.file_path).read_text(encoding="utf-8")
+    facts = reference_facts([REFERENCE], index, settings)
+    assert facts is not None and facts.unfolded >= facts.calls - set()
+    tree = ast.parse(code)
+    cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "TestRules")
+    test = next(
+        f for f in cls.body if isinstance(f, ast.FunctionDef) and f.name == chunk.symbol_name
+    )
+    helper = ast.FunctionDef(
+        name="do_the_steps", args=test.args, body=test.body, decorator_list=[], returns=None,
+        type_comment=None, type_params=[],
+    )  # fmt: skip
+    test.body = [ast.parse("self.do_the_steps()").body[0]]
+    cls.body.append(helper)
+    moved = ast.unparse(ast.fix_missing_locations(tree))
+    names = sorted(set(code.replace("(", " ").replace(".", " ").split()))
+    found = score(_as_generated(index, moved, names), facts, settings, [], True, None, index)
+    assert found.c2_recall < 1.0  # the test itself only calls the helper
+    assert found.c2u_recall == 1.0, found  # its calls, one level down, are all there
+    same = score(_as_generated(index, code, names), facts, settings, [], True, None, index)
+    assert same.c2u_recall == 1.0 and same.c2_recall == 1.0
+
+    fn = ast.parse(textwrap.dedent("def h(self):\n    self.nav.a.open()\n    self.b()\n")).body[0]
+    assert isinstance(fn, ast.FunctionDef)
+    assert _unfold({"h", "x.y"}, {"h": fn}, settings) == {"nav.a.open", "b", "x.y"}

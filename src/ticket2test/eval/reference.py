@@ -62,6 +62,10 @@ class Scores:
     c7: bool = False
     c8: bool = False
     c2_recall: float = 0.0
+    # C2 one level down (2026-11-23, lever B): a call to a method of the test's own class
+    # counts as the calls inside that method, on both sides, so a helper the tool writes under
+    # another name counts when it makes the same calls as the reference's helper.
+    c2u_recall: float = 0.0
     c3_recall: float = 0.0
     c8_helpers: float = 0.0
     c8_blocks: float = 0.0
@@ -114,6 +118,7 @@ class ReferenceFacts:
     # check: scoring resolves the reference here, not in the run's suite copy, where a cold run
     # has hidden the reference's class and its calls would stay as written (2026-11-20).
     keys: tuple[tuple[str, str], ...] = ()
+    unfolded: frozenset[str] = frozenset()  # the calls, own-class helpers replaced by their calls
 
 
 def reference_facts(
@@ -134,6 +139,8 @@ def reference_facts(
     info = record.info if record is not None else None
     cls = next((c for c in info.classes if c.name == first.class_name), None) if info else None
     calls = set().union(*(_calls(_function(c.code), settings) for c in refs))
+    own = {m.name: _function(m.code) for m in cls.methods} if cls else {}
+    unfolded = _unfold(calls, own, settings)
     writes = set().union(*(_writes(_function(c.code)) for c in refs))
     checks = set().union(*(_checked(_function(c.code), settings) for c in refs))
     gone = (hidden or set()) | {c.id for c in refs}
@@ -163,9 +170,10 @@ def reference_facts(
         keys=tuple(
             sorted(
                 (c, call_key(c, first.class_name, full_index))
-                for c in calls | {w.removesuffix("=") for w in writes} | checks
+                for c in calls | unfolded | {w.removesuffix("=") for w in writes} | checks
             )
         ),
+        unfolded=frozenset(unfolded),
         shape=class_shape(
             read_module(full_index, first.file_path) or "", first.class_name, settings
         ),
@@ -294,6 +302,17 @@ def score(
     kept = sum(raw in ref_forms or key in ref_forms for raw, key in gen_pairs)
     found.c2_precision = round(kept / len(gen_pairs), 3) if gen_pairs else 1.0
 
+    helpers = _own_helpers(generated.code, {fn.name for _, fn in new})
+    ref_u = {(c, ref_key(c)) for c in (facts.unfolded or facts.calls)}
+    gen_u = {
+        f
+        for cls, fn in new
+        for c in _unfold(_calls(fn, settings), helpers.get(cls, {}), settings)
+        for f in (c, gen_key(c, cls))
+    }
+    made_u = {pair for pair in ref_u if pair[0] in gen_u or pair[1] in gen_u}
+    found.c2u_recall = round(len(made_u) / len(ref_u), 3) if ref_u else 1.0
+
     classes = {cls for cls, _ in new}
     if facts.new_class_expected:  # a new file next to the reference counts as the right place
         folder = facts.file_path.rsplit("/", 1)[0]
@@ -352,6 +371,7 @@ def score(
     found.sizes = {
         "scaffold": int(facts.shape is not None),
         "c2_recall": len(ref_calls),
+        "c2u_recall": len(ref_u),
         "c2w_recall": both,
         "checks_recall": len(ref_checks),
         "c3_recall": len(ref_paths),
@@ -545,6 +565,33 @@ def _checked(fn: ast.FunctionDef | None, settings: Settings) -> set[str]:
                     found.add(chain)
     # only the longest form of a chain: ``nav.x.count`` read whole, not also ``nav.x``
     return {c for c in found if not any(o != c and o.startswith(c + ".") for o in found)}
+
+
+def _unfold(
+    calls: set[str], methods: dict[str, ast.FunctionDef | None], settings: Settings
+) -> set[str]:
+    """``calls`` with each call of a method in ``methods`` (the test's own class, by name)
+    replaced by the calls inside that method, one level."""
+    out: set[str] = set()
+    for c in calls:
+        fn = methods.get(c) if "." not in c else None
+        out |= _calls(fn, settings) if fn is not None else {c}
+    return out
+
+
+def _own_helpers(code: str, tests: set[str]) -> dict[str, dict[str, ast.FunctionDef | None]]:
+    """Per class of the output: its methods that aren't the new tests (its helpers)."""
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return {}
+    return {
+        node.name: {
+            f.name: f for f in node.body if isinstance(f, ast.FunctionDef) and f.name not in tests
+        }
+        for node in tree.body
+        if isinstance(node, ast.ClassDef)
+    }
 
 
 def _inlined(missing: list[str], gen_calls: set[str], methods: dict[str, str]) -> list[str]:
