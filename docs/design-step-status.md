@@ -1235,6 +1235,26 @@ Next (free): replay the places from each copy's saved model with the run's own s
 count for the reference's page classes whether they were offered at all, at what rank and
 depth; that splits "not offered" from "offered, not routed to" before any change is made.
 
+**Correction (2026-11-23): lever A ran on the retired 15-ticket `golden.json`, not the
+training set.** The warm comparison above (`warm-v7` -> `warm-v7-picker`, C2 0.37 -> 0.50) is a
+real measurement but on the old set, whose references were mostly not written for their
+ticket, and not the cold set's tickets. The co-use run on it (`warm-v7-picker-couse`) was
+stopped at 8 of 30. CLAUDE.md now names `train.json` (warm) and `train-cold-area.json` (cold)
+as the yardstick.
+
+**The picker where the area has tests, on the training set: prediction (2026-11-23, before
+the runs).** `train.json` warm (22 x 2, only the reference hidden), two runs identical but for
+the picker: `train-warm-v7` (R1's settings: generate_v7, repair_v3, area given, area
+scaffold) and `train-warm-v7-picker` (the same plus the picker with `soft_gaps`). Haiku API,
+about 3-4 USD together. Pair by pair:
+- Real C2 recall up **0.05 or more**, 2 or more real pairs better in both runs, none worse
+  (on `golden.json` warm: +0.13, 2 better, none worse).
+- Reverse C2 at least the baseline's; no reverse pair worse in both runs.
+- Checks recall up or flat; C7 within 10 points on each kind.
+Reading: holds -> the picker with soft gaps goes to the held-out set (`val.json`); flat on the
+training set's real pairs -> the golden gain came from that set's references, and the picker
+stays off.
+
 **The co-use round on the cold set: measured (2026-11-23, `cold-v7-picker5`, picker with
 `soft_gaps` and `couse_round`, 43 of 44 generated, ta14 r1 timed out (to re-make);
 `.scratch/picker5-compare.log`).** Pair by pair:
