@@ -2,7 +2,9 @@
 
 ## Start here (2026-11-16)
 
-**Newest (2026-11-22): the picker is paused after four runs; `docs/plan-2026-11-19.md` section 11** says where it stands and the next levers (A: the picker where the area has tests; B: missing-piece proposals; C: another signal than words).
+**Newest (2026-11-24): the picker failed on the training set warm (real C2 0.25 -> 0.19, reverse 0.60 -> 0.48, 2 reverse pairs worse): it stays off, no held-out check. Next: `draft_v7`/`skeleton_v2` become the default (the human: before any further run), then lever B (helpers on the new class) on the cold set, each against a baseline made with the new drafts.**
+
+**2026-11-22: the picker is paused after four runs; `docs/plan-2026-11-19.md` section 11** says where it stands and the next levers (A: the picker where the area has tests; B: missing-piece proposals; C: another signal than words).
 
 **2026-11-19: `docs/plan-2026-11-19.md`** gathers everything validated, the
 experiments pending and the work planned, and is where the next session starts. This file
@@ -1289,6 +1291,25 @@ about 3-4 USD together. Pair by pair:
 Reading: holds -> the picker with soft gaps goes to the held-out set (`val.json`); flat on the
 training set's real pairs -> the golden gain came from that set's references, and the picker
 stays off.
+
+**The picker where the area has tests: measured (2026-11-24, both runs 44 of 44 after the
+timeouts were made again: baseline 3, picker 4; `.scratch/train-warm-remake.log`). The
+prediction fails; the picker stays off.** Pair by pair (better / worse = in both runs):
+
+| Kind | C2 recall base -> picker | better / worse | C2 precision | Checks | C3 recall | C7 |
+|---|---|---|---|---|---|---|
+| real (9) | 0.25 -> **0.19** | 0 / 0 (4 same, 5 mixed) | 0.19 -> 0.13 | 0.33 -> 0.21 | 0.54 -> 0.68 (1 better) | 17/18 -> 16/18 |
+| reverse (11) | 0.60 -> **0.48** | 1 / **2** | 0.63 -> 0.49 | 0.36 -> 0.21 (1 worse) | 0.70 -> 0.70 | 20/22 -> 20/22 |
+| test-plan (2) | 0.35 -> 0.38 | 0 / 0 | 0.35 -> 0.31 | 0.38 -> 0.50 | 0.82 -> 0.77 (1 worse) | 4/4 -> 4/4 |
+
+Against the prediction: real C2 up 0.05 or more (**fails**, down 0.06), 2 or more real pairs
+better (**fails**, 0), none worse (holds); reverse no worse (**fails**, 2 pairs worse in both
+runs, mean down 0.12); checks up or flat (**fails**); C7 within 10 points (holds). Reading:
+where the area's tests are present, the writer already finds its members from the
+neighbours, and the picker's short lists take the place of what the neighbours showed. The
+`golden.json` warm gain (+0.13) came from that set's references. The picker with
+`soft_gaps` stays off; its held-out check is not run. Its code stays (every switch off).
+Means of all 44: C2 0.43 -> 0.35, C2 pass 8 -> 4.
 
 **The co-use round on the cold set: measured (2026-11-23, `cold-v7-picker5`, picker with
 `soft_gaps` and `couse_round`, 43 of 44 generated, ta14 r1 timed out (to re-make);
