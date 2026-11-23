@@ -1235,6 +1235,34 @@ Next (free): replay the places from each copy's saved model with the run's own s
 count for the reference's page classes whether they were offered at all, at what rank and
 depth; that splits "not offered" from "offered, not routed to" before any change is made.
 
+**The co-use round on the cold set: measured (2026-11-23, `cold-v7-picker5`, picker with
+`soft_gaps` and `couse_round`, 43 of 44 generated, ta14 r1 timed out (to re-make);
+`.scratch/picker5-compare.log`).** Pair by pair:
+
+| Kind | C2 recall R1 / v2 / **v5** | v5 vs R1 better / worse | Checks R1 / v2 / v5 | C7 R1 / v5 |
+|---|---|---|---|---|
+| real (9) | 0.04 / 0.20 / **0.09** | 0 / 0 | 0.08 / 0.29 / 0.12 | 0.94 / 0.83 |
+| reverse (11) | 0.19 / 0.22 / **0.24** | 1 (ta19) / 0 | 0.00 / 0.00 / 0.00 | 0.82 / 0.81 |
+
+The co-use round: real pairs 8 slots re-asked, 4 picks, **0** a reference call; reverse 14,
+3, 1. Against the prediction: real C2 0.22 or more (**fails**, 0.09); 4 or more co-use picks
+on real pairs (holds, 4, none a reference call); no pair worse than R1 (holds); C7 within 10
+points (real 11: fails at the edge). **`couse_round` stays off**: what tests call together
+with the picks is the picks' neighbours, not the member the line needs.
+
+The picker's variants on real pairs (v1 0.17, v2 0.20, v3 0.18, v4 0.15, v5 0.09): none
+better or worse than another pair by pair in both runs; on 9 real pairs x 2 runs with small
+C2 per pair, these means differ within noise. What holds across them: above R1 (0.04), never
+a pair worse than R1 with soft gaps.
+
+**Time per run, first measured (2026-11-23, the 32 runs made after the cache fix, report's
+time table).** Mean seconds, a pair's first run / later runs: total 292 / 250; generate
+(writing, validation, repair, proposals) 222 / 214; picker 25 / 25; retrieval 21 / 10; suite
+model 3 / 1 (the cache now holds; before the fix a first run spent about 12 minutes here);
+the eval's copy setup 34 / 0. **Waiting on the model: 226 / 213 s, about 80% of a run**, over
+about 6.5 calls (about 33 s a call through the Claude Code CLI). The code's own work is under
+a minute; the rest is the model calls, so a direct API (seconds a call) is the lever for time.
+
 **Lever A measured: the picker where the area has tests (2026-11-23, `warm-v7` and
 `warm-v7-picker`, golden.json 15 x 2, 30 of 30 each after resumes of 1 and 2 timeouts;
 `.scratch/warm-and-checks.log`).** Pair by pair, `warm-v7` -> `warm-v7-picker`:
