@@ -275,8 +275,12 @@ here" block says where the work is), `docs/design-direction.md` (the decisions m
     Never send a run's output only to a file.
 
 ### The method (don't skip steps)
-1. **Measure first.** The golden set (15 tickets, criteria C1–C8, `eval/reference.py`) is the
-   yardstick. No change is kept because it looks right or fixes one ticket.
+1. **Measure first.** The training set is the yardstick (criteria C1–C8, `eval/reference.py`):
+   `t2t-private/sets/train.json` (22 pairs: 9 real, 11 reverse-written, 2 test-plan; since
+   2026-11-18) warm, and `train-cold-area.json` (the same pairs, the area hidden) cold. The old
+   15-ticket `golden.json` is retired (most of its references weren't written for their
+   ticket): don't run it as a yardstick. No change is kept because it looks right or fixes
+   one ticket.
 2. **Free checks before paid ones.** Most questions can be answered from a report and the
    kept runs with a masked script and no model call. The placement replay records the model's
    replies once and then compares settings for free.
@@ -306,10 +310,11 @@ here" block says where the work is), `docs/design-direction.md` (the decisions m
    went. A change must be a general mechanism justified by a stage-level diagnostic.
 9. **Write the prediction before the run.** Which criterion should move, on which yardstick,
    by about how much, in the status doc and committed before the result is read.
-10. **Three kinds of tickets, three uses.** The golden set (15, several areas, warm; and cold
-    with `.scratch/cold_set.py`: `class` hides the reference's class's other tests, `area`
-    every test file of its folder) is for diagnosis. The **held-out set** (the human's tickets
-    that still have a test in the codebase, mostly one area) confirms a change we already
+10. **Three kinds of tickets, three uses.** The training set (`train.json`, 22, several
+    areas, warm; and cold with `.scratch/cold_set.py`: `class` hides the reference's class's
+    other tests, `area` every test file of its folder: `train-cold-area.json`) is for
+    diagnosis. The **held-out set** (`val.json`, 6 of the human's real tickets that have a
+    test in the codebase) confirms a change we already
     decided to keep: looked at once, a yes or no, never opened for diagnosis. The **blind try**
     (tickets with no test yet, with neighbours and with none) is the last test, judged by the
     code checks and a fixed verdict (`docs/blind-try-rubric.md`). A change is kept only after
