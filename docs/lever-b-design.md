@@ -83,10 +83,10 @@ whether a reviewer accepts a proposed helper.
 
 1. **Helpers go on the new test class** (option a).
 2. **"C2 one level down" is added** as a new column next to C2 (C2 itself unchanged).
-3. Open, with a default: every proposed helper is **flagged in the review checklist** ("new
-   helper, built from these existing members: check it"). Whether the team accepts helpers in
-   a test file, or prefers the steps inline, is asked of the mentor at the first milestone,
-   with one example.
+3. Not a question (the human, 2026-11-23): helpers are normal in the suite, and every
+   generated test is reviewed by a person anyway. The review checklist names each helper the
+   tool wrote, so the reviewer can tell new code (never run yet) from existing helpers the
+   test only calls. Nothing to ask the mentor.
 
 ## The questions as first asked
 
