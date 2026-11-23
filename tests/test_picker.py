@@ -631,3 +631,36 @@ def test_the_model_cache_key_follows_the_files_not_the_index_time(tmp_path: Path
     (root / "tests/test_a.py").write_text(OUTSIDE_FILES["tests/test_a.py"] + "\n# changed\n")
     changed = update_index(root, settings)[0]
     assert changed is not None and model_source(changed) != model_source(first)
+
+
+def test_a_model_saved_under_the_old_key_is_reused_when_it_still_matches(tmp_path: Path) -> None:
+    from ticket2test.suitemodel import cache
+    from ticket2test.suitemodel.store import load_model, save_model
+
+    root = tmp_path / "repo"
+    for path, text in OUTSIDE_FILES.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(text, encoding="utf-8")
+    settings = Settings.model_validate({"paths": {"cache_dir": str(tmp_path / "cache")}})
+    index = update_index(root, settings)[0]
+    assert index is not None
+    model = cache.model_for(index, settings)
+    path = cache.model_path(index, settings)
+    save_model(model, path, "old-key")  # as saved before 2026-11-23
+    built = []
+    real_build = cache.build_suite_model
+    cache.build_suite_model = lambda *a: built.append(1) or real_build(*a)  # type: ignore[assignment]
+    try:
+        again = cache.model_for(index, settings)
+        assert not built and len(again.members) == len(model.members)  # reused, not rebuilt
+        assert load_model(path, cache.model_source(index)) is not None  # re-saved, new key
+        (root / "framework/base.py").write_text(
+            OUTSIDE_FILES["framework/base.py"] + "\n\nclass Extra:\n    pass\n"
+        )
+        changed = update_index(root, settings)[0]
+        assert changed is not None
+        save_model(model, cache.model_path(changed, settings), "old-key")
+        cache.model_for(changed, settings)
+        assert built  # a class more: the old model doesn't match, built again
+    finally:
+        cache.build_suite_model = real_build  # type: ignore[assignment]

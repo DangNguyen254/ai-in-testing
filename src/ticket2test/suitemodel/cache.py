@@ -35,6 +35,22 @@ def model_for(index: IndexData, settings: Settings) -> SuiteModel:
     with _LOCK:
         model = load_model(path, source)
         if model is None:
-            model = build_suite_model(index, settings)
+            older = load_model(path)  # saved under another key (the build time, before)
+            if older is not None and matches(older, index):
+                model = older
+            else:
+                model = build_suite_model(index, settings)
             save_model(model, path, source)
     return model
+
+
+def matches(model: SuiteModel, index: IndexData) -> bool:
+    """The model holds exactly the index's classes, each with exactly its members: a model
+    saved under an older key is reused only when nothing it was built from has changed."""
+    catalog = {q: set(e.members) for q, e in index.catalog.classes.items()}
+    if {c.qualname for c in model.classes} != set(catalog):
+        return False
+    found: dict[str, set[str]] = {q: set() for q in catalog}
+    for m in model.members:
+        found.setdefault(m.owner, set()).add(m.name)
+    return found == catalog
