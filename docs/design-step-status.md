@@ -1247,6 +1247,12 @@ New, not default: `draft_v7` and `skeleton_v2` (`88cb284`), any ticket kind. Mak
 `draft_v7` the default changes every training ticket's draft, so it is measured first (the
 training set's 2 test-plan pairs and its feature-like reverse pairs are where it should
 differ); `skeleton_v2` only runs in real use.
+The prompt review had found it on 2026-11-19 (D1, severity M) and it was left for the slot
+draft step instead of fixed then; that was a mistake. How much reached the runs (free,
+`.scratch/draft_framing.py` on the cached `draft_v6` drafts every training run shared): primary
+drafts with bug words (fix, reproduce, regression, no longer, still, instead, broken): real 3
+of 9, reverse 3 of 11, test-plan 1 of 2; intent framed as a fix: 1, 2, 1. Light and in few
+drafts; every run compared shared the same drafts, so comparisons between runs hold.
 
 **Correction (2026-11-23): lever A ran on the retired 15-ticket `golden.json`, not the
 training set.** The warm comparison above (`warm-v7` -> `warm-v7-picker`, C2 0.37 -> 0.50) is a
