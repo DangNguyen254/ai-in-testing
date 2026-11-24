@@ -2,7 +2,7 @@
 
 ## Start here (2026-11-16)
 
-**Newest (2026-11-24): the picker failed on the training set warm (real C2 0.25 -> 0.19, reverse 0.60 -> 0.48, 2 reverse pairs worse): it stays off, no held-out check. Next: `draft_v7`/`skeleton_v2` become the default (the human: before any further run), then lever B (helpers on the new class) on the cold set, each against a baseline made with the new drafts.**
+**Newest (2026-11-24): three predictions failed.** The picker on the training set warm (real C2 0.25 -> 0.19): off. The new drafts (`draft_v7`/`skeleton_v2`, now the default) on the cold set: real 0.04 -> 0.15 (one pair), reverse 0.19 -> 0.13 with 2 pairs worse. Lever B: 24 helpers written and used on real pairs, real C2 one level down 0.19 -> 0.12: off. Next, free: what the written helpers call against the hidden ones, and why 2 reverse pairs got worse with the new drafts.
 
 **2026-11-22: the picker is paused after four runs; `docs/plan-2026-11-19.md` section 11** says where it stands and the next levers (A: the picker where the area has tests; B: missing-piece proposals; C: another signal than words).
 
@@ -1346,6 +1346,40 @@ area scaffold, proposals on), Haiku API, about 2 USD each.
 Reading: holds -> lever B goes to the held-out set; helpers written but `c2u` flat -> read
 which calls the helpers make against the ceiling's 8 before any change; few helpers written
 -> the writer doesn't list `helper` rows for them (a count of its gap rows says which).
+
+**The two cold runs: measured (2026-11-24; `cold-v8-base` 43 of 44, ta21 r1 timed out twice;
+`cold-v8-helpers` 44 of 44 after 2 re-made; `.scratch/cold-v8.log`, `cold-v8-remake.log`;
+helpers counted with `.scratch/helper_counts.py`).**
+
+*The new drafts (`cold-v8-base` against R1):*
+
+| Kind | C2 | C2 one level down | Checks | C3 recall | C7 |
+|---|---|---|---|---|---|
+| real (9) | 0.04 -> 0.15 (1 better: ta03, 0 worse) | 0.09 -> 0.19 | 0.08 -> 0.25 (ta03) | 0.37 -> 0.50 | 17/18 -> 16/18 |
+| reverse (11) | 0.19 -> 0.13 (1 better, **2 worse**: ta12, ta16) | 0.25 -> 0.18 | 0.00 -> 0.00 | 0.42 -> 0.33 | 18/22 -> **15/22** |
+| test-plan (2) | 0.00 -> 0.00 | 0.24 -> 0.20 | 0.00 -> 0.00 | 0.55 -> 0.50 | 4/4 -> 4/4 |
+
+Against the prediction (within noise, no pair worse, C7 within 10 points): **fails on reverse**
+(2 pairs worse in both runs, C7 down 14 points); real's rise is one pair (ta03). The new drafts
+stay the default: they fix a scope error the human required fixed, not a tuning switch. Open:
+why ta12 and ta16 got worse (a free look at how their drafts changed, before any prompt edit).
+
+*Lever B (`cold-v8-helpers` against `cold-v8-base`):*
+
+| Kind | runs with a helper written and accepted | new-class helpers ok / rejected / used | C2 one level down | C2 | Checks | C7 |
+|---|---|---|---|---|---|---|
+| real (9) | 13 of 18 | 24 / 1 / 24 | 0.19 -> **0.12** (0 better, 0 worse, 2 mixed) | 0.15 -> 0.07 | 0.25 -> 0.12 | 16/18 -> 17/18 |
+| reverse (11) | 11 of 22 | 17 / 1 / 15 | 0.18 -> 0.19 (1 better: ta16) | 0.13 -> 0.15 | 0.00 -> 0.00 | 15/22 -> 17/22 |
+| test-plan (2) | 4 of 4 | 7 / 1 / 7 | 0.20 -> 0.15 | 0.00 -> 0.00 | 0.00 -> 0.00 | 4/4 -> 4/4 |
+
+Against the prediction: helpers written (holds: 24 accepted on real pairs, against 4 or
+more); real `c2u` up 0.05 or more with 2 pairs better (**fails**: down 0.07, no pair better);
+reverse no worse (holds); C7 within 10 points (holds). Proposals on existing classes fell
+(real 20 -> 9 accepted) as helpers took their place. **`proposals.new_class_helpers` stays
+off.** Reading, as written before the run: the tool now writes the missing helpers and the
+test uses them, but the calls inside them are not the ones the reference's helpers make. Next
+(free): compare the calls inside the written helpers with the hidden helpers' calls on the
+ceiling's 8 rebuildable real helpers, before any change.
 
 **The co-use round on the cold set: measured (2026-11-23, `cold-v7-picker5`, picker with
 `soft_gaps` and `couse_round`, 43 of 44 generated, ta14 r1 timed out (to re-make);
