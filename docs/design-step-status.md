@@ -2,6 +2,8 @@
 
 ## Start here (2026-11-16)
 
+**Newest (2026-11-24, branch `style`): "better" now means the team's style, readability included (the human).** Free checks found the class shell the largest style gap (cold real: markers at the reference's level 0 of 88, setup 3 of 18) and comments the only readability gap (the suite comments 7% of its tests, one folder most of them: the rule is "as the area does"). Built, off by default: the skeleton's setup rule fixed, `generate_v8` (the area's docstring/comment habit), `picker.new_area_only`; three pilots (3 tickets each) fixed five bugs of the bundle; the third passed the validators on 6 of 6. Prediction for the bundle below; verdicts later.
+
 **Newest (2026-11-24): three predictions failed.** The picker on the training set warm (real C2 0.25 -> 0.19): off. The new drafts (`draft_v7`/`skeleton_v2`, now the default) on the cold set: real 0.04 -> 0.15 (one pair), reverse 0.19 -> 0.13 with 2 pairs worse. Lever B: 24 helpers written and used on real pairs, real C2 one level down 0.19 -> 0.12: off. Next, free: what the written helpers call against the hidden ones, and why 2 reverse pairs got worse with the new drafts.
 
 **2026-11-22: the picker is paused after four runs; `docs/plan-2026-11-19.md` section 11** says where it stands and the next levers (A: the picker where the area has tests; B: missing-piece proposals; C: another signal than words).
@@ -1394,6 +1396,24 @@ measured yet. Fixed in code: a helper that only raises is not accepted, the row 
 ranked by words, finds nothing to build from in 42 of 46 cases, the same narrowing-by-words
 loss as the picker. A second run with the fix would accept about 4 helpers and come out near
 the baseline: not run. Lever B needs a way to show the helper agent the right chains first.
+
+**The style bundle: prediction (2026-11-24, before the runs; branch `style`).** All on:
+`draft_v7` (default), area given, area scaffold, `generate_v8`, `repair_v3`, proposals on,
+`generate.skeleton` (setup from the writer where the area has tests; not on tests spliced into
+an existing class), `picker.enabled` + `soft_gaps` + `new_area_only`; helpers off. Runs:
+`cold-bundle` (`train-cold-area.json`, 22 x 2) against `cold-v8-base` (same drafts), and
+`warm-bundle` (`train.json`, 22 x 2) against `train-warm-v7` (**old drafts**: the warm
+comparison mixes the draft change in; read as the bundle's level, not one switch's effect).
+About 4 USD. Expected:
+- cold: `scaffold` real up 0.10 or more (0.42), reverse up (0.55); markers at the reference's
+  level on real pairs from 0 of 88 to 20 or more; C2 real no worse than 0.15 (the picker
+  runs here), C7 within 10 points on each kind;
+- warm: most tests go into existing classes, where the skeleton is off: `scaffold` and C2
+  within noise of the baseline (real 0.65, 0.25), C7 within 10 points;
+- both: docstring/comment presence as the area does more often than the baselines
+  (`.scratch/readability_items.py`).
+Reading: holds -> the bundle's outputs go to the verdict (style and readability, blind
+against the baseline's); the code-only parts are then taken apart for free.
 
 **The co-use round on the cold set: measured (2026-11-23, `cold-v7-picker5`, picker with
 `soft_gaps` and `couse_round`, 43 of 44 generated, ta14 r1 timed out (to re-make);
