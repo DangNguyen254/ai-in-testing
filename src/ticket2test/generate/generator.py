@@ -8,6 +8,8 @@ the base entry, re-labelling, and formatting code and data to the suite's style 
 
 from __future__ import annotations
 
+import ast
+import contextlib
 import json
 import re
 import textwrap
@@ -1354,6 +1356,37 @@ def skeleton_shell(
     return conventions_shell(seen, folder, bases)
 
 
+def _shell_imports(shell: Shell, tree: ast.Module, code: str) -> list[str]:
+    """The shell's imports, plus the writer's import of any name its head uses (bases,
+    decorators, markers, setup/teardown) that the shell doesn't import itself (2026-11-25: a
+    kept setup or base lost the import it needed)."""
+    from ticket2test.generate.skeleton import _imports_by_name
+
+    bound: set[str] = set()
+    for line in shell.imports:
+        with contextlib.suppress(SyntaxError):
+            bound |= set(_imports_by_name(ast.parse(line), line))
+    used: set[str] = set()
+    for text in [*shell.bases, *shell.decorators, *shell.marker_texts.values(), *shell.scaffold]:
+        with contextlib.suppress(SyntaxError):
+            parsed = ast.parse(textwrap.dedent(text.lstrip("@")))
+            stored = {
+                n.id
+                for n in ast.walk(parsed)
+                if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)
+            }
+            args = {
+                a.arg
+                for n in ast.walk(parsed)
+                if isinstance(n, ast.arguments)
+                for a in [*n.args, *n.kwonlyargs]
+            }
+            used |= {n.id for n in ast.walk(parsed) if isinstance(n, ast.Name)} - stored - args
+    theirs = _imports_by_name(tree, code)
+    extra = [theirs[r] for r in sorted(used - bound) if r in theirs]
+    return list(dict.fromkeys([*shell.imports, *extra]))
+
+
 def with_skeleton(code: str, setup: GenerationSetup) -> tuple[str, str]:
     """The generated module's test class put into the shell from the suite's conventions:
     the shell's imports, module markers, decorators, class-level markers, bases and
@@ -1393,13 +1426,7 @@ def with_skeleton(code: str, setup: GenerationSetup) -> tuple[str, str]:
     written_bases = tuple(ast.unparse(b) for b in classes[0].bases)
     short = {b.rsplit(".", 1)[-1] for b in written_bases}
     if {b.rsplit(".", 1)[-1] for b in shell.bases} <= short:  # the writer kept it, added others
-        from ticket2test.generate.skeleton import _imports_by_name
-
-        theirs = _imports_by_name(tree, code)
-        extra = [theirs[r] for r in sorted({b.split(".")[0] for b in written_bases}) if r in theirs]
-        shell = replace(
-            shell, bases=written_bases, imports=list(dict.fromkeys([*shell.imports, *extra]))
-        )
+        shell = replace(shell, bases=written_bases)
     if shell.scope == "folder":  # the area has tests: the writer saw how they set up
         from ticket2test.generate.skeleton import _method_text
 
@@ -1410,6 +1437,7 @@ def with_skeleton(code: str, setup: GenerationSetup) -> tuple[str, str]:
             if isinstance(n, ast.FunctionDef) and n.name in own
         ]
         shell = replace(shell, scaffold=written, scaffold_from="the writer (the area has tests)")
+    shell = replace(shell, imports=_shell_imports(shell, tree, code))
     values = marker_values(setup.draft, settings, setup.template_chunk, setup.index)
     indent = settings.style.python.indent_width
     body = place_markers(code, shell, values, settings)

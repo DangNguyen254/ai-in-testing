@@ -296,3 +296,23 @@ def test_the_skeleton_leaves_an_existing_class_and_keeps_the_writers_extra_bases
     assert "class shell from the" in result.generated.notes
     assert "TestRulesDelete(BaseTest, Path)" in result.generated.code
     assert "from pathlib import Path" in result.generated.code  # the kept base's import
+
+
+def test_a_kept_setup_brings_the_import_it_uses(
+    index: IndexData,
+    retrieval: RetrievalResult,
+    tmp_path: Path,
+) -> None:
+    """2026-11-25 (the bundle run): the writer's setup kept by the skeleton used a name only
+    the writer's module imported; the shell now carries that import too."""
+    base = _settings(tmp_path)
+    on = base.model_copy(update={"generate": base.generate.model_copy(update={"skeleton": True})})
+    own = GOOD_CODE.replace(
+        "self.base_setup(fresh_driver=False, policy_wait=True)",
+        "self.base_setup(fresh_driver=bool(Path('.')), policy_wait=True)",
+    )
+    fake = FakeLLMClient([_reply(own)])
+    result = generate_with_repair(_draft(), retrieval, index, on, fake, "f", "f", CONVENTIONS)
+    assert "from the writer" in result.generated.notes
+    assert "bool(Path('.'))" in result.generated.code.replace('"', "'")
+    assert "from pathlib import Path" in result.generated.code
