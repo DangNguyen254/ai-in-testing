@@ -201,6 +201,7 @@ generate:
     max_rows: 40                  # rows of the class's and folder's table shown
   picker:                         # per-step picker: route each line to a place, pick from its real members
     enabled: false
+    new_area_only: false          # only when the confirmed area's folder has no tests
     route_prompt: picker_route_v1
     pick_prompt: picker_pick_v1
     max_places: 60                # places shown for routing

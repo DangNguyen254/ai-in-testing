@@ -448,6 +448,10 @@ class PickerSettings(_Section):
     NONE. The picks go to the writer as given members, NONE as gaps. Off until measured."""
 
     enabled: bool = False
+    # Only for a new area: the picker runs when the confirmed area's folder has no tests
+    # (2026-11-24: on the cold set real C2 0.04 -> about 0.2; where the area has tests it gave
+    # no gain, 2.5 times the time, and 2 reverse pairs worse). Off: it runs whenever enabled.
+    new_area_only: bool = False
     route_prompt: str = "picker_route_v1"
     pick_prompt: str = "picker_pick_v1"
     max_places: int = Field(default=60, ge=1, le=400)  # places shown for routing

@@ -381,6 +381,19 @@ def steps_context(calls: list[str]) -> str:
     )
 
 
+def area_has_tests(draft: TestCaseDraft, index: IndexData) -> bool:
+    """True when the draft's confirmed area folder holds a test (``picker.new_area_only``);
+    with no confirmed area, unknown: True, so the picker stays out."""
+    area = draft.area
+    if area is None or not area.confirmed or not area.folder:
+        return True
+    folder = area.folder.rstrip("/")
+    return any(
+        c.kind == "test" and (c.file_path == folder or c.file_path.startswith(f"{folder}/"))
+        for c in index.chunks
+    )
+
+
 def _run_picker(
     draft: TestCaseDraft,
     retrieval: RetrievalResult,
@@ -506,7 +519,9 @@ def _one(
         if oracle_steps:  # eval.oracle_steps: with the conventions, a piece that is always kept
             given = steps_context(oracle_steps)
             conventions = f"{conventions}\n\n{given}" if conventions else given
-        elif settings.generate.picker.enabled:  # the per-step picker, from the copy's model
+        elif settings.generate.picker.enabled and (
+            not settings.generate.picker.new_area_only or not area_has_tests(primary, used_index)
+        ):  # the per-step picker, from the copy's model
             picked_text, picker_calls = _run_picker(
                 primary, retrieval, used_index, settings, client, keep_dir, pair.id,
                 result.timings,

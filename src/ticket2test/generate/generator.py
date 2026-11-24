@@ -1386,6 +1386,18 @@ def with_skeleton(code: str, setup: GenerationSetup) -> tuple[str, str]:
     if len(classes) != 1 or not classes[0].name.startswith(prefix) or others:
         return code, ""
     name = classes[0].name
+    if shell.scope == "folder":  # the area has tests: the writer saw how they set up
+        from dataclasses import replace
+
+        from ticket2test.generate.skeleton import _method_text
+
+        own = set(settings.generate.scaffold_methods)
+        written = [
+            _method_text(code, n)
+            for n in classes[0].body
+            if isinstance(n, ast.FunctionDef) and n.name in own
+        ]
+        shell = replace(shell, scaffold=written, scaffold_from="the writer (the area has tests)")
     values = marker_values(setup.draft, settings, setup.template_chunk, setup.index)
     indent = settings.style.python.indent_width
     body = place_markers(code, shell, values, settings)

@@ -664,3 +664,20 @@ def test_a_model_saved_under_the_old_key_is_reused_when_it_still_matches(tmp_pat
         assert built  # a class more: the old model doesn't match, built again
     finally:
         cache.build_suite_model = real_build  # type: ignore[assignment]
+
+
+def test_new_area_only_picks_only_where_the_area_folder_has_no_tests(
+    built: tuple[SuiteModel, Settings, object],
+) -> None:
+    """picker.new_area_only (2026-11-24): the picker runs only for a confirmed area whose
+    folder holds no test; an unconfirmed area counts as having tests (the picker stays out)."""
+    from ticket2test.eval.generation import area_has_tests
+
+    _, _, index = built
+    with_tests = DraftArea(folder="tests", base_class="BaseTest", confirmed=True)
+    empty = DraftArea(folder="tests/brand_new", base_class="BaseTest", confirmed=True)
+    guessed = DraftArea(folder="tests/brand_new", base_class="BaseTest", confirmed=False)
+    assert area_has_tests(_draft(area=with_tests), index)  # type: ignore[arg-type]
+    assert not area_has_tests(_draft(area=empty), index)  # type: ignore[arg-type]
+    assert area_has_tests(_draft(area=guessed), index)  # type: ignore[arg-type]
+    assert area_has_tests(_draft(), index)  # type: ignore[arg-type]

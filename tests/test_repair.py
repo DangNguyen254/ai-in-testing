@@ -251,3 +251,24 @@ def test_generate_v8_tells_the_writer_the_areas_docstring_and_comment_habit(
     user = fake.requests[0].messages[1].content
     line = user.split("Docstrings and comments: ", 1)[1].split("\n", 1)[0]
     assert "tests," in line and "% have a docstring" in line and "{{" not in user
+
+
+def test_the_skeleton_keeps_the_writers_setup_where_the_area_has_tests(
+    index: IndexData,
+    retrieval: RetrievalResult,
+    tmp_path: Path,
+) -> None:
+    """2026-11-24: where the folder has tests the writer saw how they set up, and its setup
+    matched the reference more often than the shell's (11 of 18 against 0 of 9 real pairs):
+    the shell keeps the writer's setup/teardown and still places the markers."""
+    base = _settings(tmp_path)
+    on = base.model_copy(update={"generate": base.generate.model_copy(update={"skeleton": True})})
+    own = GOOD_CODE.replace(
+        "self.base_setup(fresh_driver=False, policy_wait=True)",
+        "self.base_setup(fresh_driver=True, policy_wait=False)",
+    )
+    fake = FakeLLMClient([_reply(own)])
+    result = generate_with_repair(_draft(), retrieval, index, on, fake, "f", "f", CONVENTIONS)
+    assert "the folder's conventions" in result.generated.notes
+    assert "fresh_driver=True, policy_wait=False" in result.generated.code
+    assert "from the writer" in result.generated.notes
