@@ -387,10 +387,9 @@ def area_has_tests(draft: TestCaseDraft, index: IndexData) -> bool:
     area = draft.area
     if area is None or not area.confirmed or not area.folder:
         return True
-    folder = area.folder.rstrip("/")
-    return any(
-        c.kind == "test" and (c.file_path == folder or c.file_path.startswith(f"{folder}/"))
-        for c in index.chunks
+    folder = PurePosixPath(area.folder.rstrip("/"))
+    return any(  # the folder itself; a subfolder is another area
+        c.kind == "test" and PurePosixPath(c.file_path).parent == folder for c in index.chunks
     )
 
 

@@ -132,3 +132,21 @@ def test_suite_classes_count_docstrings_and_comments(tmp_path) -> None:  # type:
     tests = [n for n in tree.body[0].body if isinstance(n, ast.FunctionDef)]  # type: ignore[attr-defined]
     c = _habits(tests, _comment_lines(code))
     assert (c["tests"], c["docstring"], c["commented"]) == (3, 1, 2)
+
+
+def test_the_shell_imports_the_names_its_decorator_arguments_use() -> None:
+    """2026-11-24 (the pilot): a decorator's argument may use a name of its own module
+    (``@platforms(Platform.WEB)``); the shell imports it too."""
+    from ticket2test.generate.skeleton import conventions_shell
+
+    s = _seen("tests/rules", ("BaseTest",), {})
+    s.decorators = {"platforms": "@platforms(Platform.WEB)"}
+    s.shape.decorators = ("platforms",)
+    s.imports = {
+        "platforms": "from framework.decorators import platforms",
+        "Platform": "from framework.enums import Platform",
+        "BaseTest": "from framework.base_test import BaseTest",
+    }
+    shell = conventions_shell([s], "tests/rules", ("BaseTest",))
+    assert shell is not None
+    assert "from framework.enums import Platform" in shell.imports

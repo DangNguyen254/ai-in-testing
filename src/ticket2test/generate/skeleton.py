@@ -367,6 +367,11 @@ def conventions_shell(
     else:
         from_ = "none"
     roots = {d.split("(", 1)[0].split(".")[0].lstrip("@") for d in decorators}
+    for text in [*decorators, *texts.values()]:  # names in their arguments too (2026-11-24)
+        with contextlib.suppress(SyntaxError):
+            roots |= {
+                n.id for n in ast.walk(ast.parse(text.lstrip("@"))) if isinstance(n, ast.Name)
+            }
     roots |= {"pytest"} if markers else set()
     roots |= {b.split(".")[0] for b in chosen_bases}
     for method in scaffold:  # names the setup/teardown use

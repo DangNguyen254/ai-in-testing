@@ -272,3 +272,26 @@ def test_the_skeleton_keeps_the_writers_setup_where_the_area_has_tests(
     assert "the folder's conventions" in result.generated.notes
     assert "fresh_driver=True, policy_wait=False" in result.generated.code
     assert "from the writer" in result.generated.notes
+
+
+def test_the_skeleton_leaves_an_existing_class_and_keeps_the_writers_extra_bases(
+    index: IndexData,
+    retrieval: RetrievalResult,
+    tmp_path: Path,
+) -> None:
+    """The pilot (2026-11-24): a test added to a class the suite has keeps that class's shell
+    (the skeleton is for a new class); a new class whose writer kept the shell's base and
+    added another keeps both."""
+    base = _settings(tmp_path)
+    on = base.model_copy(update={"generate": base.generate.model_copy(update={"skeleton": True})})
+    existing = GOOD_CODE.replace("class TestRulesDelete(BaseTest)", "class TestRules(BaseTest)")
+    fake = FakeLLMClient([_reply(existing)])
+    result = generate_with_repair(_draft(), retrieval, index, on, fake, "f", "f", CONVENTIONS)
+    assert "class shell from the" not in result.generated.notes
+    extra = GOOD_CODE.replace(
+        "class TestRulesDelete(BaseTest)", "class TestRulesDelete(BaseTest, object)"
+    )
+    fake = FakeLLMClient([_reply(extra)])
+    result = generate_with_repair(_draft(), retrieval, index, on, fake, "f", "f", CONVENTIONS)
+    assert "class shell from the" in result.generated.notes
+    assert "TestRulesDelete(BaseTest, object)" in result.generated.code

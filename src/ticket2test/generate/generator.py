@@ -1386,9 +1386,15 @@ def with_skeleton(code: str, setup: GenerationSetup) -> tuple[str, str]:
     if len(classes) != 1 or not classes[0].name.startswith(prefix) or others:
         return code, ""
     name = classes[0].name
-    if shell.scope == "folder":  # the area has tests: the writer saw how they set up
-        from dataclasses import replace
+    if setup.index.catalog.class_named(name) is not None:  # an existing class keeps its shell
+        return code, ""
+    from dataclasses import replace
 
+    written_bases = tuple(ast.unparse(b) for b in classes[0].bases)
+    short = {b.rsplit(".", 1)[-1] for b in written_bases}
+    if {b.rsplit(".", 1)[-1] for b in shell.bases} <= short:  # the writer kept it, added others
+        shell = replace(shell, bases=written_bases)
+    if shell.scope == "folder":  # the area has tests: the writer saw how they set up
         from ticket2test.generate.skeleton import _method_text
 
         own = set(settings.generate.scaffold_methods)

@@ -681,3 +681,16 @@ def test_new_area_only_picks_only_where_the_area_folder_has_no_tests(
     assert not area_has_tests(_draft(area=empty), index)  # type: ignore[arg-type]
     assert area_has_tests(_draft(area=guessed), index)  # type: ignore[arg-type]
     assert area_has_tests(_draft(), index)  # type: ignore[arg-type]
+
+
+def test_a_test_in_a_subfolder_does_not_make_the_area_non_empty() -> None:
+    """The area's own folder decides; a subfolder is another area (the pilot, 2026-11-24)."""
+    from types import SimpleNamespace
+
+    from ticket2test.eval.generation import area_has_tests
+
+    index = SimpleNamespace(chunks=[SimpleNamespace(kind="test", file_path="tests/sub/test_x.py")])
+    area = DraftArea(folder="tests", base_class="BaseTest", confirmed=True)
+    assert not area_has_tests(_draft(area=area), index)  # type: ignore[arg-type]
+    sub = DraftArea(folder="tests/sub/", base_class="BaseTest", confirmed=True)
+    assert area_has_tests(_draft(area=sub), index)  # type: ignore[arg-type]
