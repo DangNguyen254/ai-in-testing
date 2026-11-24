@@ -55,3 +55,80 @@ def test_a_shell_with_markers_on_each_method_matches_less() -> None:
     # bases, decorators and setup match; 2 of 4 markers at the same level
     assert shape_match(output, reference) == round((1 + 1 + 0.5 + 1) / 4, 3)
     assert shape_match(None, reference) == 0.0
+
+
+def _seen(folder: str, bases: tuple[str, ...], scaffold: dict[str, str], **habits: int):  # type: ignore[no-untyped-def]
+    from collections import Counter
+
+    from ticket2test.generate.skeleton import ClassShape, _Seen
+
+    return _Seen(
+        folder=folder,
+        shape=ClassShape(bases=bases, scaffold=frozenset(scaffold)),
+        decorators={},
+        marks={},
+        scaffold=scaffold,
+        imports={},
+        habits=Counter(habits),
+    )
+
+
+def test_setup_follows_the_scopes_classes_on_the_same_base_none_counting() -> None:
+    """2026-11-24: setup/teardown is what most classes on the same bases do, the folder's
+    first, and "no setup" is a form too (counting only classes that have one, suite-wide,
+    gave every shell a setup)."""
+    from ticket2test.generate.skeleton import conventions_shell
+
+    setup = {"setup": "def setup(self):\n   super().setup()"}
+    seen = [
+        _seen("tests/rules", ("BaseTest",), {}),
+        _seen("tests/rules", ("BaseTest",), {}),
+        _seen("tests/rules", ("BaseTest",), setup),
+        _seen("tests/other", ("BaseTest",), setup),
+        _seen("tests/other", ("BaseTest",), setup),
+        _seen("tests/other", ("BaseTest",), setup),
+    ]
+    shell = conventions_shell(seen, "tests/rules", ("BaseTest",))
+    assert shell is not None and shell.scaffold == [] and shell.scaffold_from == "none"
+    shell = conventions_shell(seen, "tests/new", ("BaseTest",))  # no tests there: the suite
+    assert shell is not None and shell.scaffold == [setup["setup"]]
+
+
+def test_the_habit_line_follows_the_folder_else_the_suite() -> None:
+    """generate_v8 (2026-11-24): the writer is told how the area's tests use docstrings and
+    comments; with no tests in the folder, the suite's habit."""
+    from ticket2test.generate.skeleton import habits_text
+
+    seen = [
+        _seen("tests/rules", ("B",), {}, tests=4, docstring=3, numbered=2, commented=3),
+        _seen("tests/other", ("B",), {}, tests=16, docstring=1, numbered=0, commented=0),
+    ]
+    rules = habits_text(seen, "tests/rules")
+    assert "this area's 4 tests, 75% have a docstring" in rules
+    assert "numbered list of the steps" in rules and "a short comment before each" in rules
+    suite = habits_text(seen, "tests/new")
+    assert "the suite's 20 tests" in suite
+    assert "no docstring unless" in suite and "no comments unless" in suite
+    assert "no tests to follow" in habits_text([], None)
+
+
+def test_suite_classes_count_docstrings_and_comments(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import ast
+
+    from ticket2test.generate.skeleton import _comment_lines, _habits
+
+    code = (
+        "class TestA:\n"
+        "   def test_one(self):\n"
+        '      """1. open\n      2. save"""\n'
+        "      # open the page\n"
+        "      self.a()\n\n"
+        "   def test_two(self):\n"
+        "      self.b()  # inline\n\n"
+        "   def test_three(self):\n"
+        "      self.c()\n"
+    )
+    tree = ast.parse(code)
+    tests = [n for n in tree.body[0].body if isinstance(n, ast.FunctionDef)]  # type: ignore[attr-defined]
+    c = _habits(tests, _comment_lines(code))
+    assert (c["tests"], c["docstring"], c["commented"]) == (3, 1, 2)

@@ -233,3 +233,21 @@ def test_the_skeleton_writes_the_shell_from_the_suites_conventions(
     assert result.report.ok, [f.render() for f in result.report.errors]
     line = fake.requests[0].messages[1].content.split("Markers for each test method:")[1]
     assert "component" not in line.split("\n")[0] and "priority" in line.split("\n")[0]
+
+
+def test_generate_v8_tells_the_writer_the_areas_docstring_and_comment_habit(
+    index: IndexData,
+    retrieval: RetrievalResult,
+    tmp_path: Path,
+) -> None:
+    """generate_v8 (2026-11-24): one line with how the folder's tests (else the suite's) use
+    docstrings and comments, so the test reads like its neighbours."""
+    base = _settings(tmp_path)
+    v8 = base.model_copy(
+        update={"generate": base.generate.model_copy(update={"prompt_version": "generate_v8"})}
+    )
+    fake = FakeLLMClient([_reply()])
+    generate_with_repair(_draft(), retrieval, index, v8, fake, "f", "f", CONVENTIONS)
+    user = fake.requests[0].messages[1].content
+    line = user.split("Docstrings and comments: ", 1)[1].split("\n", 1)[0]
+    assert "tests," in line and "% have a docstring" in line and "{{" not in user

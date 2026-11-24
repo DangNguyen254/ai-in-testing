@@ -32,6 +32,7 @@ from ticket2test.generate.newarea import area_facts, import_line, with_area_base
 from ticket2test.generate.skeleton import (
     Shell,
     conventions_shell,
+    habits_text,
     place_markers,
     render_shell,
     suite_classes,
@@ -189,6 +190,8 @@ def prepare_generation(
         "context": context_scrub.text,
     }
     redacted = 0
+    if "{{habits}}" in prompt.user:  # from generate_v8 on: the area's docstring/comment habit
+        values["habits"] = area_habits(template_chunk, index, settings, area)
     if "{{area}}" in prompt.user:  # from generate_v7 on: the confirmed area as facts
         area_scrub = scrub(area_facts(area[0], index, area[1]) if area else NO_AREA)
         values["area"] = area_scrub.text
@@ -1310,6 +1313,26 @@ def _markers_text(
 _SEEN: dict[tuple[str, str], list] = {}  # type: ignore[type-arg]
 
 
+def _seen(index: IndexData, settings: Settings) -> list:  # type: ignore[type-arg]
+    key = (index.repo_root, index.built_at.isoformat())
+    if key not in _SEEN:
+        _SEEN.clear()  # one index at a time
+        _SEEN[key] = suite_classes(index, settings)
+    return _SEEN[key]
+
+
+def area_habits(
+    template: Chunk,
+    index: IndexData,
+    settings: Settings,
+    area: tuple[ClassEntry, str] | None,
+) -> str:
+    """The docstring/comment habit of the new test's folder (the confirmed area's, else the
+    borrowed test's), or the suite's when that folder has no tests."""
+    folder = area[1] if area else str(PurePosixPath(template.file_path).parent)
+    return habits_text(_seen(index, settings), folder)
+
+
 def skeleton_shell(
     template: Chunk,
     index: IndexData,
@@ -1318,10 +1341,7 @@ def skeleton_shell(
 ) -> Shell | None:
     """The shell for a new test class: the conventions of its folder (the confirmed area's,
     else the borrowed test's), on the area's base (else the borrowed class's bases)."""
-    key = (index.repo_root, index.built_at.isoformat())
-    if key not in _SEEN:
-        _SEEN.clear()  # one index at a time
-        _SEEN[key] = suite_classes(index, settings)
+    seen = _seen(index, settings)
     folder = area[1] if area else str(PurePosixPath(template.file_path).parent)
     bases: tuple[str, ...] | None = (area[0].name,) if area else None
     if bases is None:
@@ -1331,7 +1351,7 @@ def skeleton_shell(
             next((c for c in info.classes if c.name == template.class_name), None) if info else None
         )
         bases = tuple(cls.bases) if cls else None
-    return conventions_shell(_SEEN[key], folder, bases)
+    return conventions_shell(seen, folder, bases)
 
 
 def with_skeleton(code: str, setup: GenerationSetup) -> tuple[str, str]:

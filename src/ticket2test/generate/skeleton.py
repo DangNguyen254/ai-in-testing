@@ -12,6 +12,10 @@ from __future__ import annotations
 
 import ast
 import contextlib
+import io
+import re
+import tokenize
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -142,6 +146,7 @@ class _Seen:
     scaffold: dict[str, str]  # setup/teardown name -> source, as written in the class
     imports: dict[str, str]  # bound name -> import statement of the module
     where: str = ""  # "path::Class", to leave one class out
+    habits: Counter[str] = field(default_factory=Counter)  # its test methods' docs/comments
 
 
 @dataclass
@@ -189,6 +194,7 @@ def suite_classes(index: IndexData, settings: Settings) -> list[_Seen]:
         except SyntaxError:
             continue
         imports = _imports_by_name(tree, code)
+        comment_lines = _comment_lines(code)
         module_texts = {
             name: ast.get_source_segment(code, node) or ""
             for node in module_marks(tree)
@@ -221,9 +227,69 @@ def suite_classes(index: IndexData, settings: Settings) -> list[_Seen]:
                     scaffold={m.name: _method_text(code, m) for m in methods if m.name in scaffold},
                     imports=imports,
                     where=f"{path}::{cls.name}",
+                    habits=_habits(
+                        [m for m in methods if m.name.startswith(tprefix)], comment_lines
+                    ),
                 )
             )
     return seen
+
+
+_NUMBERED = re.compile(r"^\s*\d+[.)]\s", re.M)
+
+
+def _comment_lines(code: str) -> set[int]:
+    """The line numbers holding a comment."""
+    try:
+        toks = tokenize.generate_tokens(io.StringIO(code).readline)
+        return {t.start[0] for t in toks if t.type == tokenize.COMMENT}
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        return set()
+
+
+def _habits(tests: list[ast.FunctionDef], comment_lines: set[int]) -> Counter[str]:
+    """How a class's test methods are written for a reader: docstrings, numbered docstrings,
+    comments inside the body."""
+    c: Counter[str] = Counter()
+    for fn in tests:
+        doc = ast.get_docstring(fn) or ""
+        c["tests"] += 1
+        c["docstring"] += bool(doc)
+        c["numbered"] += bool(_NUMBERED.search(doc))
+        c["commented"] += any(fn.lineno < n <= (fn.end_lineno or fn.lineno) for n in comment_lines)
+    return c
+
+
+def habits_text(seen: list[_Seen], folder: str | None) -> str:
+    """How the tests of ``folder`` (the suite's, when it has none) use docstrings and comments,
+    as a line for the writer: the area's habit is the style to follow, for a reader who
+    maintains the test (the human, 2026-11-24: style includes being easy to read and keep)."""
+    scope = [s for s in seen if folder is not None and s.folder == folder]
+    where = "this area's"
+    if not scope:
+        scope, where = list(seen), "the suite's"
+    c: Counter[str] = Counter()
+    for s in scope:
+        c.update(s.habits)
+    n = c["tests"]
+    if not n:
+        return "no tests to follow: a short docstring only when the steps are not obvious"
+    doc = (
+        "write a docstring" if c["docstring"] * 2 > n else "no docstring unless the test needs one"
+    )
+    if c["docstring"] * 2 > n and c["numbered"] * 2 > c["docstring"]:
+        doc = "write a docstring as a short numbered list of the steps"
+    comment = (
+        "a short comment before each group of steps"
+        if c["commented"] * 2 > n
+        else "no comments unless a step needs explaining"
+    )
+    pct = {k: round(100 * c[k] / n) for k in ("docstring", "numbered", "commented")}
+    return (
+        f"of {where} {n} tests, {pct['docstring']}% have a docstring "
+        f"({pct['numbered']}% a numbered list of steps) and {pct['commented']}% have "
+        f"comments in the body: {doc}; {comment}."
+    )
 
 
 def _method_text(code: str, fn: ast.FunctionDef) -> str:
@@ -283,7 +349,11 @@ def conventions_shell(
         )
         markers[marker] = levels.most_common(1)[0][0]
     texts = {m: _most([s.marks.get(m, "") for s in scope]) or "" for m in markers}
-    on_base = [s for s in seen if s.shape.bases == chosen_bases and s.scaffold]
+    # Setup/teardown: what most classes on the same bases do, those of the scope first, and
+    # "none" counts as a form (2026-11-24: counting only classes that have one, suite-wide,
+    # gave every shell a setup; the shell's setup matched the reference on 0 of 9 real pairs).
+    in_scope = [s for s in scope if s.shape.bases == chosen_bases]
+    on_base = in_scope or [s for s in seen if s.shape.bases == chosen_bases]
     source, from_ = (on_base, "same base") if on_base else (scope, "scope")
     forms = Counter(tuple(sorted(s.scaffold)) for s in source)
     scaffold: list[str] = []
