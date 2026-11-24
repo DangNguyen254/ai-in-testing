@@ -1381,6 +1381,20 @@ test uses them, but the calls inside them are not the ones the reference's helpe
 (free): compare the calls inside the written helpers with the hidden helpers' calls on the
 ceiling's 8 rebuildable real helpers, before any change.
 
+**Why lever B didn't move C2: the helpers were stubs (2026-11-24, free;
+`.scratch/helper_calls.py`, `.scratch/helper-calls.log`).** Of the 46 accepted new-class
+helpers in `cold-v8-helpers`, **42 only raise `NotImplementedError("NEEDS: ...")`** (the prompt
+allows it where no listed member does a part); the code check passed them (they use only
+existing names) and the test was written again calling them. The 24 on real pairs make 29
+calls in all, 2 through `self.`; none is a call a hidden helper makes, and no hidden helper
+(rebuildable or not) has a call made by a written helper. So the run measured tests that
+hand their steps to empty methods, not helpers built from the bases: lever B is not
+measured yet. Fixed in code: a helper that only raises is not accepted, the row stays a gap
+(no extra call). Reading: the helper agent, shown the bases' members (60 at most) and 25 chains
+ranked by words, finds nothing to build from in 42 of 46 cases, the same narrowing-by-words
+loss as the picker. A second run with the fix would accept about 4 helpers and come out near
+the baseline: not run. Lever B needs a way to show the helper agent the right chains first.
+
 **The co-use round on the cold set: measured (2026-11-23, `cold-v7-picker5`, picker with
 `soft_gaps` and `couse_round`, 43 of 44 generated, ta14 r1 timed out (to re-make);
 `.scratch/picker5-compare.log`).** Pair by pair:
