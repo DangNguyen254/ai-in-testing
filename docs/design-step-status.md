@@ -1415,6 +1415,41 @@ About 4 USD. Expected:
 Reading: holds -> the bundle's outputs go to the verdict (style and readability, blind
 against the baseline's); the code-only parts are then taken apart for free.
 
+**The style bundle: measured (2026-11-25; `cold-bundle` and `warm-bundle`, 44 of 44 each
+after 5 timeouts were made again; `.scratch/bundle*.log`; shell items
+`.scratch/scaffold_items.py`, habits `.scratch/habit_match.py`).**
+
+Cold (against `cold-v8-base`, same drafts):
+
+| Kind | scaffold | markers at the reference's level | C2 | C7 | docstring and comments as the area |
+|---|---|---|---|---|---|
+| real (9) | 0.42 -> **0.53** (6 better, 0 worse) | 0 -> **38** of 88 | 0.15 -> 0.16 | 16/18 -> **18/18** | 4 -> **12** of 18 |
+| reverse (11) | 0.58 -> 0.64 (8 better, **3 worse**) | 6 -> 39 of 106 | 0.13 -> 0.17 | 15/22 -> 18/22 | 14/21 -> 18/22 |
+| test-plan (2) | 0.25 -> 0.40 (2 better) | | 0.00 -> 0.00 | 4/4 -> 4/4 | 2 -> **0** of 4 |
+
+Warm (against `train-warm-v7`, old drafts):
+
+| Kind | scaffold | C2 | C7 | docstring and comments as the area |
+|---|---|---|---|---|
+| real (9) | 0.65 -> 0.67 (0 / 0) | 0.25 -> 0.28 | 17/18 -> **15/18** | 8 -> **18** of 18 |
+| reverse (11) | 0.72 -> 0.73 | 0.60 -> 0.64 | 20/22 -> 20/22 | 16 -> 20 of 22 |
+| test-plan (2) | 0.80 -> 0.80 | 0.35 -> 0.35 | 4/4 -> 4/4 | 0 -> 4 of 4 |
+
+Against the prediction: cold scaffold real +0.11 (holds), markers 38 (holds, 20 or more), C2
+no worse (holds), C7 within 10 points (holds, better); warm scaffold and C2 within noise
+(hold); habits as the area more often (holds, except cold test-plan: the suite's habit, used
+when the area is hidden, is the wrong guess for the test-plan areas); **warm C7 real 17 -> 15
+fails** (11 points): both t05 runs, a new class whose kept setup and base lost the writer's
+imports. Fixed in code (`06acdd6`: the shell imports any name its head uses from the writer's
+module); one t05 check run. Other costs: cold setup same as the reference 3 -> 0 of 18
+(the suite's setup convention, area hidden), C3 precision down a little (cold reverse 0.41 ->
+0.29, warm real 0.75 -> 0.48 over more runs). Readability note: the area's tests rarely
+comment (0 of 22 reference folders comment most tests; 7 give most a docstring); the
+references written for these tickets comment more than their areas do.
+Reading: the bundle's style is better where the area is hidden and the same or better where
+it has tests; it goes to the verdict (`docs/style-verdict-v2-prompt.md`), blind against the
+baselines.
+
 **The co-use round on the cold set: measured (2026-11-23, `cold-v7-picker5`, picker with
 `soft_gaps` and `couse_round`, 43 of 44 generated, ta14 r1 timed out (to re-make);
 `.scratch/picker5-compare.log`).** Pair by pair:
