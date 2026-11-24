@@ -1441,7 +1441,7 @@ no worse (holds), C7 within 10 points (holds, better); warm scaffold and C2 with
 when the area is hidden, is the wrong guess for the test-plan areas); **warm C7 real 17 -> 15
 fails** (11 points): both t05 runs, a new class whose kept setup and base lost the writer's
 imports. Fixed in code (`06acdd6`: the shell imports any name its head uses from the writer's
-module); one t05 check run. Other costs: cold setup same as the reference 3 -> 0 of 18
+module); the t05 check (`bundle-t05-check`): run 1 passes the validators with the skeleton and the writer's setup (scaffold 0.75); run 2 timed out on the model. Other costs: cold setup same as the reference 3 -> 0 of 18
 (the suite's setup convention, area hidden), C3 precision down a little (cold reverse 0.41 ->
 0.29, warm real 0.75 -> 0.48 over more runs). Readability note: the area's tests rarely
 comment (0 of 22 reference folders comment most tests; 7 give most a docstring); the
