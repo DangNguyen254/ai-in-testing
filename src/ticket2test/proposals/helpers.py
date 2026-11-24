@@ -35,6 +35,28 @@ from ticket2test.style.python import FormatError, format_python
 
 _MAX_INHERITED = 60
 _MAX_CHAINS = 25
+STUB_FINDING = "no listed member does the step: the helper would only raise; kept as a gap"
+
+
+def is_stub(code: str) -> bool:
+    """True when the helper does nothing but raise (``NotImplementedError("NEEDS: ...")``):
+    accepted, it would only move the test's placeholder into a method (2026-11-24: 42 of 46
+    accepted helpers on the cold set were such stubs, and the tests called them instead of
+    keeping their steps). A helper with real calls and a NEEDS raise for one part is kept."""
+    try:
+        tree = ast.parse(textwrap.dedent(code).strip("\n"))
+    except SyntaxError:
+        return False
+    fn = next((n for n in tree.body if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef)), None)
+    if fn is None:
+        return False
+    body = [
+        s
+        for s in fn.body
+        if not (isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant))
+        and not isinstance(s, ast.Pass)
+    ]
+    return bool(body) and all(isinstance(s, ast.Raise) for s in body)
 
 
 def split_helper_rows(
@@ -153,6 +175,9 @@ def _one(
         proposal.attempts += result.attempts
         reply = result.value
         proposal.code, proposal.rationale = reply.code, reply.rationale
+        if is_stub(reply.code):  # nothing listed does the step: the row stays a gap
+            proposal.findings = [STUB_FINDING]
+            return proposal
         findings = _check(reply.code, proposal, before, class_name, base, own, index, settings)
         if reply.kind != "method":
             findings.append("a helper of the test class is a method, called where the step is")

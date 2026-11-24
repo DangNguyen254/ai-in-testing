@@ -404,6 +404,37 @@ def test_a_helper_for_the_new_class_is_checked_and_repaired(
     assert "New page-object/helper members" not in text
 
 
+def test_a_helper_that_only_raises_is_not_accepted(index: IndexData, tmp_path: Path) -> None:
+    """A helper whose body only raises NotImplementedError("NEEDS: ...") is a placeholder in a
+    method: not accepted, no repair round, the row stays a gap. One with real calls and a
+    NEEDS raise for one part is still checked as usual."""
+    from ticket2test.proposals.helpers import STUB_FINDING, is_stub, propose_helpers
+
+    stub = (
+        'def open_rule_editor(self, name):\n    """Open it."""\n'
+        '    raise NotImplementedError("NEEDS: open the rule editor")\n'
+    )
+    part = (
+        "def open_rule_editor(self, name):\n    self.nav.rules.list.open(name)\n"
+        '    raise NotImplementedError("NEEDS: pick the tab")\n'
+    )
+    assert is_stub(stub) and not is_stub(part)
+    assert not is_stub("def f(self):\n    pass\n")
+    reply = json.dumps(
+        {"member": "open_rule_editor", "kind": "method", "code": stub, "rationale": "none"}
+    )
+    client = FakeLLMClient([reply])
+    settings = _settings(tmp_path, new_class_helpers=True)
+    settings = settings.model_copy(
+        update={"paths": settings.paths.model_copy(update={"prompts_dir": REPO_ROOT / "prompts"})}
+    )
+    [proposal] = propose_helpers(
+        [("TestNewArea", _row("TestNewArea"))], _new_generated(), index, settings, client
+    )
+    assert not proposal.ok and proposal.findings == [STUB_FINDING]
+    assert len(client.requests) == 1
+
+
 def test_the_pipeline_proposes_a_helper_on_the_new_class_and_writes_the_test_again(
     index: IndexData, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
