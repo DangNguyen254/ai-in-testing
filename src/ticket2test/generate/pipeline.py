@@ -217,8 +217,13 @@ def _generate_reusing(
                         return None
                     return patched, validate_patch(patched, index, settings, repo_root, draft)
 
+                # the class exists and keeps its shell: only the methods are spliced in, so the
+                # skeleton (which moves markers off the methods into a new shell) stays out
+                no_shell = settings.model_copy(
+                    update={"generate": settings.generate.model_copy(update={"skeleton": False})}
+                )
                 repaired = generate_with_repair(
-                    draft, steered, index, settings, client, provider, model, conventions,
+                    draft, steered, index, no_shell, client, provider, model, conventions,
                     check=in_class,
                 )  # fmt: skip
                 outcome.attempt_pieces = list(repaired.attempt_pieces)

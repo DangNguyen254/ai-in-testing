@@ -1393,7 +1393,13 @@ def with_skeleton(code: str, setup: GenerationSetup) -> tuple[str, str]:
     written_bases = tuple(ast.unparse(b) for b in classes[0].bases)
     short = {b.rsplit(".", 1)[-1] for b in written_bases}
     if {b.rsplit(".", 1)[-1] for b in shell.bases} <= short:  # the writer kept it, added others
-        shell = replace(shell, bases=written_bases)
+        from ticket2test.generate.skeleton import _imports_by_name
+
+        theirs = _imports_by_name(tree, code)
+        extra = [theirs[r] for r in sorted({b.split(".")[0] for b in written_bases}) if r in theirs]
+        shell = replace(
+            shell, bases=written_bases, imports=list(dict.fromkeys([*shell.imports, *extra]))
+        )
     if shell.scope == "folder":  # the area has tests: the writer saw how they set up
         from ticket2test.generate.skeleton import _method_text
 

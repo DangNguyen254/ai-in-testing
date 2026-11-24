@@ -289,9 +289,10 @@ def test_the_skeleton_leaves_an_existing_class_and_keeps_the_writers_extra_bases
     result = generate_with_repair(_draft(), retrieval, index, on, fake, "f", "f", CONVENTIONS)
     assert "class shell from the" not in result.generated.notes
     extra = GOOD_CODE.replace(
-        "class TestRulesDelete(BaseTest)", "class TestRulesDelete(BaseTest, object)"
+        "class TestRulesDelete(BaseTest)", "class TestRulesDelete(BaseTest, Path)"
     )
     fake = FakeLLMClient([_reply(extra)])
     result = generate_with_repair(_draft(), retrieval, index, on, fake, "f", "f", CONVENTIONS)
     assert "class shell from the" in result.generated.notes
-    assert "TestRulesDelete(BaseTest, object)" in result.generated.code
+    assert "TestRulesDelete(BaseTest, Path)" in result.generated.code
+    assert "from pathlib import Path" in result.generated.code  # the kept base's import
