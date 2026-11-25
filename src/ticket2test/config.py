@@ -889,6 +889,13 @@ class ProposalSettings(_Section):
     # its own new class, not on an existing base; off until measured.
     new_class_helpers: bool = False
     helper_prompt: str = "proposal_helper_v1"
+    # What the helper writer is shown besides the class's inherited members (2026-11-25):
+    # "chains", page-object chains ranked by the gap's words (lever B as first built); or
+    # "near_base", the framework code the area's base classes already use, ordered by how much
+    # the base relies on it and by the gap's words (on the cold set this held 8 of 13 real
+    # helpers' framework calls in a top 20; words over all framework code held none).
+    helper_candidates: Literal["chains", "near_base"] = "chains"
+    helper_candidate_count: int = Field(default=20, ge=1)
 
 
 class KnowledgeSettings(_Section):

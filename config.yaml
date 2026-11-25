@@ -415,6 +415,8 @@ proposals:                       # agent 2: propose a missing member as a separa
   max_class_tokens: 3000         # a larger class goes into the prompt as an outline
   new_class_helpers: false       # lever B: a helper the new test needs goes on its new class
   helper_prompt: proposal_helper_v1
+  helper_candidates: chains       # chains | near_base: what the base already uses, by reliance and words
+  helper_candidate_count: 20
 
 paths:
   output_dir: output

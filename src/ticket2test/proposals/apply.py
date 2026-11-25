@@ -45,7 +45,8 @@ def proposal_context(proposals: list[Proposal]) -> str:
     ]
     helpers = [
         f"`{p.member}`, for the new test class `{p.owner_class.removeprefix(NEW_CLASS)}`: put "
-        f"this method in that class as it is, and call `self.{p.member}(...)` where the step "
+        f"this method in that class as it is (any import lines at the top of its body go to "
+        f"the module's imports instead), and call `self.{p.member}(...)` where the step "
         f"needs it, instead of a NEEDS placeholder:\n```python\n{p.code.strip()}\n```"
         for p in proposals
         if p.ok and p.owner_class.startswith(NEW_CLASS)

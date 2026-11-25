@@ -107,6 +107,15 @@ def _unknown_names(
         local |= {
             n.id for n in ast.walk(fn) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)
         }
+        # an import inside the member binds its name only when the suite defines that name
+        for node in ast.walk(fn):
+            if isinstance(node, ast.ImportFrom) and node.module:
+                exported = set(catalog.module_exports.get(node.module, []))
+                for alias in node.names:
+                    if alias.name in exported:
+                        local.add(alias.asname or alias.name)
+                    else:
+                        unknown.add(f"{node.module}.{alias.name}")
         for node in ast.walk(fn):
             if (
                 isinstance(node, ast.Attribute)

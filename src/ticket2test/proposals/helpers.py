@@ -151,7 +151,7 @@ def _one(
     except (SyntaxError, StopIteration) as exc:
         proposal.findings = [f"the new class can't be read: {exc}"]
         return proposal
-    user = _user_text(prompt, class_name, piece, before, base, index)
+    user = _user_text(prompt, class_name, piece, before, base, index, settings)
     messages = [Message(role="system", content=prompt.system), Message(role="user", content=user)]
     for _ in range(settings.proposals.max_repairs + 1):
         request = LLMRequest(
@@ -225,6 +225,7 @@ def _user_text(
     source: str,
     base: str,
     index: IndexData,
+    settings: Settings | None = None,
 ) -> str:
     catalog = index.catalog
     inherited = [
@@ -240,11 +241,30 @@ def _user_text(
         catalog.chains,
         key=lambda c: (-len(words & set(tokenize(c.chain))), c.chain.count("."), c.chain),
     )[:_MAX_CHAINS]
-    return prompt.render_user(
-        class_name=class_name,
-        test_code=scrub_code(source).text,
-        inherited="\n".join(inherited) or "(none)",
-        chains="\n".join(f"- self.{c.chain} ({c.kind})" for c in chains) or "(none)",
-        member=piece.name,
-        needed_for=piece.needed_for or "(not given)",
-    )
+    values = {
+        "class_name": class_name,
+        "test_code": scrub_code(source).text,
+        "inherited": "\n".join(inherited) or "(none)",
+        "chains": "\n".join(f"- self.{c.chain} ({c.kind})" for c in chains) or "(none)",
+        "member": piece.name,
+        "needed_for": piece.needed_for or "(not given)",
+    }
+    if "{{framework}}" in prompt.user:
+        values["framework"] = framework_text(piece, base, index, settings)
+    return prompt.render_user(**values)
+
+
+def framework_text(
+    piece: MissingPiece, base: str, index: IndexData, settings: Settings | None
+) -> str:
+    """The framework code near the base for this gap (``proposals.helper_candidates:
+    near_base``), one line each; "(none)" otherwise."""
+    if settings is None or settings.proposals.helper_candidates != "near_base" or not base:
+        return "(none)"
+    from ticket2test.proposals.nearbase import near_base
+    from ticket2test.suitemodel.cache import model_for
+
+    model = model_for(index, settings)
+    gap = f"{piece.name} {piece.needed_for}"
+    found = near_base(model, base, gap, settings.proposals.helper_candidate_count)
+    return "\n".join(c.line() for c in found) or "(none)"
