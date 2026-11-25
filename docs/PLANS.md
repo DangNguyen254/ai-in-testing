@@ -101,8 +101,9 @@ Also in this period: Track 1 (real-suite shapes in the tool) and Track 2 (stand-
 | Stand-in v7 + Haiku dev and held-out runs | done 10-26/27 |
 
 Open questions from that time: the company's LLM provider; a company conventions doc;
-approval to bring the code into the company environment. **Open** (not answered in the
-documents).
+approval to bring the code into the company environment. Answered 2026-11-25 (the human):
+the provider stays the Claude Code CLI for now (no API); there is no official conventions doc.
+The approval is still **open**.
 
 ## P6. Knowledge plan (2026-10-29 .. 11-02)
 
@@ -283,7 +284,7 @@ quickly, each picked from a short list the tool proposes; the model writes the s
 | 1b | Gap suggestions by words (free) | done: fails (1-2 of 95 real gaps); dropped from step 3 |
 | 1c | Where data precision is lost (free) | done: custom keys; no rule built |
 | 1d | Retry a timed-out model call once inside the run | **open** |
-| 2 | By the verdict: make the bundle the default, merge `style`, held-out once; or fix the top fault | verdict v2 in; the next decision is the human's |
+| 2 | By the verdict: make the bundle the default, merge `style`, held-out once; or fix the top fault | the human chose the fault first (11-25): `cold-bundle-values` (bundle + `area_values` + `unseen_names`, cold, ~$2) **running**; prediction in MEASUREMENTS 3.12; if it holds, the held-out check once (needs a yes) |
 | 3 | The person's picks: area and class pick list in `run`; an oracle-page run (~$2) first | **open** |
 | 4 | The real flow: picker wired for new areas; picks in `run`; blind try with the human's picks and minutes; the mentor's look | **open** |
 | aside | Label text of page objects; a looking-up generator; tool-written helpers | parked |
@@ -307,6 +308,9 @@ Design:
 - The project marker for a new area (no source found: a question for the person).
 
 Decisions waiting on the human:
-- Make the style bundle the default and merge branch `style` (or fix the verdict's top fault first).
+- Make the style bundle the default and merge branch `style`: after the header-fix run (the
+  human chose the fault first, 11-25) and the held-out check.
 - Renew the container's Claude CLI login before **2026-12-08**.
-- The company LLM provider, conventions doc and approval (open since 10-26).
+- Approval to bring the code into the company environment (open since 10-26). The provider
+  stays the Claude Code CLI (no API available) and there is no official conventions doc
+  (the human, 2026-11-25).

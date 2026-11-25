@@ -228,8 +228,10 @@ notes kept across sessions). The documents they were built from are in `docs/arc
   in any saved log. Each paid run still needs the human's yes first.
 - **Never run the Sonnet API (or any model above the Haiku API) in the container without the
   human's permission, each time** (2026-11-13; one such run cost ten times a Haiku run).
-- "Haiku" / "Sonnet" alone means a Claude Code session on another account that can read the
-  real suite. "Haiku API" / "Sonnet API" means the model the tool calls. Work that needs to
+- "Haiku" / "Sonnet" alone (or "the Claude Code session") means a Claude Code session on the
+  human's mentor's account, the only one that can read the real suite; it is not this
+  session's account. "Haiku API" / "Sonnet API" (or "Haiku CLI") means the model wired into
+  the tool and called by it (through the Claude Code CLI, since there is no API key). Work that needs to
   understand the real suite (a glossary, a review, an investigation) is written as a prompt in
   `docs/prompt/*-prompt.md`; the human pastes it to that session and relays a numbers-only reply.
 - Tickets are any tickets (features, stories, tasks), not only bugs.
@@ -307,6 +309,13 @@ notes kept across sessions). The documents they were built from are in `docs/arc
    plan item's status in `docs/PLANS.md`, and `docs/DESIGN.md` when a design is built, switched
    or removed (numbers, the reading, what is on, off or removed); commit it. Code and docs go in
    separate commits, with messages that say what changed in plain words.
+   **Keep all seven reading-list documents current and organized (the human, 2026-11-25):**
+   `CLAUDE.md` (a new rule or working agreement), `docs/README.md` (a document added, moved or
+   retired), `PLANS.md`, `DECISIONS.md`, `MEASUREMENTS.md`, `DESIGN.md`, and
+   `.scratch/session-notes.md` (what is running, how to resume it, what to do when it ends).
+   Each fact goes in the one document whose job it is, in its section, not appended at the end;
+   stale lines are corrected or marked, not left beside the new ones. Moved files are staged in
+   a commit of their own, apart from content edits.
 8. **Don't tune against the result (the human, 2026-11-16).** The golden set is for measuring
    and diagnosing: where the loss is, and what a stage can do when given the right answer
    (`eval.oracle_template`, `eval.oracle_steps`). A change is never derived from single

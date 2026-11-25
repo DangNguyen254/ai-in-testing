@@ -284,6 +284,27 @@ C2 recall on real pairs (R1 0.04; given-members ceiling 0.63), reverse in bracke
 | Gap suggestions by words (free) | a reference member in the top 3 for 1-2 of 95 real gaps: fails |
 | Data precision (free) | extra custom keys: cold real 44 → 70, warm 40 → 54; area-hidden outputs carry 2.0-2.3 custom keys an entry against 0.44 in the references (1.51 in their areas) |
 
+### 3.12 2026-11-25: the header fix (`area_values` + `unseen_names` in the bundle)
+
+**Prediction (written before the run).** Run `cold-bundle-values`: the style bundle as in
+`cold-bundle` plus `generate.area_values` and `validation.unseen_names`, on
+`train-cold-area.json`, 22 x 2, against `cold-bundle` (same drafts). About $2. Baseline marker
+values, free (`.scratch/marker_match.py`, all 44 runs pooled, same as the reference):
+component 8, priority 15, project 6 (`cold-v8-base`: 3, 16, 6). Expected:
+- priority same as the reference: 15 → **25 or more** of 44 (the draft's value is kept; the
+  draft gave the right one on 7 of 9 real references);
+- component: 8 → 8-14 (the parent folder gave 3 of 9 real; a small move, no reading alone);
+- project: about the same or lower (left to the configured value; no source finds it: the
+  person's pick);
+- invented names (`.scratch/unseen_names.py`), runs passing the validators with any: real
+  7 → **0-1**, reverse 8 → 0-1; NEEDS per run may rise (those steps become gaps);
+- `scaffold` real no worse than 0.53 by more than 0.05, no pair worse in both runs; C2 real
+  within noise of 0.16, no pair worse in both runs; C7 within 10 points on each kind.
+
+Reading: holds → the bundle with both switches goes to the held-out check once (`val.json`,
+needs the human's yes). Priority up with component and project flat → the remaining header
+fault is the values no code source holds: they go to the person's pick list (P17 step 3).
+
 ---
 
 ## What the measurements say together (2026-11-25)

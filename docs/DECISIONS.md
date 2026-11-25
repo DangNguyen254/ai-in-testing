@@ -58,6 +58,7 @@ Sources: `PROJECT_STATUS.md` (PS), `CLAUDE.md`, and the files in `docs/archive/`
 | 10-23 | Area guides: one strong-model call per area, a $50 ceiling, a budget guard before every call | work | | holds (guides off in generation since the design step) |
 | 10-23 | Opus guides don't beat Sonnet guides; Sonnet stays the guide model | work | twice the price for no gain | holds |
 | 11-13 | A stronger model for generation is dropped | work | `sonnet-generate`: no gain at ten times the cost | holds |
+| 11-25 | The tool keeps calling the model through the Claude Code CLI for now; no official conventions doc exists | human | no API available | holds |
 
 ## 3. Pipeline and design
 
@@ -127,6 +128,7 @@ Sources: `PROJECT_STATUS.md` (PS), `CLAUDE.md`, and the files in `docs/archive/`
 | 11-25 | `validation.unseen_names`: a name no class defines and no suite code uses is an error | work | caught invented names in 7 of 18 real runs, 0 false alarms on 210 reference names | holds (off) |
 | 11-25 | Gap suggestions by words not built | work | 1-2 of 95 real gaps | holds |
 | 11-25 | No custom-key habit rule | work | a hidden area's habit is unknown; the suite's pulls the wrong way | holds |
+| 11-25 | Fix the verdict's top fault (the class header) before making the bundle the default: one cold run with `area_values` + `unseen_names`, then one held-out look for both | human | one held-out look instead of two | holds |
 
 ## 4. Measurement and data
 
