@@ -1,0 +1,312 @@
+# Plans: every plan from the start, and where each item stands
+
+Every plan the project has followed, oldest first, with the status of each item as of
+**2026-11-25**. Built from the documents in `docs/archive/` (each section names its source),
+`PROJECT_STATUS.md` and `CLAUDE.md`. The current plan is the last section.
+
+Status words: **done**; **partly** (part built or measured); **dropped** (decided against,
+with the reason); **superseded** (replaced by a later plan's item, named); **open** (still to
+do); **parked** (kept for later on purpose). Numbers behind each result are in
+`MEASUREMENTS.md`; the reasons behind each decision are in `DECISIONS.md`; what each design is
+in `DESIGN.md`.
+
+---
+
+## Contents
+
+| # | Plan | Dates | Source |
+|---|---|---|---|
+| P1 | Build phases 0 to 9 | 2026-10-05 .. 10-06 | `CLAUDE.md` (Build phases), `PROJECT_STATUS.md` |
+| P2 | Handoff next steps | 2026-10-06 | `PROJECT_STATUS.md` (Current state) |
+| P3 | Stand-in v4 and reuse support (7 steps) | 2026-10-07 .. 10-09 | `PROJECT_STATUS.md` |
+| P4 | Suite map, guides, gaps (A to F) | 2026-10-23 | `PROJECT_STATUS.md` |
+| P5 | Real-suite fit plan (5 steps) | 2026-10-26 | `PROJECT_STATUS.md`, `archive/integration-fit-check.md` |
+| P6 | Knowledge plan (A to E) | 2026-10-29 .. 11-02 | `archive/knowledge-plan.md` |
+| P7 | Design-step plan (steps 1 to 5, D1 to D6) | 2026-11-02 | `archive/design-step-plan.md` |
+| P8 | Next steps after confirm-placement | 2026-11-09 | `archive/design-step-status.md` |
+| P9 | "Fix the yardstick" plan (A to D) | 2026-11-12 | `archive/design-step-status.md` |
+| P10 | Design direction: phases A, B, C | 2026-11-16 .. 11-17 | `archive/design-direction.md` |
+| P11 | Planner and usage-table plans | 2026-11-17 | `archive/design-step-status.md` |
+| P12 | The plan from 2026-11-18 (steps 0 to 6) | 2026-11-18 | `archive/design-step-status.md` |
+| P13 | Whole-pipeline review: what to do | 2026-11-18 | `archive/review-2026-11-18.md` |
+| P14 | Plan 2026-11-19: experiments E1-E9, workstreams W1-W8, the order | 2026-11-19 .. 11-24 | `archive/plan-2026-11-19.md` |
+| P15 | The levers A, B, C (and lever B's design) | 2026-11-22 .. 11-24 | `archive/plan-2026-11-19.md` §11, `archive/lever-b-design.md` |
+| P16 | Style work | 2026-11-24 .. 11-25 | `archive/design-step-status.md` |
+| **P17** | **Current plan** | **2026-11-25** | `archive/plan-2026-11-25.md` |
+| | Open items in one list | | below |
+
+---
+
+## P1. Build phases 0 to 9 (2026-10-05 .. 10-06)
+
+The original build plan: complete each phase, with passing tests, before the next.
+
+| Phase | What | Status |
+|---|---|---|
+| 0 | Skeleton: config, interfaces, CLI, checks | done 10-05 |
+| 1 | Ticket normalizer (GitHub, Jira export) | done 10-05 |
+| 2 | Draft generation (structured, insufficient-info path) | done 10-05 |
+| 3 | Synthetic stand-in repo | done 10-05 |
+| 3b | Stand-in v2/v3 (real-framework patterns) | done 10-06 |
+| 4 | Indexer (tree-sitter, chunks, catalog, pytest ids, BM25) | done 10-05 |
+| 5 | Retrieval (rewrite, BM25 + grep, expansion, follow-ups, templates) | done 10-05 |
+| 6 | Code generation (code + JSON pair) | done 10-06 (real-codebase style check deferred to integration) |
+| 7 | Validators, repair loop, sandbox | done 10-06 |
+| 8 | Eval harness (retrieval, faithfulness, collect, report) | done 10-06; fail-before/pass-after **dropped** 10-08 (out of scope) |
+| 9 | Rust support | **dropped** 2026-11-25 (the human: out of scope) |
+
+## P2. Handoff next steps (2026-10-06)
+
+| Item | Status |
+|---|---|
+| Phase 9 (Rust), or skip it | dropped (see P1) |
+| Hand-label the 12 LLM-judge verdicts | superseded: the judge prompt was fixed (judge_draft_v2, 10-08); person and session verdicts replaced it (P9 C, P14 E7) |
+| Port to the company environment (approvals → install → private config → index → sandbox → check-suite until clean → conventions → one ticket → style check → mining) | done in practice: calibration on the real suite 10-27/28, real runs since 10-27 in the container |
+
+## P3. Stand-in v4 and reuse support (2026-10-07 .. 10-09)
+
+| Step | Status |
+|---|---|
+| 1 Stand-in v4 (file policies, AI browsing agent, reuse patterns) | done 10-07 |
+| 2 Inheritance and class variants in indexer and validators | done 10-07 |
+| 3 Payload masking | done 10-08 |
+| 4 Reuse-first output (covered / variant / method / module, as a patch) | done 10-08 |
+| 5 Logic-first items (judge v2, template by shape, variant coverage, fixes in code, class shell in code, privacy) | done 10-08; conditional query rewrite measured, not built |
+| 6 Run generated API tests in the sandbox | **replaced** 10-08 by reading the real run's console log (`results`) |
+| 7 One LLM eval run | done (eval runs 1 to 3, 10-08 .. 10-09) |
+
+## P4. Suite map, guides, gaps (agreed 2026-10-23)
+
+| Part | Status |
+|---|---|
+| A Suite map (code only) | done 10-23 |
+| B Area guides by a strong model, under a $50 cap | done 10-23 |
+| C Measure guides on the stand-in | done 10-23 (a gain of one ticket, one run each) |
+| D Finding real missing pieces (`gaps/`) | done 10-23 |
+| E Optional Haiku rerun of the investigator | done 10-27 (finds more gaps at 2.5x cost; kept optional, off) |
+| F Agent 2 (missing-piece proposals) | done 10-26 |
+
+Also in this period: Track 1 (real-suite shapes in the tool) and Track 2 (stand-in v6), done
+10-23; v6 dev and held-out evals, done 10-26.
+
+## P5. Real-suite fit plan (2026-10-26)
+
+| Step | Status |
+|---|---|
+| 1 Sandbox for import-time needs (env, stubs, extra paths, collect ignore) | done 10-26 |
+| 2 Calibration on a mixed suite (rule levels per area, style from the patched file, ...) | done 10-26 |
+| 3 Name protection (star imports, same class name in two modules) | done 10-26 |
+| 4 Reviewer warnings for risky patterns | done 10-26 |
+| 5 Eval without git history (pairs from skip reasons) | done 10-26 |
+| Stand-in v7 + Haiku dev and held-out runs | done 10-26/27 |
+
+Open questions from that time: the company's LLM provider; a company conventions doc;
+approval to bring the code into the company environment. **Open** (not answered in the
+documents).
+
+## P6. Knowledge plan (2026-10-29 .. 11-02)
+
+| Part | Status |
+|---|---|
+| A Known values (code) | done |
+| B Glossary (a Claude Code session) | done, updated 11-11 and reviewed |
+| C Use both in search, area choice, draft and generation | done |
+| D Measure | done: retrieval showed no gain; trial reruns judged by eye only |
+| E Area guides (and a framework guide, guides written by Claude Code) | done: no visible effect; ablation never run (P7 step 3) |
+
+Open from it: the QE's test case as the input or a "like test X, but…" form; a persistent
+code-knowledge layer; a comparison with a Claude Code session (became the agent upper bound,
+done 11-17).
+
+## P7. Design-step plan (2026-11-02, after the first real-suite trial)
+
+| Step | Status |
+|---|---|
+| 1 Yardstick: golden set, criteria C1-C8, k runs, pass@1 and pass^k | done (baseline-0, 11-05..09) |
+| 2 Error analysis (open coding, failure modes) | done (a session's error analysis, 11-09) |
+| 3 Ablate the trial additions (guides, glossary, coverage check, warning-started repair, helper code, budget) | **open**: never run; still listed as open in P10 and P14 |
+| 4 D1 helpers chosen, not written | tried small (`step_plan`, 11-12): no gain, removed 11-17 |
+| 4 D2 helper contract cards | tried small (`context_member_cards`, 11-11): no gain, removed 11-17; a code-built card checked free 11-18, not built |
+| 4 D3 gaps, not guesses | done in another form: NEEDS placeholders (generate_v7, 11-19) |
+| 4 D4 warnings go to the reviewer, not to repair | not built as such; `repair.keep_checks` (11-19) guards checks instead |
+| 4 D5 sample and select | not built ("not taken now", 11-19: selection needs running tests) |
+| 4 D6 "like test X, but…" (QE names the nearest test) | justified for placement by `right-template` (11-16); not built |
+| 5 Upper-bound comparison (a Claude Code session with the suite) | done (agent upper bound, 11-17) |
+
+## P8. Next steps after confirm-placement (2026-11-09)
+
+| Item | Status |
+|---|---|
+| 1 baseline-1 | done 11-10 |
+| 2 g07 "not a candidate" (kind filter) | tried (kind as a preference): removed 11-10, lost tickets |
+| 3 Template in another class (recall vs ranking; rank classes, glossary, model choice) | tried: summed scores removed; glossary rules off; seven placement rules in all, each traded tickets |
+| 4 C2 "had it, didn't use it" → D1/D2 | tried (P7 step 4), no gain |
+| 5 Later: validator hole for invented members; dropped steps; retrieval misses | validator hole: built 11-25 (`validation.unseen_names`, off); others superseded |
+
+## P9. "Fix the yardstick before more changes" (2026-11-12)
+
+| Item | Status |
+|---|---|
+| A1 Score against what was reachable | done (most misses reachable elsewhere) |
+| A2 Recall means next to pass rates | done (flat) |
+| A3 Parse failures | **open** (needs one `--debug-log` run) |
+| B1 A stronger model writes the code (Sonnet API) | done 11-13: no gain; dropped |
+| B2 The right template given (oracle) | done 11-16 (`right-template`) |
+| C The human judges 15 outputs (verdict sheet) | **superseded**: put off 11-17 for the mentor; session verdicts since (P14 E7) |
+| D Decide (D6, stronger model, D3/D4; no more placement rules) | done in P10 |
+
+## P10. Design direction (2026-11-16 .. 11-17)
+
+Goal stated by the human 11-16: tests in the team's style **also with no similar test**.
+
+| Phase / item | Status |
+|---|---|
+| A1 Read `cold-area` against its prediction | done 11-16 |
+| A2 Run `right-steps` | done 11-16 |
+| A3 The human fills the verdict sheet (15 outputs) | put off (see P9 C) |
+| A4 Agent upper bound (six tickets, new session) | done 11-17 |
+| A5 Ablate always-on context pieces | **open** (see P7 step 3) |
+| B One design decision | done 11-17: build the planning step |
+| C Build behind a switch, golden warm + cold, held-out once, blind try | planner built and failed three times (11-17/18); dropped for real use 11-19 |
+| Direction "compose from the framework, don't adapt a neighbour" | **superseded** 11-17 evening by "minimize the human's part, don't remove it" (P12), then by the style goal (P16) |
+
+## P11. Planner and usage-table plans (2026-11-17)
+
+| Item | Status |
+|---|---|
+| Planner v1 (index tools) | built; failed its check |
+| Planner v2 (reads files) | built; prediction failed |
+| Planner calling a real coding agent | **dropped** by the human 11-17 |
+| Usage table: 1 build; 2 free check; 3 picking (one call); 4 picks to writer + 15 x 2; 5 cold, held-out, blind | 1, 2, 3 done (3 failed: 0.42); 4, 5 not run; picking code kept unused, then parked 11-18 |
+
+## P12. The plan from 2026-11-18 (agreed with the human)
+
+| # | Step | Status |
+|---|---|---|
+| 0 | `area-confirmed` scored (no-template baseline, area given) | done |
+| 1 | Three sets as in ML (training, validation, blind), real + reverse-written, scored by kind | done 11-18 (`train.json` 22, `val.json` 6; blind tickets held by the human) |
+| 2 | The draft's yardstick (reverse drafts; decision items proposed) | partly: reverse drafts written 11-18; the score (`draft_vs_reverse.py`) **not run** |
+| 3 | The draft proposes area, specific steps, data, checks; implied expected result written out as inferred | partly: area (built, needs the person or oracle); draft_v7 any ticket kind (default 11-24); slots and stated/inferred status **not built** |
+| 4 | Planner v3, one conversation | built and failed (11-18); evidence-checked variant failed too |
+| 5 | Data from entries elsewhere, values flagged | **open** |
+| 6 | Held-out set once, then the blind try | **open** |
+
+## P13. Whole-pipeline review: what to do (2026-11-18)
+
+| # | Item | Status |
+|---|---|---|
+| 1 | Fix the yardstick: compare as written (S3), separate recalls + precision (S2) | done 11-18 |
+| 1 | Oracle-draft condition (reverse drafts as the confirmed draft) (S5) | **open** (E4 in P14) |
+| 1 | A person's verdict on ~10 outputs (S1) | partly: session verdicts 11-19, 11-25; the mentor not yet |
+| 1 | A colder set hiding the feature's page objects (S6) | **open** |
+| 2 | Draft schema: per-line status, slots (G1) | **open** |
+| 3 | A confirmed area drives the new-area path; no foreign seed; "nothing fits" (G2-G4, I4) | partly: area facts in the prompt (generate_v7), area scaffold, skeleton, area values; "nothing fits" and the area proposer's caller **open** |
+| 4 | Repair: a missing member becomes a gap; a round that loses a check is refused (V1, V2) | built: generate_v7 / repair_v3 (no substitution), `repair.keep_checks` (off) |
+| 5 | Index: writes in the usage table, framework definitions, member facts (I1-I3, I7) | partly: the suite model (member kinds, setters, signatures, docstrings, edges) |
+| 6 | Validators: style from the area, `self.X` typed (V4-V6) | partly: `validation.unseen_names` (off); style from the area via skeleton / area values |
+| | Small: G6, G9, I6 | G6 done (generate_v7); G9, I6 **open** |
+
+## P14. Plan 2026-11-19
+
+**Experiments (E):**
+
+| # | Experiment | Status |
+|---|---|---|
+| E1 | Finish A and B; compare pair by pair | A done (fails, floor stays on); B hung at 23 of 44 (reference only) |
+| E2 | C2 split by what the copy held | done 11-19 (re-read after the scorer fix 11-20) |
+| E3 | What the real references check | done 11-19 (checks score fixed) |
+| E3b | Given-members run | done 11-20 (grounding is the lever) |
+| E4 | Given-draft run (reverse drafts as the confirmed draft) | **open** |
+| E5 | Draft score against reverse drafts | **open** |
+| E6 | Code-built candidate list again | superseded by the suite model and the picker |
+| E7 | A person's verdict on 10-15 outputs | partly: session verdicts (v1 11-19, v2 11-25); mentor at a milestone |
+| E8 | Warm baseline, fresh | done 11-23 (`train-warm-v7`) |
+| E9 | Validation set per kept change; blind try last | **open** (nothing has been kept yet) |
+
+**Workstreams (W):**
+
+| | Workstream | Status |
+|---|---|---|
+| W1 | Measurement (checks measure, reachable C2, given-draft, colder set, verdicts) | partly |
+| W2 | The draft (any ticket kind, stated/inferred/question, slots) | partly: any ticket kind done (draft_v7) |
+| W3 | Writer prompt and context (template as style only, area facts, NEEDS) | done (generate_v7; generate_v8 adds the area's docstring habit, off) |
+| W4 | Missing pieces and repair | partly (repair_v3, keep_checks off; NEEDS not rejected by a validator) |
+| W5 | New-area path | partly (area scaffold, skeleton, area values; "nothing fits", proposer open) |
+| W6 | Index and finding members (suite model, picker) | built; picker off |
+| W7 | Validators (`self.X` hole, style from area) | partly (`unseen_names`, off) |
+| W8 | Small fixes, the run-B hang | **open** |
+
+**The order (decided 2026-11-19):**
+
+| # | Step | Status |
+|---|---|---|
+| 1 | The prompts (generate_v7, repair_v3) | done; used in every run since (not the default) |
+| 2 | Diagnostics (E1-E3, given-draft, given-members) | done except given-draft |
+| 3 | Code-written skeleton | built 11-19 (off); fixed and in the style bundle 11-24/25 |
+| 4 | Suite model | built 11-20 (phases 1-3, 5) |
+| 5 | Per-step picker | built 11-20..23; paused 11-22; off after failing warm 11-24 |
+| 6 | Slot draft with provenance + required-check set | **open** |
+| alongside | Verdict protocol; cold-start slice; fail-closed resolver | verdicts done (v1, v2); cold-start slice **open**; resolver partly (`unseen_names`) |
+
+## P15. The levers A, B, C (2026-11-22 .. 11-24)
+
+| Lever | Status |
+|---|---|
+| A The picker where the area has tests | done: helped on the retired `golden.json` (11-23), **failed** on `train.json` warm (11-24); off |
+| B Proposals for the area's own helpers (design: helpers on the new test class) | built 11-23; run 11-24: 42 of 46 helpers were stubs, not measured; stubs now rejected; off. Needs a way to show the helper agent the right members first |
+| C A signal other than words (co-use) | done: co-use round 11-23, 0 reference calls picked; off |
+| Direct API for speed | dropped 11-23 (no API key) |
+
+## P16. Style work (2026-11-24 .. 11-25)
+
+"Better" = follows the team's style, readability and maintainability included (the human,
+11-24).
+
+| Item | Status |
+|---|---|
+| Measure the style gaps (class shell, readability) for free | done |
+| Fix the skeleton's setup rule; `generate_v8` (area's docstring habit); `picker.new_area_only` | done (off by default) |
+| Three pilots, five bundle bugs fixed | done |
+| Full runs with the bundle (cold and warm) | done 11-25: style better where the area is hidden, level elsewhere |
+| Style verdict v2 (5 tickets, session) | done 11-25: better on every count that moved, still mostly rejected |
+| Fix shell values (`generate.area_values`) and the invented-name hole (`validation.unseen_names`) | built 11-25 (off); pilot 3 of 3 valid |
+| Two tickets at a time (speed) | dropped (tried 11-16: each run slower) |
+
+## P17. Current plan (2026-11-25, `archive/plan-2026-11-25.md`)
+
+Principle: **code does convention; the person makes the few choices only they can make
+quickly, each picked from a short list the tool proposes; the model writes the steps.**
+
+| Step | Item | Status |
+|---|---|---|
+| 1a | Area / class pick-list accuracy (free) | done: holds the answer with neighbours (folder 13, class 11, base 14 of 18 in the top 3); not for a new area |
+| 1b | Gap suggestions by words (free) | done: fails (1-2 of 95 real gaps); dropped from step 3 |
+| 1c | Where data precision is lost (free) | done: custom keys; no rule built |
+| 1d | Retry a timed-out model call once inside the run | **open** |
+| 2 | By the verdict: make the bundle the default, merge `style`, held-out once; or fix the top fault | verdict v2 in; the next decision is the human's |
+| 3 | The person's picks: area and class pick list in `run`; an oracle-page run (~$2) first | **open** |
+| 4 | The real flow: picker wired for new areas; picks in `run`; blind try with the human's picks and minutes; the mentor's look | **open** |
+| aside | Label text of page objects; a looking-up generator; tool-written helpers | parked |
+
+## Open items in one list (2026-11-25)
+
+Measurement and sets:
+- Held-out check (`val.json`), once per kept change; the blind try (six tickets) last.
+- Ablation of the always-on context pieces (guides, glossary, helper code), open since 11-02.
+- Given-draft run (E4) and the draft score against reverse drafts (E5).
+- A colder set that also hides the feature's page objects (S6); a cold-start slice by novelty.
+- The mentor's verdict on a few tests (milestone), which also validates the session's verdicts.
+- Parse failures (A3); the run-B hang (an uncapped loop).
+
+Design:
+- The slot draft with provenance and the required-check set (P14 step 6; P13 item 2).
+- A confirmed area for real use: the area / class pick list (P17 step 3); "nothing fits".
+- Data for a new area (P12 step 5).
+- Members for real tickets: the area's own helpers (lever B) and members word matching can't find.
+- Repair: retry timeouts (1d); NEEDS placeholders that end the test early (verdict v2 readability).
+- The project marker for a new area (no source found: a question for the person).
+
+Decisions waiting on the human:
+- Make the style bundle the default and merge branch `style` (or fix the verdict's top fault first).
+- Renew the container's Claude CLI login before **2026-12-08**.
+- The company LLM provider, conventions doc and approval (open since 10-26).
