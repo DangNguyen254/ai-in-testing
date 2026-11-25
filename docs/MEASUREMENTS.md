@@ -359,6 +359,29 @@ C3: no real pair has data to compare; test-plan 0.24 → 0.41 (mixed). Against t
 with `area_values` and `unseen_names` is kept. Each pair's first bundle run took 15-25 minutes
 building the suite model of its new cold copy (the picker's; once per copy).
 
+### 3.15 2026-11-25: helpers built from the framework near the base
+
+**The built list, measured free first** (`.scratch/helper_near.py`, `helper-near*.log`; the
+function the helper writer gets, `proposals.nearbase.near_base`, top 20): real 5 of 13 helper
+calls (1 of 13 without the base's `_` members, which real helpers call: private members are
+now offered); test-plan 2 of 13; reverse 3 of 15. Below the 8 of 13 of the first measure (3.13):
+that script counted candidates slightly differently; this is the number the run should be read
+against.
+
+**Prediction (written before the run).** Run `cold-helpers-near`: the defaults (the bundle) +
+the oracle area + `proposals.new_class_helpers` + `helper_candidates: near_base` +
+`proposal_helper_v2`, on `train-cold-area.json`, 22 x 2, against `cold-bundle-values`. About $2,
+plus one rebuild of each copy's suite model (schema 2), so it runs longer. Caveat: the baseline
+ran on suite model schema 1; schema 2 also adds helper calls to the graph the picker reads, so a
+small part of any difference may come from that. Expected, on real pairs:
+- helpers written and accepted that are not stubs: in 4 or more of 18 runs (lever B's first run:
+  24 accepted, nearly all stubs; stubs are rejected since);
+- `c2u_recall` (calls one level down) no worse than 0.22, better in both runs on at least one
+  pair, none worse; C2 and C7 within the bounds of 3.12;
+- most helper gaps still end as gaps: the list holds about 2 in 5 of a real helper's calls.
+Reading: holds → helper-shaped gaps (P18 2c) build on this list; fails → the list is not
+enough on its own, and helpers stay declared gaps with a name and a purpose.
+
 ### 3.13 2026-11-25: free checks on the open items (while `cold-bundle-values` ran)
 
 | Check (script, log) | Result | Reading |
