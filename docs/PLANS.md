@@ -306,7 +306,7 @@ gap is a named helper, not a dead end.** No more word-based member pickers.
 | 1a | Free: framework contract (`.scratch/framework_contract.py`): the reference's calls by where they live (own class, base in framework code, page, other); base members / base routine / suite routine as contracts; data keys the framework code names | written, smoke-tested; runs after step 0 |
 | 1b | Free: data-driven engines: data files that feed a shared function (rows, no own module), how many the index links (`function_data_prefix` already links `<function>*` files), how many references are engine rows; the keys each engine reads against the keys in its rows | **open** |
 | 1c | Free: run-to-run noise per pair | done (3.13): warm real C2 gap 0.24 |
-| 1d | Free: index scope: are non-test product modules indexed (counts by layer), and how many ticket-stated names and values occur in product code against tests | **open** (the private config decides the scope; a masked count) |
+| 1d | Free: index scope | done 11-25 (`.scratch/index_scope.py`): the configured repo is the copy's top folder and the index holds 1,620 of its 1,643 Python files; but the copy is almost only the test side: 51 non-test files sit in folders with no tests (32 indexed) against 995 beside the tests. Product code is not in the container's copy; adding it is the human's call |
 | 1e | Free: validator holes: call arguments against the suite model's signatures (no arity or keyword check exists today), false alarms on the references; tests with no check, per area | **open** |
 | 2a | A **framework contract stage** behind a switch: base card (setup and its options, routine members, data sections each helper reads, from the helper's code) and engine card (keys the consumer reads); used before any neighbour; measured cold, prediction first | after 1a, 1b |
 | 2b | A **triage route "engine row"**: a JSON-only entry for an existing engine, decided by code from its engine card, ahead of method / module | after 1b |
@@ -315,7 +315,7 @@ gap is a named helper, not a dead end.** No more word-based member pickers.
 | 3 | The person's part: the area/class pick list in `run` (P17 step 3) and the slot draft confirming deployment, project and context (preconditions, identity, policy state), each with its source | open |
 | 4a | Yardstick for real work: 30-50 test-plan items labelled by outcome (covered / engine row / method / new class / new helper) and the questions a QE would ask, by the suite-reading session (counts only), a handful checked by the mentor | prompt to write |
 | 4b | A value score: literals the ticket states (paths, expected strings, numbers) found in the output | open (free scorer) |
-| 4c | A realistic cold set: mechanism precedents kept, the feature's own page members hidden (S6) | open |
+| 4c | A realistic cold set (S6) | **dropped** 11-25 by the human: the current sets already show where it fails; a more realistic one adds nothing now |
 | 4d | The blind try with minutes, against writing the test from scratch, moved up to right after step 2 | the mentor's milestone |
 | 5 | Ablation of the always-on pieces (guides, glossary, helper code): one cold run with all three off first | open since 11-02, paid |
 
@@ -327,8 +327,7 @@ badly while looking well).
 Questions for the human: (1) may free, code-only changes (validators, style by code) be kept
 when the free checks show no false alarm and no validator regression, without the per-ticket
 keep rule; (2) in an area written by one person, does the draft follow that area's style or the
-team's (the 10-26 rule says local); (3) is product code inside the indexed folder in the
-private config.
+team's (the 10-26 rule says local). Index scope answered by 1d.
 
 ## Open items in one list (2026-11-25)
 

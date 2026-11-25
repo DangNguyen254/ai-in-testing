@@ -59,6 +59,7 @@ Sources: `PROJECT_STATUS.md` (PS), `CLAUDE.md`, and the files in `docs/archive/`
 | 10-23 | Opus guides don't beat Sonnet guides; Sonnet stays the guide model | work | twice the price for no gain | holds |
 | 11-13 | A stronger model for generation is dropped | work | `sonnet-generate`: no gain at ten times the cost | holds |
 | 11-25 | The tool keeps calling the model through the Claude Code CLI for now; no official conventions doc exists | human | no API available | holds |
+| 11-25 | No more realistic cold set for now (S6, P18 4c) | human | the current sets already show where the tool fails | holds |
 
 ## 3. Pipeline and design
 
