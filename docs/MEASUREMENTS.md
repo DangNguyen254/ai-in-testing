@@ -1,0 +1,305 @@
+# Measurements: what is measured, how, and what every run and check showed
+
+Every test, run and check recorded in the project's documents, as of **2026-11-25**. Part 1
+says what the yardsticks are; Part 2 lists what was wrong with them and how it was corrected;
+Part 3 gives every result, oldest first, with its reading. Sources: `PROJECT_STATUS.md` (PS)
+and the files in `docs/archive/` (mainly `design-step-status.md`, cited as "status"). Numbers
+are copied from the sources; where a later correction changed a reading, the correction is
+named next to it. Names of the real suite never appear (pairs are ids: `g01`, `t01`, `ta01`).
+
+---
+
+## Part 1. The yardsticks
+
+### 1.1 Ticket sets
+
+| Set | Size | What it is | Used | Status |
+|---|---|---|---|---|
+| Stand-in eval pairs | 6 → 12 → 21 → 27 stand-in tickets; 13 → 19 public httpx issue/fix-PR pairs; 2-3 mined pairs | synthetic tickets linked to stand-in tests; public bug fixes | phases 5-8, stand-in v4-v7 | historical (the stand-in is too easy: every metric at the ceiling) |
+| Stand-in v6 dev / held-out | STND-129..136 dev, 137..144 held out (+145) | real-suite shapes, written before the tool ran | 10-26 | historical |
+| Stand-in v7 dev / held-out | STND-146/147 dev, 148/149 held out | mixed and legacy areas | 10-26/27 | historical |
+| `golden.json` (`g01`..`g15`) | 15 real tickets, 2-3 areas, person-reviewed drafts | the test each ticket points to, hidden | 11-05 .. 11-16 | **retired** 11-23: 10-11 of 15 references are feature tests a bug broke (parked by a ticketed `skipif`), not tests written for the ticket |
+| Cold sets `class` (`k01`..) / `area` (`a01`..) | the same 15 | also hide the reference class's other tests / every test file of its folder | 11-16 .. 11-17 | historical |
+| **`train.json`** (`t01`..`t22`) | 22: 2 test-plan, 9 real, 8 reverse-interpolation, 3 reverse-extrapolation; 6 areas | **warm**: only the reference hidden | from 11-18 | the yardstick (diagnosis) |
+| **`train-cold-area.json`** (`ta01`..`ta22`) | the same 22 (ids `ta`n = `t`n) | **cold**: every test file of the reference's folder hidden; area given | from 11-18 | the yardstick (the new-area case) |
+| **`val.json`** | 6 real (2 test-plan, 4 real tickets, 3 areas) | held-out: looked at once per kept change, never for diagnosis | built 11-18 | **not used yet** |
+| Blind try | 6 tickets with no test yet (with and without neighbours) | the last test, judged by the rubric | held by the human | **not run** |
+
+Kinds are always reported apart: `real`, `test-plan` (a QE's test-plan item copied as
+written, with the test made for it), `reverse` (a ticket a session reverse-wrote from a real
+test in the style of real tickets). Ticket criteria: `archive/golden-ticket-criteria.md`.
+
+### 1.2 Criteria (scored by code against the reference test, per run)
+
+| Name | What it measures | Notes |
+|---|---|---|
+| C1 | same file and class as the reference (a new file in its folder when none of its class is left) | miss reasons: `area`, `excluded`, `not a candidate`, `rank r/n`, `moved`, template's class |
+| C2 / `c2_recall` | share of the reference's calls the output makes, compared by what a call resolves to (class + member), or as written (since 11-18) | `c2_precision` (11-18); `c2w_recall` adds property writes (11-17); calls through imported names counted (11-18) |
+| `c2u_recall` | C2 one level down: a call to the test's own helper counts as the calls inside it, both sides | added 11-23 for lever B |
+| `checks_recall` | the reference's checks the output makes (chains read in assertions; check helpers and expectation helpers since 11-19) | |
+| C3 / `c3_recall` | key paths of the reference's entry, two levels deep, present in the output's entries | `c3_precision` (11-18); shares over nothing left out of means (11-18) |
+| C4 | no value nothing supports (the made-up-value warning) | |
+| C5 | as many test cases as the reference | |
+| C6 | do the checks cover the expected outcome (a person's yes/no) | filled once, in baseline-0 |
+| C7 | the validators pass (and the sandbox collect, when run) | read as "valid", not "good": repair runs until it passes |
+| C8 | the generation context named the reference's helpers and data blocks | only tests that a word occurs in the context |
+| `scaffold` | share of four shell items matching the reference class: bases, non-marker class decorators, each marker at the same level(s), setup/teardown names | added 11-19 |
+| habits | docstring and comment presence as the area's majority does | 11-25 (`.scratch/habit_match.py`) |
+| reported per kind | means per real / test-plan / reverse; **pair by pair**: better or worse in both runs | the keep rule (11-12) |
+
+### 1.3 Other instruments
+
+| Instrument | What | Status |
+|---|---|---|
+| Verdict sheet (`archive/verdict-sheet.md`) | a person reads 15 outputs: keep/edit/rewrite, first thing wrong, where, would it run, does it test the ticket, another member OK?, style; three team questions | never filled; team questions answered provisionally 11-17 |
+| Style verdict v1 / v2 (`style-verdict-prompt.md`, `style-verdict-v2-prompt.md`) | a suite-reading Claude Code session judges blind X/Y pairs: items S1-S9 (+ R1 readable steps, R2 names in v2), accept/edit/reject, minutes, reason, maintainability, which is better | v1 11-19, v2 11-25 |
+| Blind-try rubric (`blind-try-rubric.md`) | code checks + person columns A-E, G, H placement, I honest about gaps, J checklist; pass criteria written in advance | not run |
+| Reverse drafts (`reverse-draft-prompt.md`) | a session writes the test case a QE would have written, lines marked ticket / decision / routine | written 11-18; score not run |
+| Step truth (`step-truth-prompt.md`) | the reference test line by line against the draft's lines | 11-17 |
+| Agent upper bound (`agent-upper-bound-prompt.md`) | the same model as a Claude Code session with lookups, scored with the same criteria | 11-17 |
+| Equivalence verdicts (`equivalence-prompt.md`) | missed and extra calls judged: equivalent / weaker / absent / needed / wrong | 11-17 |
+| Free scripts (`.scratch/`, counts only) | `compare_runs.py`, `reachable*.py`, `c2_misses.py`, `c3_misses.py`, `c3_kinds.py`, `extent.py`, `gap_counts.py`, `scaffold_items.py`, `readability_items.py`, `habit_match.py`, `marker_sources.py`, `unseen_names.py`, `area_picks.py`, `gap_suggest.py`, `custom_keys.py`, `helper_bodies.py`, `helper_calls.py`, and others | ongoing |
+| Cost and time | calls, tokens, the provider's reported cost (`UsageMeter`, 10-22); per-stage times (11-23) | ongoing |
+
+---
+
+## Part 2. What was wrong with the measures, and what was done
+
+| Found | Problem | Effect | Done |
+|---|---|---|---|
+| 10-06 | The stand-in is too easy | every generation metric at the ceiling; can't separate configurations | real-suite yardsticks from 11-02 |
+| 10-08 | Judge marked config defaults as unsupported | all "partly" verdicts | judge_draft_v2 |
+| 11-02 | No fixed yardstick on real tickets; single runs judged by eye | the trial loop drifted | golden set |
+| 11-11 | C8 only tests that a word occurs in the context | "had it, didn't use it" overstated | read with `c2_misses.py` (shown / def counts) |
+| 11-12 | Run-to-run noise as large as a switch's effect (a switch that can't change C2 moved it 4 better / 4 worse) | pass-rate differences of one or two runs mean nothing | the keep rule, per ticket in both runs |
+| 11-16 | `cold-class` C1 expects a new file; the reference class's own helpers are out of reach | C2 falls for a reason the tool can't help | read with `reachable.py` |
+| 11-17 | C2 resolves a new class's calls through a class the index lacks | C2 ≈ 0 for any new class (cold) | `agent_pages.py`; scorer fixed 11-18 |
+| 11-17 | The golden references are mostly parked feature tests (10-11 of 15) | absolute numbers mean "how close to the test the ticket affects" | new sets 11-18; `golden.json` retired 11-23 |
+| 11-17 | C2 sees `self` calls only: no writes, values, same-page checks, equivalent routes | | writes: small (0.47 → 0.46); equivalents: large (0.47 → 0.62) |
+| 11-17 | A free check's parser failed on some test chunks (usage table 59% → really 73%) | | corrected |
+| 11-18 | Three training references unreadable by the scorer's parser scored a free 1.0; about 30% of reference calls go through imported names, invisible to C2 | | the index's parser; `::` calls counted |
+| 11-18 | Shares over nothing (no data, no checks) counted as 1.0 in means | means lifted | left out; reports show how many runs count |
+| 11-18 | New training set has no person-reviewed drafts (the old set had 15 of 15) | old and new numbers not like for like | noted |
+| 11-19 | `checks_recall` counted only chains read in assertions; real references check through check helpers | 4 runs counted | check-helper and expectation-helper calls count |
+| 11-20 | **The scorer resolved the reference's calls against the run's cold copy** (the reference class hidden) | cold C2 was text matching; E2's "48 of 88 missed calls exist in the copy" not established | fixed (`417d5dc`): resolved in the full index; cold runs re-scored: means moved ≤ 0.02, readings stand |
+| 11-23 | Lever A first ran on the retired `golden.json` | | redone on `train.json` |
+| 11-24 | Helper-writing was "accepted" for stubs that only raise | lever B unmeasured | stub helpers rejected |
+| 11-25 | `scaffold` counts names and levels; the reviewer reads values, order and indent | scaffold rose while the reviewer's S3 stayed wrong 10 of 10 | `scaffold_items.py`, `marker_sources.py` |
+| open | Validators pass by construction; the style check reads style from the checked code; the cold set keeps the area's non-test files and the framework; samples are small | | noted (review 11-18) |
+
+---
+
+## Part 3. Results, oldest first
+
+### 3.1 Build phases on the stand-in and public code (10-05 .. 10-09; PS)
+
+| Date | What | Result |
+|---|---|---|
+| 10-05 | Phase 0-2 | fresh clone to green checks in 109 s; 5 httpx issues + a Jira sample normalized; live drafts 7 passed, the vague ticket → insufficient info |
+| 10-05 | Phase 4 indexer | stand-in ids equal `pytest --collect-only`; httpx 60 files in ~2 s; 1,020 files cold 33 s, cached 10 s |
+| 10-05 | Phase 5 retrieval, recall@10 / MRR | httpx: no LLM 0.591 / 0.526 → LLM on 0.618 / 0.671 → + rerank **0.772 / 0.782**; stand-in 0.667 / 0.218 → **1.000 / 0.694** (weights set once; directional) |
+| 10-05/06 | Phase 6 live generation | v1 5/5 (STND-104 read a key its entry lacked → data-key validator); v2 5/5; human style check v2: about 75-80% of the real shape (gaps traced to the stand-in → v3); v3 5/5 after a template-ranking fix; v4 5/5 (placeholder fixed; the linked test was in context) |
+| 10-06 | Haiku 4.5 vs Sonnet 5.5 for retrieval steps | httpx 0.668 / 0.564 vs 0.725 / 0.697, Haiku 4x slower; through the CLI not cheaper → Sonnet kept |
+| 10-06 | Phase 7 validators + sandbox | hand-written stand-in: no errors; live-v4 5/5 pass; all 10 outputs collect in 6-8 s; isolation probe passed |
+| 10-06 | **Phase 8 baseline** (Sonnet, 81 calls, ~14 min) | retrieval LLM-on httpx 0.755 / 0.753, stand-in 1.000 / 0.403; generation (stand-in, leave-one-out) 12/12 generated, validators 1.000 first attempt, 0 invented names, collect 12/12, ~49 s a ticket; judge (unvalidated) 7 faithful, 5 partly |
+| 10-07 | check-suite | stand-in clean (36 = 36 ids); httpx untuned 2,601 errors (shows which config to set) |
+| 10-08/09 | Step 7 eval runs 1-3 (stand-in, 21 tickets) | validators first / after repair 0.18 / 0.35 → 0.71 / 0.81 → **0.90 / 1.00**; collect 12/17 → 21/21 → 21/21; calls 114 → 83 → 65; each run's failures fixed in code (inherited-test entries, false "covered", collect parser, leave-one-out copies, unread-key stripping vs inheritance, domain from the ticket's component) |
+| 10-09 | Browser-limit tickets (6) / the variant path (STND-128) | 6/6 first attempt, judge 0.95; variant patch planned and collected |
+| 10-09 | Console-log reader | a real passed log and a real failed (environment) log read correctly |
+| 10-13 | First real test cases (2 QE specs, private) | both methods in the right class, valid first attempt; one seeded data in a wrong structure → `data_shape` validator |
+
+### 3.2 Agents, guides and the realistic stand-in (10-22 .. 10-27; PS)
+
+| Date | What | Result |
+|---|---|---|
+| 10-22 | Haiku 5.5, retrieval (28 stand-in pairs) | no LLM 0.964 / 0.251; rewrite 0.982 / 0.312; **investigator 1.000 / 0.412** (194 calls, 30 min; 26 of 28 used all 6 turns; its "missing" list unusable as is) |
+| 10-22 | Haiku 5.5, generation (21 tickets) | validators 0.952 / 1.000 (Sonnet 0.905 / 1.000): Haiku matches Sonnet on mechanical metrics |
+| 10-23 | Part C: guides (Sonnet $0.31, Opus $0.70 for 7 areas) used by Haiku | validators first attempt 0.952 → 1.000, invented names 2 → 0; one ticket of gain, one run each; more claims warnings; Opus no better |
+| 10-26 | Stand-in v6, Haiku, dev runs 1-5 and held-out (STND-137..144) | held-out: 7/7 pass after repair (6/7 first), 7/7 collect, 0 invented names, gap 1/1, vague 1/1, $0.07; the "right name, wrong thing" limit seen on STND-145 |
+| 10-26 | Agent 2 on 3 gap tickets | each a correct one-line member, all checks passed, regenerated tests used it |
+| 10-26/27 | Stand-in v7 dev (3 runs) and held-out | expectations met (a new module in the right style; legacy tickets out of scope) |
+| 10-27 | Investigator on (v6 + v7 dev) | gaps 2/2 (STND-145 met for the first time); 73 calls vs 27, $0.15 vs $0.06 |
+
+### 3.3 The real suite: calibration and the first trial (10-27 .. 11-02)
+
+| Date | What | Result |
+|---|---|---|
+| 10-27/28 | Calibration (`check-suite` on the team's own tests) | errors 69,977 → 1,409; clean files 0 → 58 (of 171); index memory peak 2.5 GB → 1.1 GB |
+| 10-27 .. 11-02 | Trial on real tickets of one area (~50 commits, `trial-fixes`) | right area, usually right class; code and data fell short differently each run; 31 problems, nothing measured (`archive/trial-findings.md`) |
+| 10-29 .. 11-02 | Knowledge plan D/E | glossary: no retrieval gain; area guides (~$11) and framework guide: no visible effect |
+
+### 3.4 The golden set (11-05 .. 11-13; status)
+
+| Run | C1 | C2 | C3 | C4 | C5 | C6 | C7 | C8 | Cost |
+|---|---|---|---|---|---|---|---|---|---|
+| baseline-0 (15 x 3, pass@1) | 38% | 11% | 36% | 80% | 82% | 28% | 82% | 62% | 133 calls, $1.46 |
+| confirm-placement (switches 1-3 on) | **60%** | 7% | 33% | 87% | 93% | | 67% | 57% | $0.93 |
+| baseline-1 (+ two bug fixes) | 60% | **20%** | 33% | 83% | 87% | | **100%** | 63% | $0.59 |
+| baseline-2 (glossary updated, `use_in_templates`) | 53% | 17% | 40% | 83% | 87% | | 97% | 63% | $0.70 |
+| member-cards (D2 small) | 53% | 20% | 43% | 90% | 87% | | 97% | 63% | $0.61 |
+| step-plan (D1 small) | 57% | 17% | 43% | 87% | 83% | | 97% | 70% | $0.87 |
+| seed-floor | 60% | 20% | 43% | 87% | 93% | | 100% | 63% | $0.81 |
+| sonnet-generate (B1) | 57% | 13% | 40% | 83% | 93% | | 100% | 70% | **$8.05** |
+
+- Error analysis (11-09): placement first failure on 10 of 15 tickets.
+- Placement replays (11-10, 11-11, recorded replies): seven rules, each traded one ticket for
+  another; base placement 8-9 of 15 with no code change from run to run.
+- `c2_misses.py` (11-11): of 51 missed helpers, 0 inlined, 10 out of reach, 26 never shown in
+  use in the context.
+- Member cards and the step plan: missed helpers 54 against 51; more calls, not the right ones.
+- C3 misses (11-12): 70 of 88 are a whole section absent, mostly the model choosing to carry
+  less data, with the block in the base entry or a sibling.
+- Keep rule re-judged (11-12): `seed_floor` on (better on 3 tickets, worse on none, recall
+  0.77); the others off or removed.
+- A1/A2 (11-12): recall means flat (C2 0.45-0.49, C3 0.66-0.71); most missed items are used
+  somewhere else in the suite (36 of 51 helpers, 71 of 79 blocks).
+- B1 (11-13): per ticket no gain with Sonnet generating; dropped.
+
+### 3.5 The diagnostics of 2026-11-16 (status; reasoning in `archive/design-direction.md`)
+
+| Run | Hidden / given | C1 | C2 | C3 | C7 | Reading |
+|---|---|---|---|---|---|---|
+| seed-floor (warm) | the reference | 60% | 0.47 | 0.77 | 30/30 | the yardstick |
+| **right-template** | right template given | **83%** | 0.56 | 0.75 | 27/27 | placement is a template problem; data unchanged |
+| cold-class | + the class's other tests | 10%* | 0.38 | 0.65 | 26/26 | still valid and in style; attaches to a sibling class |
+| **cold-area** | + every test file of the folder | 0% | **0.00** | 0.50 | 27/30 | every output in another folder; adapts a wrong neighbour; only 24 of 112 missed helpers used by any remaining test |
+| **right-steps** | right template + the reference's calls given | 87% | **0.85** | 0.83 | 28/28 | the writer is not the limit; choosing members is |
+
+*C1 at `class` level expects a new file; not a fair measure there.
+
+- **Derivability audit** (a session): about 1 item in 10 of a reference comes from outside
+  the ticket and the suite; the class is clear from the ticket on 5 of 15; drafts keep
+  everything the ticket states; on ticket-stated steps the tool never skips (7 of 11 another
+  route, 4 weaker).
+- **Framework probe** (free): of the references' entry paths, 60% are seed sections no call
+  names, 31% an expectation section whose presence follows a check, 9% custom keys →
+  assumption "data follows the calls" mostly false. Seed: neighbours supply ~80%, the rest of
+  the suite ~20-25%.
+- **Speed**: patch validation > 420 s → 69 s; copy indexing 97 s → 27 s; two runs of a
+  ticket together made each run slower (216 s → 367 s median) → kept at one.
+
+### 3.6 2026-11-17: the agent upper bound, the planner, the measure corrected
+
+| What | Result |
+|---|---|
+| **Agent upper bound, warm** (6 tickets, Haiku session, 30 lookups, place given) | C2 **0.69** vs the tool 0.42 (right template); better on 4 of 6; data 0.77 vs 0.73; its lead is in calls the index can't type |
+| **Agent upper bound, cold** | reachable reference calls: agent **6 of 12**, tool 1 of 24; 2 of 6 outputs gaps only |
+| Planner v1 (index tools; g06, g13) | reference calls in the plan 0/4, 2/6 (agent 4/4, 4/6); pinned template: still 0/4, 2/6; the plan made g06 worse (0.25 → 0.00) |
+| Planner v2 (reads files) | prediction failed: 0/4, 1/6; g06 asked for no lookup |
+| Usage table (free) | reference calls in the class's table 73%, class or folder 86%; first 40 rows 80% |
+| Picking from the table (one call, 15 x 2, $0.04) | recall **0.42** (predicted ≥ 0.65; rows hold 0.75); better than right-template on 4, worse on 6 |
+| Validators on the real suite | 171 files: 60 clean, 1,459 errors; after the validator audit's 5 settings and the tool-gap fixes: **105 clean (61%), 858 errors** |
+| Validator audit (91 sampled errors) | rule wrong 5, config 16, **tool gap 35**, team inconsistent 18, real defect 17 |
+| Property writes in C2 | 0.47 → 0.46 (small) |
+| **Equivalent routes** (245 judged items) | yardstick C2 0.47 → **0.62**; right-template 0.56 → 0.67; picking 0.42 → 0.43 (+27 wrong calls) |
+| **Step truth** (119 draft lines) | a test = the class's routine (103 rows no line asks) + a few specific steps (41); tool keeps routine 81%, asked lines 65%, checks 34%, specific 35% |
+| Ticketed skips | 10-11 of 15 golden references are feature tests parked by their ticket; only ~12 tests in the suite cite a ticket as their reason to exist |
+| Cold line by line | routine kept warm 81% / cold class 73% / **cold area 44%**; asked calls 58% / 39% / **6%** |
+| Design review (a Sonnet session) | yardstick atypical; C2 sees calls only; tests are page-led or mixed more than helper-led (of 20: 4 / 8 / 8); building data from the nearest entry holds; 12 of 18 `CLAUDE.md` pattern bullets hold only partly |
+| New-area base by code | fired on 0 of 15 |
+| **area-confirmed** (`oracle_area` + `area_scaffold`) | new file in the right folder 20/22 (28/30 after a fix); routine 44% → **73-78%**; asked calls 6% → 11-12%: **the place and routine land, the specific steps don't** |
+| Drafts vs step truth | the reference does nothing for only 11 of 119 draft lines; drafts miss 40 specific items |
+
+### 3.7 2026-11-18: new sets, planner v3, the cold baseline
+
+| What | Result |
+|---|---|
+| Base rewrite fixed (free) | given base carried 12 → 28 of 30 |
+| Ticket ids in the suite | 611 ids; 42 good candidate pairs; real tickets used up after a pair check (14 real pairs) |
+| Sets built | `train.json` 22, `val.json` 6 (see 1.1) |
+| Reverse drafts (training) | real tickets: lines from the ticket 32%, **a person's decision 51%**, routine 17%; reverse tickets carry more than real ones (read apart) |
+| Contract card (free) | covers 54% of routine rows (base alone 42%), all of the gain decorators; not built |
+| Planner v3 (one conversation; 48 calls, $0.20) | lookups 6 and 3; reference calls 1/4, 1/6: failed |
+| Evidence-checked planner (6 tickets, $0.62) | lookups median 14 (met); reference calls 9 of 22; C2 0.54 vs agent 0.69: **it looks, and still chooses badly** |
+| **train-cold-area baseline** (fixed scorer) | C2 0.14 (real ≈ 0), C3 0.41, C3 precision 0.40, C1 89%, C7 73%; reverse pairs higher than real |
+
+### 3.8 2026-11-19: prompts, skeleton, first style verdict
+
+| What | Result |
+|---|---|
+| Run A, seed floor off (cold) | prediction failed; floor stays on |
+| **R1 `cold-prompts-v7`** (generate_v7 + repair_v3) | C2 0.15 → 0.11 (within noise); C7 82% → 89%; **NEEDS placeholders in 40 of 44 runs** (~3 a run): the gaps were already there, the old prompts hid them |
+| **Style verdict v1** on R1 (5 tickets) | base reject 4 / edit 1 vs v7 reject 3 / edit 2; hidden substitutes 6 → 2; v7's NEEDS: 7 of 15 false (the suite has the member); scaffold wrong 8 of 10 in both |
+| How the suite scaffolds (428 classes) | one non-marker decorator on 397; markers mostly at module or class level, rarely on methods; setup varies per class (61 of 169 equal the folder's most common) |
+| Skeleton shell, no model | 0.56 cold / 0.62 warm (markers 0.41 / 0.75; setup 0.14 both): +0.07 where +0.25 was predicted; not run |
+| E2 (later re-read) / E3 | real: 27% of missed calls gone with the area; references check mostly through check helpers |
+| R1's C3 precision | v7 writes more data by hand (seed for the starting state, custom keys) |
+
+### 3.9 2026-11-20: given members, scorer fix, suite model
+
+| What | Result |
+|---|---|
+| **Given-members** (`oracle_steps`, cold) | real C2 0.04 → **0.63** (6 better, 0 worse), reverse 0.18 → 0.60, checks 0.08 → 0.42: **grounding is the lever**; the writer uses a reachable given member (0.70 real, 0.93 reverse); 8 in 10 placeholders ask for something the reference doesn't call |
+| Scorer fix + cold re-score | no score fell; means moved ≤ 0.02; on real tickets missed calls: 34 helpers on test classes (gone), 8 page/framework, 43 unresolved |
+| Suite model on the real suite | 3,923 classes, ~59,600 members, 14% with a docstring; test call sites resolved: `self` chains 67% → **96%** after typing rules (not a clean test), locals 98%, module-level 82% |
+| Navigation | of 293 classes tests call, 87% reached from the roots, 99% from where tests start |
+| Related members / examples | an example by structure for 17%; for a member no test uses, almost never (3%) |
+| Short lists (free) | a page in the copy always has the member; page lists median **185** (predicted 30-80) |
+
+### 3.10 2026-11-21 .. 11-23: the picker and the levers (cold set unless said)
+
+C2 recall on real pairs (R1 0.04; given-members ceiling 0.63), reverse in brackets:
+
+| Run | What it added | Real | Reverse | Verdict |
+|---|---|---|---|---|
+| picker v1 | route, short list, pick | 0.17 | 0.14 (3 pairs worse) | off |
+| picker v2 | + branches, made pages, MORE, soft gaps | **0.20** | 0.22 | soft gaps kept; others off |
+| picker v3 | + two-level route | 0.18 | 0.22 (1 worse) | off |
+| picker v4 | soft gaps + members learned from calls | 0.15 | 0.20 | off |
+| picker v5 | soft gaps + co-use round | 0.09 | 0.24 | off |
+
+- Where it loses: places 368 (60 shown); a branch's members median 20,000; the reference's
+  page never among the 30 offered; learned members ~210 a place. It picks well when shown
+  (reverse 13 of 14).
+- Lever A on the retired `golden.json` warm: C2 0.37 → 0.50 (2 better, 0 worse); later shown
+  not to hold on `train.json` (3.11).
+- Lever B (free): proposals on in R1 (19 made, 18 accepted, 13 used) redo **0 of 34** hidden
+  helper uses.
+- Lever C (free): co-use ranks 8 real reference members into a top 10 the words missed; the
+  run picked 4 by co-use, 0 a reference call.
+- **Training set warm** (`train-warm-v7`): real C2 **0.26**, checks 0.36, C3 0.60 (precision
+  0.75), C7 94%; reverse 0.56 → given names (0.63 cold) beat having neighbours.
+- **Time per run**: ~250-290 s; **80% waiting on the model** (~6.5 calls, ~33 s each through
+  the CLI); code under a minute; a suite-model cache bug cost ~12 min on first runs (fixed).
+- Draft framing (free): bug wording in 3 of 9 real, 3 of 11 reverse, 1 of 2 test-plan drafts.
+
+### 3.11 2026-11-24 .. 11-25: picker warm, lever B, the style bundle, verdict v2
+
+| What | Result |
+|---|---|
+| **Picker warm** (`train.json`) | real 0.25 → **0.19**, reverse 0.60 → 0.48 (2 worse): prediction failed; off |
+| Lever B ceiling (free) | of 17 hidden real helpers, **8** rebuildable from the copy's bases |
+| `c2u_recall` (re-scored) | R1 real 0.09, given-members 0.59 |
+| **New drafts** (`cold-v8-base` vs R1) | real 0.04 → 0.15 (one pair), reverse 0.19 → 0.13 (ta12, ta16 worse), reverse C7 18/22 → 15/22: failed on reverse; kept as default (scope fix) |
+| **Lever B** (`cold-v8-helpers`) | 24 helpers accepted and used on real pairs; real `c2u` 0.19 → 0.12; **42 of 46 helpers were stubs** → not measured |
+| Style gaps (free) | cold real: markers at the reference's level 0 of 88, setup 3 of 18; suite comments 7% of tests (one folder most) |
+| **Style bundle, cold** (vs `cold-v8-base`) | real `scaffold` 0.42 → **0.53** (6 better, 0 worse); markers 0 → **38 of 88**; C7 16/18 → **18/18**; habits 4 → 12 of 18; C2 0.15 → 0.16; setup 3 → 0 of 18; reverse scaffold +0.06 (8 better, 3 worse) |
+| **Style bundle, warm** (vs `train-warm-v7`) | level on scaffold and C2 (0.25 → 0.28); habits 8 → **18 of 18**; C7 17/18 → 15/18 (one ticket's import bug, fixed and checked) |
+| **Style verdict v2** (5 real cold tickets, blind) | base: reject 5, 405 min; bundle: **edit 1, reject 4**, 380 min; style better 4 of 5, reads better 4 of 5; items wrong 25 → 18; scaffold (S3) and page objects (S5) wrong in all 10; NEEDS 14 → 10, false gaps 7 → 2 |
+| Duplicated markers (free) | baseline 19 of 43 runs, bundle 0 of 44 |
+| Marker sources vs references (9 real) | priority: draft 7; component: parent folder 3, draft 1, base class 0; project: no source (config 1) |
+| Invented names (free) | names no class defines and no code uses: in 7 of 18 real bundle runs, all passing the validators; **0 of 210** names in the references |
+| Pilot of `area_values` + `unseen_names` (3 tickets) | validators 3/3, indent the configured one, no invented names; marker values still off (3 tickets: no reading) |
+| Area / class pick list (free) | with neighbours, the right one is in the top 3: folder 13, class 11 (the tool's own pick: 6), base 14 of 18; hidden area: folder 8, base 2 |
+| Gap suggestions by words (free) | a reference member in the top 3 for 1-2 of 95 real gaps: fails |
+| Data precision (free) | extra custom keys: cold real 44 → 70, warm 40 → 54; area-hidden outputs carry 2.0-2.3 custom keys an entry against 0.44 in the references (1.51 in their areas) |
+
+---
+
+## What the measurements say together (2026-11-25)
+
+1. **Structure and style can be done by code.** Validators pass on nearly every run;
+   invented names are near zero; the class shell, markers and the area's docstring habit
+   improved by code alone (3.11).
+2. **The specific steps are the hard part, and words don't solve it.** Given the right member
+   names, the writer reaches 0.63-0.85; every way of having the tool choose them by words
+   (cards, step plan, planner v1-v3, picking, picker v1-v5, co-use, learned members) stayed at
+   0.1-0.2 cold or hurt warm (3.6, 3.10, 3.11). A coding agent with lookups did better (3.6).
+3. **The tickets are not the main limit; the place and a person's decisions are.** Drafts
+   keep what tickets state; about half of a real test is decisions a person makes (3.7).
+   Placement lands when someone gives the area (3.6); a short pick list would hold it with
+   neighbours (3.11).
+4. **A new area lacks what its tests would call**: its own helpers (34 of 85 misses on real
+   tickets) and its own seed data (3.5, 3.9).
+5. **Every number is a sign, not a proof**: 9 real tickets, 2 runs, large run-to-run noise;
+   the reviewer's verdicts are a model session's until the mentor checks a few.
