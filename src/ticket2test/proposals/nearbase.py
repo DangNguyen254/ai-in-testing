@@ -117,14 +117,15 @@ class _Pool:
         return seen
 
 
-_POOLS: dict[int, _Pool] = {}
+_LAST: list[_Pool] = []  # the last model's pool only: an eval goes through many copies' models,
+# and keeping every one (each holds its model) ran the container out of memory (2026-11-25)
 
 
 def _pool(model: SuiteModel) -> _Pool:
-    pool = _POOLS.get(id(model))
-    if pool is None or pool.model is not model:
-        pool = _POOLS[id(model)] = _Pool(model)
-    return pool
+    if _LAST and _LAST[0].model is model:
+        return _LAST[0]
+    _LAST[:] = [_Pool(model)]
+    return _LAST[0]
 
 
 def near_base(
