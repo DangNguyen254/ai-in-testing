@@ -4,7 +4,7 @@ For a Claude Code session that can read the suite. Open the session in `/root/wo
 everything below the line. Changes from v1 (`docs/style-verdict-prompt.md`): readability is
 part of style (the human, 2026-11-24: a teammate must be able to read the test and know its
 steps, to maintain it); two items added (R1, R2), one verdict question added; the folder is
-`verdict-style` and may hold tickets of both cases (area hidden, area with tests).
+`verdict` (built with `.scratch/verdict_sheet.py`, as for v1).
 
 ---
 
@@ -15,25 +15,25 @@ first, then whether you would accept it.
 
 ## What to open (and nothing else)
 
-- `/root/work/t2t-private/output/verdict-style/index.csv`: one row per ticket: `pair`, `kind`,
-  `ticket` (the ticket file, under the `tickets_dir` named in the set file given in
-  `/root/work/t2t-private/output/verdict-style/README.txt`), `reference_tests` (the test the
-  team wrote for this ticket, `path::Class::test`), `area_folder`.
-- `/root/work/t2t-private/output/verdict-style/<pair>/`: two outputs, `X` and `Y`. Each is
+- `/root/work/t2t-private/output/verdict/index.csv`: one row per ticket: `pair`, `kind`,
+  `ticket` (the ticket file, under the `tickets_dir` named in
+  `/root/work/t2t-private/sets/train-cold-area.json`), `reference_tests` (the test the team
+  wrote for this ticket, `path::Class::test`), `area_folder`.
+- `/root/work/t2t-private/output/verdict/<pair>/`: two outputs, `X` and `Y`. Each is
   `X.py` (the test module), `X.json` (its data entries) and `X-file.txt` (where the files
   would go).
 - The ticket file, the reference test and its data entry, and the suite's own code (tests in
   the area folder and elsewhere, base classes, page objects, helpers), to compare style and to
   check whether members exist.
 
-Never open `key.json`, any other folder under `t2t-private/output`, or the `ai-prj` folder.
+Never open `verdict-key.json`, any other folder under `t2t-private/output`, or the `ai-prj`
+folder.
 
 ## Background you need
 
-- `README.txt` says, per ticket, whether the tool saw the area's existing tests (`with
-  neighbours`) or not (`area hidden`: the tool saw the framework, other areas, and the
-  area's base class only). With the area hidden, a test that differs from the reference can
-  still be fine.
+- The tool wrote each test **without seeing the area's existing tests** (they were hidden from
+  it). It saw the framework, other areas, and the area's base class. So a test that differs
+  from the reference test can still be fine.
 - `raise NotImplementedError("NEEDS: ...")` is the tool marking a step or check for which it
   found no member in the suite. Treat it as a visible gap a person must fill. Don't count it
   as a style fault, but check whether the suite really lacks that member.
@@ -78,7 +78,7 @@ easier to read and maintain: `X`, `Y` or `same`.
 
 ## What to write, and what to reply
 
-1. Write your full notes to `/root/work/t2t-private/output/verdict-style/verdicts.md`: per
+1. Write your full notes to `/root/work/t2t-private/output/verdict/verdicts.md`: per
    output, the checklist with a short reason for every `minor` or `wrong`, the verdict, and
    the gaps. Names and code are fine in this file.
 2. Reply in chat with **codes and numbers only**: no names, file paths, class, member or
