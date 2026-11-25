@@ -1,4 +1,4 @@
-<!-- Prompt: a step a new test needs that no existing member does -> one helper method on the test's own new class. Version: proposal_helper_v1. Lever B (docs/lever-b-design.md). -->
+<!-- Prompt: a step a new test needs that no existing member does -> one helper method on the test's own new class. Version: proposal_helper_v1. Lever B (docs/archive/lever-b-design.md). -->
 
 # System
 

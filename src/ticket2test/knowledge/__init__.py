@@ -1,4 +1,4 @@
-"""The suite's vocabulary: the tracker-to-suite glossary (``docs/knowledge-plan.md``)."""
+"""The suite's vocabulary: the tracker-to-suite glossary (``docs/archive/knowledge-plan.md``)."""
 
 from ticket2test.knowledge.glossary import (
     Glossary,

@@ -1,5 +1,5 @@
 """The golden set: real tickets with the test a person wrote, run k times each and scored against
-that test (docs/design-step-plan.md, Step 1).
+that test (docs/archive/design-step-plan.md, Step 1).
 
 Each run is the generation eval for one pair (leave-one-out, the pair's reviewed draft when it has
 one), scored by ``eval.reference``. The report gives, per criterion, **pass@1** (the share of all

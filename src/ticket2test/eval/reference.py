@@ -1,5 +1,5 @@
 """Score a generated test against the test a person wrote for the same ticket (the design step's
-yardstick, docs/design-step-plan.md). Binary criteria, all graded by code:
+yardstick, docs/archive/design-step-plan.md). Binary criteria, all graded by code:
 
 - **C1 placement**: the new test is in the reference's file and class.
 - **C2 helpers**: the share of the reference's calls (``self.<...>(...)``, assertion object
@@ -18,8 +18,8 @@ yardstick, docs/design-step-plan.md). Binary criteria, all graded by code:
 C6 (the checks cover the expected outcome) is a person's yes/no, merged in from a sheet.
 
 Recalls and precisions beside the pass/fail criteria (the review of 2026-11-18,
-docs/review-2026-11-18.md S2-S4): a reference call counts as made when the output makes it as
-resolved **or** as written (a call in a new class doesn't resolve, so resolved forms alone
+docs/archive/review-2026-11-18.md S2-S4): a reference call counts as made when the output makes
+it as resolved **or** as written (a call in a new class doesn't resolve, so resolved forms alone
 gave a new class 0); ``checks_recall`` is the share of what the reference checks (the
 ``self`` chains read inside its assertions) that the output checks too, which C2 can't see
 (it leaves the assertion object out); ``c2_precision`` and ``c3_precision`` are the shares of

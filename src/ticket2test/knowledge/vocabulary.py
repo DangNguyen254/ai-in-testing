@@ -1,5 +1,5 @@
 """The suite's vocabulary for one ticket: what the draft and the generation context are told
-(docs/knowledge-plan.md, steps C3 and C4).
+(docs/archive/knowledge-plan.md, steps C3 and C4).
 
 - For the draft (which runs before retrieval, without the index): the glossary terms the ticket
   names, with the suite's words for them (folders, classes, component markers, data values), and

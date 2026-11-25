@@ -183,7 +183,7 @@ class DraftSupport(_Frozen):
 class DraftArea(_Frozen):
     """Where the new test goes, proposed in the draft for the person to confirm or correct:
     the folder, and the base class its class inherits. For a feature with no tests yet the
-    tool can't know these from the ticket and the code alone (docs/design-step-status.md,
+    tool can't know these from the ticket and the code alone (docs/archive/design-step-status.md,
     2026-11-17), so the draft carries them as a proposal like any other missing information."""
 
     folder: str  # repo-relative, e.g. "tests/inventory"

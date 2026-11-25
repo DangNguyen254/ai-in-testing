@@ -2,7 +2,7 @@
 table of the class the test goes into (and its folder). The model picks by label from a closed
 list; code drops labels it wasn't shown. No lookups, no code written.
 
-This is step 3 of the usage-table plan (docs/design-step-status.md): measured alone, against
+This is step 3 of the usage-table plan (docs/archive/design-step-status.md): measured alone, against
 the reference test's calls, before it is wired into generation.
 """
 

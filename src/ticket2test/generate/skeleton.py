@@ -1,5 +1,5 @@
 """The class shell a new test module gets, from the suite's own conventions rather than a
-borrowed test's class (docs/plan-2026-11-19.md, step 3).
+borrowed test's class (docs/archive/plan-2026-11-19.md, step 3).
 
 A test class's shell: its bases, its class decorators other than markers, where each marker
 sits (module ``pytestmark``, class, or test method), and its setup/teardown methods.

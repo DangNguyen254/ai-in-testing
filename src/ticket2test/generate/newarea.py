@@ -1,6 +1,6 @@
 """A test for a new area: its scaffold from the framework, not from another area's test.
 
-Found on the golden set's no-template version (docs/design-step-status.md, 2026-11-17): with
+Found on the golden set's no-template version (docs/archive/design-step-status.md, 2026-11-17): with
 no test in the reference's folder, the tool adapted another area's test and brought that
 area's class scaffold (the reference's base class in 2 of 30 runs), although the base was in
 the framework for 18 of 19 references, and 9 of them were an area base that no remaining test

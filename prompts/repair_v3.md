@@ -1,4 +1,4 @@
-<!-- Prompt: validator findings on a generated test -> corrected reply. Version: repair_v3. Sent as a follow-up turn in the generation conversation; the generation prompt's system text stays in force. v3 (docs/prompt-review-2026-11-19.md): no substitution (a NEEDS placeholder instead), checks and expected values never removed or changed, `missing` kept, the members of the classes an error names listed by code. -->
+<!-- Prompt: validator findings on a generated test -> corrected reply. Version: repair_v3. Sent as a follow-up turn in the generation conversation; the generation prompt's system text stays in force. v3 (docs/archive/prompt-review-2026-11-19.md): no substitution (a NEEDS placeholder instead), checks and expected values never removed or changed, `missing` kept, the members of the classes an error names listed by code. -->
 
 # System
 

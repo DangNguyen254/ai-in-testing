@@ -1,5 +1,5 @@
 """The tracker-to-suite glossary: loading, matching tickets, logging what it lacks, and its use in
-search and the area choice (docs/knowledge-plan.md, step C). Invented terms only."""
+search and the area choice (docs/archive/knowledge-plan.md, step C). Invented terms only."""
 
 from __future__ import annotations
 

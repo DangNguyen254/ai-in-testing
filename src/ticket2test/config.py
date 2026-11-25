@@ -479,7 +479,8 @@ class PickerSettings(_Section):
 
 class GenerateSettings(_Section):
     prompt_version: str = "generate_v6"
-    # Switches for the design step's ablations (docs/design-step-plan.md); all on in baseline-0.
+    # Switches for the design step's ablations (docs/archive/design-step-plan.md); all on in
+    # baseline-0.
     context_helpers: bool = True  # the code of the helpers the template calls, in the context
     context_entry_list: bool = True  # the class's other entries and their blocks, in the context
     base_entry_from_class: bool = True  # the base entry: the class entry the draft names most
@@ -663,7 +664,7 @@ class RepairSettings(_Section):
     # A round whose test has fewer checks of any kind than before (assertion calls by method,
     # bare asserts, validation- and check-helper calls) or changes an expected value in an
     # entry's expectation section is refused: the earlier version stays and repair stops
-    # (docs/plan-2026-11-19.md 9.3). Off until measured.
+    # (docs/archive/plan-2026-11-19.md 9.3). Off until measured.
     keep_checks: bool = False
 
 
@@ -884,14 +885,14 @@ class ProposalSettings(_Section):
     collect: bool = True  # load the suite with the patch in the sandbox
     regenerate: bool = True  # generate the test again using the accepted members
     max_class_tokens: int = Field(default=3000, ge=200)  # larger classes go in as an outline
-    # Lever B (2026-11-23, docs/lever-b-design.md): a helper the new test needs goes on its own
-    # new class, not on an existing base; off until measured.
+    # Lever B (2026-11-23, docs/archive/lever-b-design.md): a helper the new test needs goes on
+    # its own new class, not on an existing base; off until measured.
     new_class_helpers: bool = False
     helper_prompt: str = "proposal_helper_v1"
 
 
 class KnowledgeSettings(_Section):
-    """The suite's vocabulary (docs/knowledge-plan.md). Private files, outside this repo."""
+    """The suite's vocabulary (docs/archive/knowledge-plan.md). Private files, outside this repo."""
 
     # The tracker-to-suite glossary (YAML, docs/glossary-prompt.md). None: not used.
     glossary: Path | None = None

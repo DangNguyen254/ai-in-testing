@@ -1,4 +1,4 @@
-<!-- Prompt: test-case draft + retrieved context -> test code + data-entry plans. Version: generate_v7. v7 (docs/prompt-review-2026-11-19.md): the closest test is a style example, not a skeleton; a confirmed area arrives as facts ({{area}}) and is authoritative; data and checks follow the draft; a step with no member is a NEEDS placeholder, never a substitute; the rules from one pagination ticket written generally. -->
+<!-- Prompt: test-case draft + retrieved context -> test code + data-entry plans. Version: generate_v7. v7 (docs/archive/prompt-review-2026-11-19.md): the closest test is a style example, not a skeleton; a confirmed area arrives as facts ({{area}}) and is authoritative; data and checks follow the draft; a step with no member is a NEEDS placeholder, never a substitute; the rules from one pagination ticket written generally. -->
 
 # System
 
