@@ -182,7 +182,7 @@ default). "Measured" points into `MEASUREMENTS.md`.
 | `generate.area_scaffold` | 11-17 | a new area's test on the confirmed base; imports by general rules | used in runs (off by default) | 3.6, 3.7 |
 | **Skeleton** (`generate.skeleton`) | 11-19, fixed 11-24/25 | the shell from the suite's conventions (markers where the scope keeps them; setup from same-base classes in the folder, "none" counts; the writer's setup where the area has tests; not on existing classes; imports for every name the head uses) | off (in the style bundle) | 3.8, 3.11 |
 | `skeleton.nearest_scope` | 11-19 | conventions from the nearest parent folder | removed (no change) | 3.8 |
-| **`generate.area_values`** | 11-25 | priority from the draft, component from the parent folder's other areas, project left to the person; indent and data layout not from another area's file | off | 3.11 (pilot) |
+| **`generate.area_values`** | 11-25 | priority from the draft, component from the parent folder's other areas, project left to the person; indent and data layout not from another area's file | off (in the bundle; passed the keep rule) | 3.11 (pilot), 3.12 |
 | Local style for patches (`style.follow_local`) | 10-26 | | kept | |
 
 ### 2.7 Data
@@ -204,7 +204,7 @@ default). "Measured" points into `MEASUREMENTS.md`.
 | `data_shape`, `page_locators`, `raw_driver`, `constructed_pages`, `star_imports`, `risky`, `hooks`, `path_strings`, `variants`, `constants` | 10-08 .. 10-26 | | kept | PS |
 | Validator audit fixes (5 settings, 9 tool-gap patterns) | 11-17 | the validators understand more of the team's patterns | kept | 3.6 (105 of 171 files clean) |
 | `gaps` warning (lists NEEDS placeholders) | 11-19 | | kept | |
-| **`validation.unseen_names`** | 11-25 | a name no class defines and no code uses is an error | off | 3.11 |
+| **`validation.unseen_names`** | 11-25 | a name no class defines and no code uses is an error | off (in the bundle; passed the keep rule) | 3.11, 3.12 |
 | A validator that rejects NEEDS placeholders | 11-19 | | not built | |
 | Fail-closed chain resolver | 11-19 | every chain step resolved or a declared gap | not built (unseen_names is a first form) | |
 | Agent 2 proposals (existing classes) | 10-26 | one missing member as a patch; regenerate | off by default; on in the runs (private config) | 3.2, 3.10 |
@@ -255,7 +255,8 @@ default). "Measured" points into `MEASUREMENTS.md`.
 | Members | template + context | same | + picker (`soft_gaps`, `new_area_only`) |
 | Proposals | off | on (private config) | on |
 | Seed floor, reuse switches 1-3, `use_in_templates`, guides, glossary, helper code in context, warning-started repair | on | on | on |
-| `area_values`, `unseen_names`, `keep_checks`, `new_class_helpers`, planner, investigator | off | off | off (`area_values`, `unseen_names` piloted on 3 tickets) |
+| `area_values`, `unseen_names` | off | off | **on** in `cold-bundle-values` (11-25): pass the keep rule; held-out check next |
+| `keep_checks`, `new_class_helpers`, planner, investigator | off | off | off |
 
 ### 4.2 Real use versus the eval
 

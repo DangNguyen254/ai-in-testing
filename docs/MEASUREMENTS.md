@@ -305,6 +305,30 @@ Reading: holds → the bundle with both switches goes to the held-out check once
 needs the human's yes). Priority up with component and project flat → the remaining header
 fault is the values no code source holds: they go to the person's pick list (P17 step 3).
 
+**Measured (44 of 44 generated, no failed run; `.scratch/cold-bundle-values.log`,
+`.scratch/score-values.log`, `.scratch/marker-match2.log`).** Against `cold-bundle`:
+
+| Kind | component same | priority same | project same | invented names (runs passing with any) | C2 | scaffold | C7 | NEEDS |
+|---|---|---|---|---|---|---|---|---|
+| real (9 x 2) | 2 → **8** of 18 (better ta06 ta07 ta08, none worse) | 8 → **11** (better ta07 ta08, none worse) | 2 → 2 | 7 → **1** | 0.16 → 0.18 (ta06 better, none worse) | 0.53 → 0.54 (none worse) | 18/18 → 17/18 (one run) | 54 → 59 |
+| reverse (11 x 2) | 6 → 6 | 3 → 4 | 4 → 4 | 8 → 6 | 0.17 → 0.24 (ta19 better) | 0.64 → 0.62 (none worse) | 18/22 → **22/22** | 71 → 69 |
+| test-plan (2 x 2) | 0 → 0 | 4 → 4 | 0 → 0 | 1 → 0 | 0.00 → 0.00 | 0.40 → 0.40 | 4/4 → 4/4 | 5 → 8 |
+
+Other criteria: C3 recall real 0.44 → 0.38 (no pair worse in both runs), reverse ta15 worse on
+C3; test-plan ta02 worse on C2 one level down; habits as the area unchanged (real 12 of 18).
+
+Against the prediction: priority pooled 15 → 19, not 25 or more (**fails**: the prediction
+pooled the kinds, but reverse drafts' priority rarely matches their references, 3 → 4; on
+real pairs 8 → 11 of 18, near the draft's 7 of 9 ceiling); component 8 → 14 pooled (holds);
+project the same (holds); invented names real 7 → 1 (holds), reverse 8 → 6 (**fails**, 0-1
+predicted); scaffold, C2 and C7 within the bounds, no pair worse (hold); NEEDS up a little on
+real (as expected).
+Reading: by the keep rule the two switches pass on the tickets they target (real header
+values better on 3 pairs in both runs, none worse; invented names nearly gone on real) with no
+other criterion falling beyond a pair. The header is still not right: project has no source
+(2 of 18) and component is right on 8 of 18. Next: the held-out check once on `val.json`
+with the bundle and both switches (needs the human's yes).
+
 ### 3.13 2026-11-25: free checks on the open items (while `cold-bundle-values` ran)
 
 | Check (script, log) | Result | Reading |
