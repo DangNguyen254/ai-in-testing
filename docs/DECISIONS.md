@@ -60,6 +60,9 @@ Sources: `PROJECT_STATUS.md` (PS), `CLAUDE.md`, and the files in `docs/archive/`
 | 11-13 | A stronger model for generation is dropped | work | `sonnet-generate`: no gain at ten times the cost | holds |
 | 11-25 | The tool keeps calling the model through the Claude Code CLI for now; no official conventions doc exists | human | no API available | holds |
 | 11-25 | No more realistic cold set for now (S6, P18 4c) | human | the current sets already show where the tool fails | holds |
+| 11-25 | No triage-label yardstick on test-plan items (P18 4a) | human | they cover one area and have no existing tests | holds |
+| 11-25 | Free code-only changes are kept on a clean free check, without paid runs or the per-ticket keep rule; a new blocking validator rides along in the next paid run | human | they change nothing a free replay can't show | holds (CLAUDE.md method point 4) |
+| 11-25 | A new test follows the area's own style, so others can read and debug it like its neighbours; the team's majority only where the area's style is extreme | human | readability and debugging in the suite it joins | holds (refines 10-26) |
 
 ## 3. Pipeline and design
 

@@ -299,6 +299,14 @@ notes kept across sessions). The documents they were built from are in `docs/arc
    beyond noise is not required. One run is 3 points on a 15 × 2 set and retrieval varies
    between runs, so a pass-rate difference of one or two runs alone is not a result, either
    way. `.scratch/reachable.py <report> --means-only` gives the recall means.
+   **Free code-only changes (the human, 2026-11-25):** a change whose whole effect a free script
+   can show, without a model call, is kept when that check is clean, with no paid run and no
+   per-ticket keep rule. This covers code that rewrites or places output after the model
+   (formatting, the class shell, marker placement and values) and reviewer warnings; the check
+   replays it on the kept outputs and the references (no false alarm on the references, no
+   validator newly failing). A new blocking validator is not fully free: its errors start
+   repair rounds, which change what the model writes; it needs the free false-alarm check
+   (0 on the references) and then rides along in the next paid run instead of its own.
 5. **Distrust your own measure.** Check what a criterion or a script really tests before
    building on it (C8 only tests that a name occurs in the context). When a reading was
    wrong, say so plainly and correct the record (`docs/MEASUREMENTS.md`).

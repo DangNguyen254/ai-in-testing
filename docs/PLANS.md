@@ -312,8 +312,9 @@ gap is a named helper, not a dead end.** No more word-based member pickers.
 | 2b | A **triage route "engine row"**: a JSON-only entry for an existing engine, decided by code from its engine card, ahead of method / module | after 1b |
 | 2c | **Helper-shaped gaps**: the test body calls a proposed helper (name, signature, docstring) whose own body holds the NEEDS, so the test reads end to end; the helper goes in a separate patch, counted as a declared gap, not as solved (revisits the 11-24 stub rejection, which judged stubs as helpers) | after step 0 |
 | 2d | Validators from 1e, only with 0 false alarms on the references | after 1e |
+| 2e | **Area style with a guard**: keep the area's own cosmetic style (10-26), except where it is extreme: the area's files disagree among themselves, or its value is one almost no other area uses; then the suite's majority. Free check first: how often an area's detected style is rare in the suite | open (free; the human's rule 11-25) |
 | 3 | The person's part: the area/class pick list in `run` (P17 step 3) and the slot draft confirming deployment, project and context (preconditions, identity, policy state), each with its source | open |
-| 4a | Yardstick for real work: 30-50 test-plan items labelled by outcome (covered / engine row / method / new class / new helper) and the questions a QE would ask, by the suite-reading session (counts only), a handful checked by the mentor | prompt to write |
+| 4a | Triage labels on test-plan items | **dropped** 11-25 by the human: the test-plan items cover one area and have no existing tests, so the labels would say little |
 | 4b | A value score: literals the ticket states (paths, expected strings, numbers) found in the output | open (free scorer) |
 | 4c | A realistic cold set (S6) | **dropped** 11-25 by the human: the current sets already show where it fails; a more realistic one adds nothing now |
 | 4d | The blind try with minutes, against writing the test from scratch, moved up to right after step 2 | the mentor's milestone |
@@ -324,10 +325,8 @@ test was 3 reverse-written tickets, and our picker never had the right page amon
 replaying the agent's lookups through the planner (dropped 11-19 for time and for choosing
 badly while looking well).
 
-Questions for the human: (1) may free, code-only changes (validators, style by code) be kept
-when the free checks show no false alarm and no validator regression, without the per-ticket
-keep rule; (2) in an area written by one person, does the draft follow that area's style or the
-team's (the 10-26 rule says local). Index scope answered by 1d.
+Answered 11-25: free code-only changes are kept on a clean free check (CLAUDE.md, method
+point 4); style follows the area's own unless it is extreme (2e); index scope measured (1d).
 
 ## Open items in one list (2026-11-25)
 
