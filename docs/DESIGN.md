@@ -285,9 +285,10 @@ default). "Measured" points into `MEASUREMENTS.md`.
 Proposed 2026-11-25 (`PLANS.md` P18, waiting on the human): move the centre from "find
 similar tests and members, then write" to "triage the ticket, take the frame from the
 framework's consumers, ask the person the few decisions, and write against that". By stage:
-- **Index:** contracts from the framework's own code: a base card (setup, routine members, the
-  data section each helper reads) and an engine card (keys a shared data-driven function reads);
-  product code as a source of names and values, if the scope allows.
+- **Index:** an engine card (keys a shared data-driven function reads). Measured 11-25: the
+  framework's code names every data section a test uses but predicts none of its body's calls,
+  so a base contract adds nothing to what config and the skeleton give (MEASUREMENTS 3.13).
+  Product code is not in the container's copy.
 - **Triage (code):** covered (by meaning and context) → a JSON-only engine row → a method in an
   existing class → a new class → a new helper.
 - **Draft:** confirmed slots with their source (area, deployment, project, context).
