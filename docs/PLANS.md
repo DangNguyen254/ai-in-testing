@@ -289,6 +289,47 @@ quickly, each picked from a short list the tool proposes; the model writes the s
 | 4 | The real flow: picker wired for new areas; picks in `run`; blind try with the human's picks and minutes; the mentor's look | **open** |
 | aside | Label text of page objects; a looking-up generator; tool-written helpers | parked |
 
+## P18. Next plan: triage and contracts by code (2026-11-25, proposed, waiting on the human)
+
+From: the measurements (members by words failed 14 ways; given members the writer reaches
+0.63; half of a real test is a person's decision; deployment wrong on 9 of 9 real; 83% of a new
+area's missed data exists elsewhere), the human's "the framework is the convention", and an
+outside review by the suite-reading session, checked against our records before use.
+
+Principle: **code reads the framework's consumers to get the frame; code triages the ticket;
+the person confirms the few decisions; the model writes steps against confirmed context; a
+gap is a named helper, not a dead end.** No more word-based member pickers.
+
+| Step | Item | Status |
+|---|---|---|
+| 0 | Held-out check (3.14); if it agrees: the bundle + `area_values` + `unseen_names` the default, merge `style` (the human's yes), one configuration from then on | running |
+| 1a | Free: framework contract (`.scratch/framework_contract.py`): the reference's calls by where they live (own class, base in framework code, page, other); base members / base routine / suite routine as contracts; data keys the framework code names | written, smoke-tested; runs after step 0 |
+| 1b | Free: data-driven engines: data files that feed a shared function (rows, no own module), how many the index links (`function_data_prefix` already links `<function>*` files), how many references are engine rows; the keys each engine reads against the keys in its rows | **open** |
+| 1c | Free: run-to-run noise per pair | done (3.13): warm real C2 gap 0.24 |
+| 1d | Free: index scope: are non-test product modules indexed (counts by layer), and how many ticket-stated names and values occur in product code against tests | **open** (the private config decides the scope; a masked count) |
+| 1e | Free: validator holes: call arguments against the suite model's signatures (no arity or keyword check exists today), false alarms on the references; tests with no check, per area | **open** |
+| 2a | A **framework contract stage** behind a switch: base card (setup and its options, routine members, data sections each helper reads, from the helper's code) and engine card (keys the consumer reads); used before any neighbour; measured cold, prediction first | after 1a, 1b |
+| 2b | A **triage route "engine row"**: a JSON-only entry for an existing engine, decided by code from its engine card, ahead of method / module | after 1b |
+| 2c | **Helper-shaped gaps**: the test body calls a proposed helper (name, signature, docstring) whose own body holds the NEEDS, so the test reads end to end; the helper goes in a separate patch, counted as a declared gap, not as solved (revisits the 11-24 stub rejection, which judged stubs as helpers) | after step 0 |
+| 2d | Validators from 1e, only with 0 false alarms on the references | after 1e |
+| 3 | The person's part: the area/class pick list in `run` (P17 step 3) and the slot draft confirming deployment, project and context (preconditions, identity, policy state), each with its source | open |
+| 4a | Yardstick for real work: 30-50 test-plan items labelled by outcome (covered / engine row / method / new class / new helper) and the questions a QE would ask, by the suite-reading session (counts only), a handful checked by the mentor | prompt to write |
+| 4b | A value score: literals the ticket states (paths, expected strings, numbers) found in the output | open (free scorer) |
+| 4c | A realistic cold set: mechanism precedents kept, the feature's own page members hidden (S6) | open |
+| 4d | The blind try with minutes, against writing the test from scratch, moved up to right after step 2 | the mentor's milestone |
+| 5 | Ablation of the always-on pieces (guides, glossary, helper code): one cold run with all three off first | open since 11-02, paid |
+
+Not doing: more word-based member pickers; the locator-label signal stays parked (its only
+test was 3 reverse-written tickets, and our picker never had the right page among 30 offered);
+replaying the agent's lookups through the planner (dropped 11-19 for time and for choosing
+badly while looking well).
+
+Questions for the human: (1) may free, code-only changes (validators, style by code) be kept
+when the free checks show no false alarm and no validator regression, without the per-ticket
+keep rule; (2) in an area written by one person, does the draft follow that area's style or the
+team's (the 10-26 rule says local); (3) is product code inside the indexed folder in the
+private config.
+
 ## Open items in one list (2026-11-25)
 
 Measurement and sets:

@@ -282,6 +282,18 @@ default). "Measured" points into `MEASUREMENTS.md`.
 
 ### 4.4 Where the design goes next
 
-See `PLANS.md` P17: decide on the style bundle (default, merge, held-out once); the area and
-class pick list in `run` (with an oracle-page diagnostic first); the picker wired for new
-areas; the blind try with the human's picks and minutes; the mentor's look at a few tests.
+Proposed 2026-11-25 (`PLANS.md` P18, waiting on the human): move the centre from "find
+similar tests and members, then write" to "triage the ticket, take the frame from the
+framework's consumers, ask the person the few decisions, and write against that". By stage:
+- **Index:** contracts from the framework's own code: a base card (setup, routine members, the
+  data section each helper reads) and an engine card (keys a shared data-driven function reads);
+  product code as a source of names and values, if the scope allows.
+- **Triage (code):** covered (by meaning and context) → a JSON-only engine row → a method in an
+  existing class → a new class → a new helper.
+- **Draft:** confirmed slots with their source (area, deployment, project, context).
+- **Generation:** the frame from the contract, not a neighbour; gaps as named helpers whose
+  bodies hold the NEEDS, so the test reads end to end.
+- **Validation:** call arguments against signatures; the check rule by area habit.
+- **Measure:** labelled triage outcomes, a value score, a realistic cold set, the blind try with
+  minutes.
+The picker stays off; P17's pick list and slot draft become P18 step 3.
