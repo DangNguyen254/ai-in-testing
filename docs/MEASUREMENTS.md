@@ -344,6 +344,20 @@ The held-out set **agrees** when, pair by pair against `val-cold-base`:
 3. component and priority same as the reference: not fewer runs (`.scratch/marker_match2.py`).
 It disagrees otherwise; then the switches stay off and the result is read, not tuned on.
 
+**Result (read once; `.scratch/val-pair.log`, `.scratch/score-val.log`).** Baseline 12 of 12
+generated; the bundle 11 of 12 (va05 r2 timed out on the model twice; read with one run there).
+
+| Kind | C2 | scaffold | C7 | invented names (runs with any) | component same | priority same |
+|---|---|---|---|---|---|---|
+| real (4) | 0.08 → 0.13 (va05 better, none worse) | 0.50 → **0.65** (4 better: va03-06, none worse) | 8/8 → 7/7 | 8 → **0** | 2 → 4 (va03 better, none worse) | 0 → 0 |
+| test-plan (2) | 0.00 → 0.00 | 0.25 → 0.40 (2 better) | 4/4 → 4/4 | 3 → **0** | 0 → 0 | 4 → 4 |
+
+C3: no real pair has data to compare; test-plan 0.24 → 0.41 (mixed). Against the pass rule:
+(1) no pair worse on C2, scaffold or C7, none on C3 (holds); (2) invented names 11 → 0 runs
+(holds); (3) component and priority not fewer (holds). **The held-out set agrees**: the bundle
+with `area_values` and `unseen_names` is kept. Each pair's first bundle run took 15-25 minutes
+building the suite model of its new cold copy (the picker's; once per copy).
+
 ### 3.13 2026-11-25: free checks on the open items (while `cold-bundle-values` ran)
 
 | Check (script, log) | Result | Reading |

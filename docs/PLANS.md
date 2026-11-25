@@ -302,8 +302,8 @@ gap is a named helper, not a dead end.** No more word-based member pickers.
 
 | Step | Item | Status |
 |---|---|---|
-| 0 | Held-out check (3.14); if it agrees: the bundle + `area_values` + `unseen_names` the default, merge `style` (the human's yes), one configuration from then on | running |
-| 1a | Free: framework contract (`.scratch/framework_contract.py`): the reference's calls by where they live (own class, base in framework code, page, other); base members / base routine / suite routine as contracts; data keys the framework code names | written, smoke-tested; runs after step 0 |
+| 0 | Held-out check (3.14); if it agrees: the bundle + `area_values` + `unseen_names` the default, merge `style` (the human's yes), one configuration from then on | held-out **agrees** (11-25); making them the default next; merging `style` waits on the human |
+| 1a | Free: framework contract (`.scratch/framework_contract.py`): the reference's calls by where they live (own class, base in framework code, page, other); base members / base routine / suite routine as contracts; data keys the framework code names | running |
 | 1b | Free: data-driven engines: data files that feed a shared function (rows, no own module), how many the index links (`function_data_prefix` already links `<function>*` files), how many references are engine rows; the keys each engine reads against the keys in its rows | **open** |
 | 1c | Free: run-to-run noise per pair | done (3.13): warm real C2 gap 0.24 |
 | 1d | Free: index scope | done 11-25 (`.scratch/index_scope.py`): the configured repo is the copy's top folder and the index holds 1,620 of its 1,643 Python files; but the copy is almost only the test side: 51 non-test files sit in folders with no tests (32 indexed) against 995 beside the tests. Product code is not in the container's copy; adding it is the human's call |

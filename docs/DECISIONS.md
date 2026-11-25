@@ -131,6 +131,7 @@ Sources: `PROJECT_STATUS.md` (PS), `CLAUDE.md`, and the files in `docs/archive/`
 | 11-25 | `generate.area_values`: priority from the draft, component from the parent folder's other areas, project left to the person; indent and data layout not from another area's file | work | marker-source check against the references | holds (off) |
 | 11-25 | `validation.unseen_names`: a name no class defines and no suite code uses is an error | work | caught invented names in 7 of 18 real runs, 0 false alarms on 210 reference names | holds (off) |
 | 11-25 | `area_values` and `unseen_names` pass the keep rule on the cold set with the bundle; they go with it to the held-out check (not the default yet) | work | real header values better on 3 pairs, invented names 7 → 1, nothing worse beyond a pair (MEASUREMENTS 3.12) | holds |
+| 11-25 | The held-out set agrees: the style bundle with `area_values` and `unseen_names` is kept, to become the default | work (the rule written before, MEASUREMENTS 3.14) | nothing worse; shell 4 pairs better; invented names 11 → 0 runs | holds |
 | 11-25 | Gap suggestions by words not built | work | 1-2 of 95 real gaps | holds |
 | 11-25 | No custom-key habit rule | work | a hidden area's habit is unknown; the suite's pulls the wrong way | holds |
 | 11-25 | Fix the verdict's top fault (the class header) before making the bundle the default: one cold run with `area_values` + `unseen_names`, then one held-out look for both | human | one held-out look instead of two | holds |
