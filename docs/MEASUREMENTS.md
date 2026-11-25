@@ -329,6 +329,21 @@ other criterion falling beyond a pair. The header is still not right: project ha
 (2 of 18) and component is right on 8 of 18. Next: the held-out check once on `val.json`
 with the bundle and both switches (needs the human's yes).
 
+### 3.14 2026-11-25: the held-out check (`val.json`, once)
+
+**Set-up and pass rule (written before the runs).** The held-out set `val.json` (6 real
+tickets: 2 test-plan, 4 real) made cold the same way as the training cold set
+(`.scratch/cold_set.py ... area`, ids `va01`..`va06`: every test file of the reference's folder
+hidden). Two runs, 6 x 2 each, in one job: `val-cold-base` (the `cold-v8-base` settings:
+oracle area, area scaffold, `generate_v7`, `repair_v3`) and `val-cold-bundle-values` (the
+bundle + `area_values` + `unseen_names`, as in 3.12). About $1 for both. Cold only: the
+switches act where the area is hidden; with neighbours the bundle was level (3.11).
+The held-out set **agrees** when, pair by pair against `val-cold-base`:
+1. no pair is worse in both runs on C2, `scaffold` or C7, and at most one on C3;
+2. runs with invented names passing the validators are not more;
+3. component and priority same as the reference: not fewer runs (`.scratch/marker_match2.py`).
+It disagrees otherwise; then the switches stay off and the result is read, not tuned on.
+
 ### 3.13 2026-11-25: free checks on the open items (while `cold-bundle-values` ran)
 
 | Check (script, log) | Result | Reading |
