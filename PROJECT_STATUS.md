@@ -35,9 +35,10 @@ Phases run strictly in order (CLAUDE.md rule). Renumbered on 2026-10-05: the syn
 ## Current state (handoff, 2026-10-06)
 
 > **This section is the state of 2026-10-06 and is kept as history.** Since 2026-11-02 the
-> work is the design step on the real suite. For the current state read, in this order:
-> `docs/design-step-status.md` ("Start here"), `docs/design-direction.md` (the decisions and
-> the reasoning), `docs/design-step-plan.md`, and `CLAUDE.md` ("How the work is done now").
+> work is the design step on the real suite. For the current state read `docs/README.md` (the
+> index; consolidated 2026-11-25): `docs/PLANS.md`, `docs/DECISIONS.md`,
+> `docs/MEASUREMENTS.md`, `docs/DESIGN.md`, and `CLAUDE.md` ("How the work is done now").
+> This file stays the record of the build phases (0-8) and the work up to 2026-10-27.
 
 Read this first when resuming in a new session.
 

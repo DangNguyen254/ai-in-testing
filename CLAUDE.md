@@ -207,11 +207,13 @@ Complete each phase fully, with passing tests, before starting the next. At the 
 
 ## How the work is done now (the design step; added 2026-11-11)
 
-Read these at the start of a session, in this order: `docs/design-step-status.md` (its "Start
-here" block says where the work is), `docs/design-direction.md` (the decisions made on
-2026-11-16, the reasoning, and what to do next under each outcome), `docs/design-step-plan.md`
-(the method and the planned changes D1–D6, as written on 2026-11-02), and
-`.scratch/session-notes.md` (git-ignored notes kept across sessions).
+Read these at the start of a session, in this order (consolidated 2026-11-25; the index is
+`docs/README.md`): `docs/PLANS.md` (every plan and its status; the current plan is its last
+section), `docs/DECISIONS.md` (every decision, who made it, whether it still holds),
+`docs/MEASUREMENTS.md` (the yardsticks and every result), `docs/DESIGN.md` (the original
+design, every design tried, the design today), and `.scratch/session-notes.md` (git-ignored
+notes kept across sessions). The documents they were built from are in `docs/archive/`
+(`docs/archive/design-step-status.md` is the full day-by-day record up to 2026-11-25).
 
 ### Who does what
 - Claude designs and writes code in this repo and tests it on the stand-in. `config.yaml` is
@@ -286,7 +288,7 @@ here" block says where the work is), `docs/design-direction.md` (the decisions m
    replies once and then compares settings for free.
 3. **One change at a time, behind a config switch, off by default.** `config.yaml` must match
    the code's defaults (`tests/test_config.py`). A switch that fails the keep rule below is
-   removed or stays off; say which, and why, in the status doc.
+   removed or stays off; say which, and why, in `docs/DESIGN.md` and `docs/DECISIONS.md`.
 4. **The keep rule (added 2026-11-12), judged per ticket, not by pass rate alone.** A pass
    needs recall 1.0, so a change that lifts a ticket from 0.40 to 0.60 counts as zero there.
    Compare the criterion's recall ticket by ticket against the yardstick, both runs. Keep a
@@ -297,11 +299,13 @@ here" block says where the work is), `docs/design-direction.md` (the decisions m
    way. `.scratch/reachable.py <report> --means-only` gives the recall means.
 5. **Distrust your own measure.** Check what a criterion or a script really tests before
    building on it (C8 only tests that a name occurs in the context). When a reading was
-   wrong, say so plainly and correct the status doc.
+   wrong, say so plainly and correct the record (`docs/MEASUREMENTS.md`).
 6. **A rule that trades one ticket for another is not a gain.** Seven placement rules did
-   exactly that; the status doc lists them so they aren't tried again.
-7. **Record as you go.** After every run or decision, update `docs/design-step-status.md`
-   (numbers, the reading, what is on, off or removed) and commit it. Code and docs go in
+   exactly that; `docs/DESIGN.md` (2.3) lists them so they aren't tried again.
+7. **Record as you go.** After every run or decision, update the consolidated docs: the result
+   and its reading in `docs/MEASUREMENTS.md` (Part 3), a decision in `docs/DECISIONS.md`, the
+   plan item's status in `docs/PLANS.md`, and `docs/DESIGN.md` when a design is built, switched
+   or removed (numbers, the reading, what is on, off or removed); commit it. Code and docs go in
    separate commits, with messages that say what changed in plain words.
 8. **Don't tune against the result (the human, 2026-11-16).** The golden set is for measuring
    and diagnosing: where the loss is, and what a stage can do when given the right answer
@@ -309,7 +313,7 @@ here" block says where the work is), `docs/design-direction.md` (the decisions m
    tickets' misses and then scored on the same tickets; that is how the seven placement rules
    went. A change must be a general mechanism justified by a stage-level diagnostic.
 9. **Write the prediction before the run.** Which criterion should move, on which yardstick,
-   by about how much, in the status doc and committed before the result is read.
+   by about how much, in `docs/MEASUREMENTS.md` (Part 3) and committed before the result is read.
 10. **Three kinds of tickets, three uses.** The training set (`train.json`, 22, several
     areas, warm; and cold with `.scratch/cold_set.py`: `class` hides the reference's class's
     other tests, `area` every test file of its folder: `train-cold-area.json`) is for

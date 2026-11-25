@@ -1,7 +1,7 @@
 # What we built: a plain-language overview
 
 *ticket2test, as of November 2026. The first trial on the real suite ended with work paused for a
-research and design step; what it found is in `docs/trial-findings.md`.*
+research and design step; what it found is in `docs/archive/trial-findings.md`.*
 
 ## The idea in one paragraph
 
@@ -264,18 +264,18 @@ These are synthetic results. On the real suite so far:
 - **Test ids:** for a sample area, the computed method ids equal pytest's exactly.
 - **Memory:** check-suite's peak fell from about 2.5 GB to about 1.1 GB (search tokens built only when searching, incremental builds read only the old file records, the index written in sections).
 
-- **Trial on real tickets** (2026-10-27 to 2026-11-02, one area, the small model): tests landed in the right area and usually the right class, but the generated code and data kept falling short in ways that changed from run to run (helpers re-implemented instead of called, blocks missing from data, values made up, variants the ticket didn't ask for). Fixes were made run by run and not measured; see `docs/trial-findings.md`.
+- **Trial on real tickets** (2026-10-27 to 2026-11-02, one area, the small model): tests landed in the right area and usually the right class, but the generated code and data kept falling short in ways that changed from run to run (helpers re-implemented instead of called, blocks missing from data, values made up, variants the ticket didn't ask for). Fixes were made run by run and not measured; see `docs/archive/trial-findings.md`.
 
 Generation quality on real tickets isn't measured yet.
 
 ## What's still open
 
-- **Paused for research and design.** The trial's problems, what was tried, and the open questions are in `docs/trial-findings.md`. The next step is a plan, starting with how to measure on real tickets, before any more fixes.
+- **Paused for research and design.** The trial's problems, what was tried, and the open questions are in `docs/archive/trial-findings.md`. The next step is a plan, starting with how to measure on real tickets, before any more fixes.
 - **Known limits:**
   - a test can use a real member that's the wrong one and still pass every check;
   - a missing member that needs a new selector can't be proposed;
   - members of pages built by constructors aren't type-checked.
-- **The suite's vocabulary and meaning** (`docs/knowledge-plan.md`): built (known values, glossary, area and framework guides, guides written by Claude Code), with no measured effect yet.
+- **The suite's vocabulary and meaning** (`docs/archive/knowledge-plan.md`): built (known values, glossary, area and framework guides, guides written by Claude Code), with no measured effect yet.
 - **Planned, to refine after the trial: revising a draft by instruction.** Today a draft that needs changes is fixed by improving the ticket file and drafting again, or by editing `drafts/<id>.drafts.json` by hand (the `.md` is only a readable copy). The idea is a `revise <id> "<instruction>"` command:
   - `[LLM]` API Haiku gets the current draft, the ticket and the person's instruction, and returns the revised draft;
   - code checks it as it checks a first draft: the schema, and nothing taken from neither the ticket nor the instruction;

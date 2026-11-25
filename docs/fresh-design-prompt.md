@@ -62,6 +62,6 @@ values, tickets or features, and no quotes from the code:
 ## When the reply comes
 
 Compare it with our pipeline stage by stage (`CLAUDE.md`, "Pipeline", and
-`docs/design-direction.md`): which stages match, which differ, and for each difference what
+`docs/archive/design-direction.md`): which stages match, which differ, and for each difference what
 the fresh design's grounding says. A difference is a lead to check on the golden set before
 it changes anything, like the review's findings.

@@ -2,7 +2,7 @@
 
 *Status, 2026-11-02: A to E are built and were tried on the real suite. None of them showed a
 measured improvement in generated tests; see "What happened" at the end and
-`docs/trial-findings.md`. Work is paused for a research and design step.*
+`docs/archive/trial-findings.md`. Work is paused for a research and design step.*
 
 ## Why
 

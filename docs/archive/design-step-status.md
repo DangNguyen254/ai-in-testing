@@ -8,9 +8,9 @@
 
 **Newest (2026-11-24): three predictions failed.** The picker on the training set warm (real C2 0.25 -> 0.19): off. The new drafts (`draft_v7`/`skeleton_v2`, now the default) on the cold set: real 0.04 -> 0.15 (one pair), reverse 0.19 -> 0.13 with 2 pairs worse. Lever B: 24 helpers written and used on real pairs, real C2 one level down 0.19 -> 0.12: off. Next, free: what the written helpers call against the hidden ones, and why 2 reverse pairs got worse with the new drafts.
 
-**2026-11-22: the picker is paused after four runs; `docs/plan-2026-11-19.md` section 11** says where it stands and the next levers (A: the picker where the area has tests; B: missing-piece proposals; C: another signal than words).
+**2026-11-22: the picker is paused after four runs; `docs/archive/plan-2026-11-19.md` section 11** says where it stands and the next levers (A: the picker where the area has tests; B: missing-piece proposals; C: another signal than words).
 
-**2026-11-19: `docs/plan-2026-11-19.md`** gathers everything validated, the
+**2026-11-19: `docs/archive/plan-2026-11-19.md`** gathers everything validated, the
 experiments pending and the work planned, and is where the next session starts. This file
 stays the history.
 
@@ -63,7 +63,7 @@ after the right-template result).
   code. The verdict on 15 outputs waits for the build. `generate.step_plan` and
   `generate.context_member_cards` are **removed** (measured, moved nothing).
 - **Then (Phase A, nothing here tunes the tool):** the human's verdict on 15 outputs
-  (`docs/verdict-sheet.md`); the agent upper bound on about five tickets
+  (`docs/archive/verdict-sheet.md`); the agent upper bound on about five tickets
   (`docs/agent-upper-bound-prompt.md`). **Phase B:** one design direction, with its predicted
   effect written first. **Phase C:** build it behind a switch, golden warm and cold, the
   held-out set once, then the blind try (`docs/blind-try-rubric.md`).
@@ -92,7 +92,7 @@ mentor, and outputs of the new build are the better thing to send). The three te
 are being answered by the human now, provisionally. The agent rule in `CLAUDE.md` has a fifth
 agent, Planning. `design-step` is merged into `main`; the work is on the branch `planner`.
 
-**Why this, from the measurements only** (section 6 of `docs/design-direction.md`):
+**Why this, from the measurements only** (section 6 of `docs/archive/design-direction.md`):
 assumption 1 holds (`right-steps`: given the calls, helper recall 0.85) and assumption 2
 holds as far as six tickets can say (the agent upper bound: 0.69 against the tool's 0.42,
 four of six). Assumption 5 is mostly false (data can't be derived from calls), and the agent
@@ -753,7 +753,7 @@ path the floor's copied sections are not where the over-seeding comes from; the 
 copy choice is. No change.
 
 **Plan step 1, the prompts: design and prediction (2026-11-19, written before any code).**
-From `docs/prompt-review-2026-11-19.md` and `docs/plan-2026-11-19.md` 9.3. Three switches, all
+From `docs/archive/prompt-review-2026-11-19.md` and `docs/archive/plan-2026-11-19.md` 9.3. Three switches, all
 off by default:
 - `generate.prompt_version: generate_v7`. The closest test is a style example, not a
   skeleton (no "exactly", "unchanged"); the markers given are used as given; a confirmed area
@@ -2499,7 +2499,7 @@ methods": wrong, 22 methods and 8 modules.
 - Read: valid code in the suite's style, for the wrong part of the product. A tool that
   needs a neighbour takes a wrong one when the right one is missing; it does not fall back
   to the framework. This is the baseline for the goal, and it supports the direction in
-  `docs/design-direction.md` (compose from the framework) more strongly than anything
+  `docs/archive/design-direction.md` (compose from the framework) more strongly than anything
   measured before.
 
 ## `right-steps` measured (2026-11-16): given the members, the generator writes the test
@@ -2569,7 +2569,7 @@ as C3 counts) over the 11 references that have an entry:
 | Custom key read by a called helper | 7 | yes |
 | Custom key the test reads itself | 1 | only if the plan says so |
 
-Read, and what it changes in `docs/design-direction.md`:
+Read, and what it changes in `docs/archive/design-direction.md`:
 - **Assumption 5 is mostly false as written.** "What the entry must hold follows from the
   calls" covers at most 40% of the paths, and the content of none. Seed data is the largest
   part and has to come from somewhere else: an entry elsewhere in the suite (105 of the 131
@@ -2601,7 +2601,7 @@ of the suite hold the same thing?
 Every section's *name* exists outside the folder; its *shape* mostly doesn't. So the
 neighbours supply about 80% of the seed data and the rest of the suite about 20 to 25%. For a
 new area seed data can't be copied: it is specific to the feature, and has to be a marked gap
-or a flagged guess (asked of the team as Q3 in `docs/verdict-sheet.md`). The earlier "105 of
+or a flagged guess (asked of the team as Q3 in `docs/archive/verdict-sheet.md`). The earlier "105 of
 131 missed blocks exist elsewhere" counted key paths, not whole sections, and was too kind.
 
 *Why 20 of the references' 56 calls don't resolve to a class.*
@@ -2645,7 +2645,7 @@ references takes 20 s on the largest file.
 
 ## Where the work stopped on the old machine (2026-11-05)
 
-Branch `design-step`, last code commit `dbc2970`. Method (`docs/design-step-plan.md`): measure on
+Branch `design-step`, last code commit `dbc2970`. Method (`docs/archive/design-step-plan.md`): measure on
 the golden set, do error analysis, then change one thing at a time behind a config switch and
 judge it on golden runs. No per-run fixing.
 

@@ -20,8 +20,8 @@ read-only. The workspace holds three folders:
 - ai-prj: the tool. It turns a ticket into a draft test case, then into a pytest test plus its
   JSON data entry, for a Quality Engineer to review. Read first: ai-prj/CLAUDE.md (what the
   tool is, the pipeline, and "Target test-suite patterns": what the design believes the suite
-  looks like), ai-prj/docs/design-direction.md, and the "Start here" block and the newest
-  sections of ai-prj/docs/design-step-status.md (what was measured and tried).
+  looks like), ai-prj/docs/archive/design-direction.md, and the "Start here" block and the newest
+  sections of ai-prj/docs/archive/design-step-status.md (what was measured and tried).
 - the real test suite the tool is built for (the folder t2t-private/company.yaml points at as
   the repo; it is called <repo> below).
 - t2t-private: the tool's private config, the golden set (golden.json: 15 tickets, each with
@@ -72,7 +72,7 @@ Q6. A new area. In the git history of <repo>, find 2 or 3 test files that were t
     test, a base class, data? What would the tool have needed to write it?
 
 Q7. The yardstick. Are the 15 reference tests typical of how the team writes tests? Do the
-    golden criteria (ai-prj/docs/golden-set.md: C2 helpers called, C3 data blocks) measure what
+    golden criteria (ai-prj/docs/archive/golden-set.md: C2 helpers called, C3 data blocks) measure what
     a reviewer on the team would care about? What would a reviewer reject that they don't see?
 
 Q8. Open. What should the team check that this list doesn't ask? Name at most three, each as a

@@ -1,6 +1,6 @@
 # Verdict sheet: a person's reading of 15 generated tests
 
-Phase A, step 3 of the plan in `docs/design-step-status.md`. Every number so far comes from
+Phase A, step 3 of the plan in `docs/archive/design-step-status.md`. Every number so far comes from
 code comparing the output with one reference test, or from a model's judgement. This is the
 one input only a QE can give: would the test be kept, and does "the same step by another
 member" pass review. How it is judged is fixed here, before anything is read, so the reading
@@ -68,7 +68,7 @@ Rules while reading:
 
 ## Three questions for the team (answered once, not per ticket)
 
-They came out of the checks of 2026-11-16 (`docs/design-step-status.md`): the reference tests
+They came out of the checks of 2026-11-16 (`docs/archive/design-step-status.md`): the reference tests
 mostly call helpers of their own test class and its area base, an area with no tests has no
 such helpers, and most seed data has no twin outside its own folder.
 

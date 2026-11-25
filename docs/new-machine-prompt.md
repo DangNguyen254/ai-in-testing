@@ -8,9 +8,9 @@ the new machine.
 This project moved to a new machine (Ubuntu). Before any work, get oriented and get the setup
 working; don't change code until the setup check passes.
 
-**1. Read, in this order:** `CLAUDE.md`, `docs/design-step-status.md` (where the work stopped:
-the baseline, the experiments, the next steps), `docs/design-step-plan.md`, `docs/golden-set.md`,
-`docs/commands.md`. Skim `docs/trial-findings.md`. We are on branch `design-step`.
+**1. Read, in this order:** `CLAUDE.md`, `docs/archive/design-step-status.md` (where the work stopped:
+the baseline, the experiments, the next steps), `docs/archive/design-step-plan.md`, `docs/archive/golden-set.md`,
+`docs/commands.md`. Skim `docs/archive/trial-findings.md`. We are on branch `design-step`.
 
 **2. The setup, and what's different from the old machine:**
 - The tool runs inside a podman container against a private test suite. The private folder (the
@@ -34,10 +34,10 @@ the baseline, the experiments, the next steps), `docs/design-step-plan.md`, `doc
 
 **3. Check that it works, without model calls:** rescore the baseline report against the golden
 set (`golden-rescore`, see `docs/commands.md`). Its numbers should match the baseline in
-`docs/design-step-status.md`. If they don't, stop and tell me what differs.
+`docs/archive/design-step-status.md`. If they don't, stop and tell me what differs.
 
 **4. Then:** tell me in a few lines where the work stands and what the next step is, per
-`docs/design-step-status.md`. Wait for my go before any run that calls a model.
+`docs/archive/design-step-status.md`. Wait for my go before any run that calls a model.
 
 **Rules that matter most here (all in `CLAUDE.md` or the status note):**
 - Never write or say the private suite's names, keys, or values: not in the repo, not in chat,

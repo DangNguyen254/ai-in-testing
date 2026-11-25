@@ -7,7 +7,9 @@ conventions all sit behind adapters and config. Built and evaluated on public da
 > Status: Phases 0–8 done, plus the real-suite fit plan (sandbox import settings, mixed and
 > legacy suites, import-aware names, risky-pattern warnings) and two bounded agents
 > (investigation, missing-piece proposals). Ready for integration with a real suite; see
-> `docs/project-overview.md` for the whole flow and `PROJECT_STATUS.md` for the log.
+> `docs/archive/project-overview.md` for the whole flow and `PROJECT_STATUS.md` for the log.
+> Since 2026-11-02 the work is the design step on the real suite; where it stands (plans,
+> decisions, measurements, design) is in `docs/README.md`.
 
 ## Quick start
 

@@ -231,7 +231,7 @@ read-only repo copy).
 
 ### `golden <PAIR_SET>` `[LLM]`
 
-The design step's yardstick (`docs/golden-set.md`): runs every golden ticket several times with
+The design step's yardstick (`docs/archive/golden-set.md`): runs every golden ticket several times with
 its reference test hidden, and scores each run against the reference (placement, helpers called,
 data blocks, made-up values, cases, validators, context recall). Reports pass@1 and pass^k per
 criterion; writes `c6.csv` (your yes/no) and `open-coding.md` (your notes) next to it.
@@ -254,7 +254,7 @@ run's folder also keeps its `retrieval.json`.
 
 Two diagnostic switches for golden runs (`eval.oracle_template`, `eval.oracle_steps`), the
 "cold" pair sets (the same tickets with the reference's class or folder hidden) and the free
-scripts that read a finished report are in `docs/golden-set.md`, section 6. One golden run
+scripts that read a finished report are in `docs/archive/golden-set.md`, section 6. One golden run
 at a time: it uses up to 4.9 GiB.
 
 ### `golden-rescore <REPORT_FILE> --set <PAIR_SET>`
@@ -351,4 +351,4 @@ uv run ticket2test run ABC-123 --continue --hide <path/to/test_file.py> --hide <
 
 **After the suite changed:** `index`, then `check-suite` (and `map` and `guides` if you use them).
 
-**The golden set (design step):** see `docs/golden-set.md`.
+**The golden set (design step):** see `docs/archive/golden-set.md`.

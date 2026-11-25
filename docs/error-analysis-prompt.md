@@ -1,6 +1,6 @@
 # Prompt: error analysis of a golden run, by Claude Code
 
-Design step 2 (`docs/design-step-plan.md`): before anything is fixed, every generated test of a
+Design step 2 (`docs/archive/design-step-plan.md`): before anything is fixed, every generated test of a
 golden run is read next to the test a person wrote for the same ticket, the first thing that is
 wrong is written down, and those notes are grouped and counted. The biggest group is what gets
 changed first.

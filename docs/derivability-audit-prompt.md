@@ -1,6 +1,6 @@
 # Prompt: can the reference tests be derived from their tickets? By Claude Code
 
-A free check for the design step (`docs/design-step-status.md`). C2 and C3 score the tool
+A free check for the design step (`docs/archive/design-step-status.md`). C2 and C3 score the tool
 against the one test a person wrote. Nothing so far says how much of that test a tool could
 know: what the ticket states, what the class's other tests show, what is somewhere in the
 suite, and what only a QE knows. This audit counts it, per ticket.

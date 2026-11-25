@@ -1,8 +1,8 @@
 # ticket2test: project report
 
 *High-level report, November 2026. The detailed walk-through of every step is in
-`docs/project-overview.md`; the first real-suite trial and why work is paused for research and
-design are in `docs/trial-findings.md`.*
+`docs/archive/project-overview.md`; the first real-suite trial and why work is paused for research and
+design are in `docs/archive/trial-findings.md`.*
 
 ---
 
@@ -148,7 +148,7 @@ The code is organized by pipeline stage, with company-specific parts at the edge
 | No container runtime in the work environment yet | The "it loads" check in the sandbox can't run there; collecting a generated test is a manual step for now. |
 | Model runs aren't fully repeatable | Some providers expose no temperature setting, so results vary from run to run. Eval numbers from those runs are treated with caution. |
 | Keeping private data out | Secret scrubbing and masking before every prompt, a private-term list, a privacy scan before every push, and shared findings written in general words only. |
-| Generated tests on real tickets fell short on meaning, differently each run | Fixed run by run for a week (placement, draft, data entries, code, checks, knowledge layers). Not measured; several changes added model calls and variation. Paused for research and design; every problem, what was tried and its status are in `docs/trial-findings.md`. |
+| Generated tests on real tickets fell short on meaning, differently each run | Fixed run by run for a week (placement, draft, data entries, code, checks, knowledge layers). Not measured; several changes added model calls and variation. Paused for research and design; every problem, what was tried and its status are in `docs/archive/trial-findings.md`. |
 
 ## 9. Evaluation
 
@@ -188,14 +188,14 @@ The code is organized by pipeline stage, with company-specific parts at the edge
 - pasted tickets.
 
 **Done, not measured**
-- the first trial on real tickets and the fixes made during it (`docs/trial-findings.md`);
-- the suite's vocabulary and meaning (`docs/knowledge-plan.md`): known values, glossary, area and
+- the first trial on real tickets and the fixes made during it (`docs/archive/trial-findings.md`);
+- the suite's vocabulary and meaning (`docs/archive/knowledge-plan.md`): known values, glossary, area and
   framework guides, guides written by Claude Code sessions.
 
 **Next**
 - a research and design step: what the tool should hand over, how to measure on real tickets,
   which knowledge generation needs and where it comes from, where agents with tools are worth it,
-  and which trial changes to keep (the questions are listed in `docs/trial-findings.md`).
+  and which trial changes to keep (the questions are listed in `docs/archive/trial-findings.md`).
 
 **Known limits**
 - a test can use a real member that is the wrong one and still pass every check;

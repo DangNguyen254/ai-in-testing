@@ -1,6 +1,6 @@
 # Prompt: build and update the tracker-to-suite glossary
 
-Step B of `docs/knowledge-plan.md`. Give the text below to a model session that can read the
+Step B of `docs/archive/knowledge-plan.md`. Give the text below to a model session that can read the
 private folder, the tool and the real repo (the same setup as for `docs/company-yaml-prompt.md`).
 The same prompt builds the glossary the first time and updates it later: the glossary is a living
 file, kept current as tickets, the tracker and the suite change.

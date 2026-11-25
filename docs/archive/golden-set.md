@@ -1,6 +1,6 @@
 # The golden set: how to build it, run it and read it
 
-Design step 1 (`docs/design-step-plan.md`): a fixed set of real tickets, each with the test a person
+Design step 1 (`docs/archive/design-step-plan.md`): a fixed set of real tickets, each with the test a person
 wrote for it, run several times per configuration and scored against that test by code. Every
 later change is judged on it: kept only if it moves its criterion without lowering another.
 
@@ -129,7 +129,7 @@ Reuse switches under test (each off = baseline-0): `generate.reuse.both_means_un
 ## 6. Diagnostics and the cold sets (added 2026-11-16)
 
 These measure; they don't tune (`CLAUDE.md`, method points 8 to 10). The record of what each
-showed is `docs/design-step-status.md`; the reasoning is `docs/design-direction.md`.
+showed is `docs/archive/design-step-status.md`; the reasoning is `docs/archive/design-direction.md`.
 
 **Two diagnostic switches, off by default, for golden runs only.** Each gives one stage the
 right answer and shows what is left:
@@ -171,6 +171,6 @@ each indexes the pair's copy, about half a gigabyte):
 one golden run at a time; a free script can run beside it.
 
 **The other measures:** `docs/derivability-audit-prompt.md` (where each thing a reference does
-could be learned), `docs/verdict-sheet.md` (a person's reading of 15 outputs),
+could be learned), `docs/archive/verdict-sheet.md` (a person's reading of 15 outputs),
 `docs/agent-upper-bound-prompt.md` (the same model with lookups), `docs/blind-try-rubric.md`
 (tickets with no test yet).

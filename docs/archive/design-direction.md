@@ -2,7 +2,7 @@
 
 *Written 2026-11-16 for whoever continues this work, a later session on another model
 included. It holds the reasoning, not the numbers: every number is in
-`docs/design-step-status.md`, the working rules are in `CLAUDE.md`. Read the status doc's
+`docs/archive/design-step-status.md`, the working rules are in `CLAUDE.md`. Read the status doc's
 "Start here" first, then this. Names nothing from the real suite.*
 
 If something here disagrees with a later entry in the status doc, the status doc is right:
@@ -156,7 +156,7 @@ results. Read the results against those, not against a story made afterwards.
 1. Read `cold-area` against its prediction. Run the free scripts on its report.
 2. Run `right-steps` (one golden run at a time: the container's limit is 8 GiB and a run
    uses up to 4.9). Read it against its prediction.
-3. The human fills `docs/verdict-sheet.md` for 15 outputs.
+3. The human fills `docs/archive/verdict-sheet.md` for 15 outputs.
 4. The agent upper bound on six tickets, in a **new** session that has never read the
    reference tests. Write `.scratch/score_agent.py` when the outputs exist.
 5. Still open from the original plan: ablate the always-on context pieces (guides, glossary

@@ -27,7 +27,7 @@ named next to it. Names of the real suite never appear (pairs are ids: `g01`, `t
 
 Kinds are always reported apart: `real`, `test-plan` (a QE's test-plan item copied as
 written, with the test made for it), `reverse` (a ticket a session reverse-wrote from a real
-test in the style of real tickets). Ticket criteria: `archive/golden-ticket-criteria.md`.
+test in the style of real tickets). Ticket criteria: `golden-ticket-criteria.md`.
 
 ### 1.2 Criteria (scored by code against the reference test, per run)
 

@@ -38,7 +38,7 @@ the run's config).
 
 ## What the person says (one row per ticket)
 
-Columns A to E and G of `docs/verdict-sheet.md`, unchanged (verdict, the first thing wrong,
+Columns A to E and G of `docs/archive/verdict-sheet.md`, unchanged (verdict, the first thing wrong,
 where it is, would it run, does it test the ticket, style), so the blind try can be compared
 with the golden verdicts. Column F (against a reference) doesn't apply. Three more:
 

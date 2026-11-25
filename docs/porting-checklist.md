@@ -5,7 +5,7 @@ depends on a real company environment sits behind adapters and config. This chec
 what to fill in, in the order it's usually needed. It contains no company data: every value
 below is a placeholder to replace inside the company environment.
 
-Before any of it, `docs/integration-fit-check.md` lets a model judge, from the real repo
+Before any of it, `docs/archive/integration-fit-check.md` lets a model judge, from the real repo
 alone, whether the tool fits and what it will need. An AI assistant that can read the real
 suite can then do sections 3–6 (the private config, the conventions doc, the sandbox
 requirements, the calibration loop): give it `docs/integration-brief.md`, which defines the
