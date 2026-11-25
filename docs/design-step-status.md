@@ -2,6 +2,8 @@
 
 ## Start here (2026-11-16)
 
+**Newest (2026-11-25): the style verdict (v2, a session that reads the suite; 5 real cold tickets, run 1, blind).** Bundle against `cold-v8-base`: verdicts reject 5 -> edit 1 / reject 4; minutes 405 -> 380; style better 4 of 5 (1 same), reads better 4 of 5; items wrong 25 -> 18 (method S4 4 -> 0, formatting 4 -> 2, data S7 4 -> 5); NEEDS 14 -> 10, false gaps 7 -> 2. **The class scaffold (S3) is wrong in all 10**: marks copied from another area (wrong component and project values, duplicated markers, decorator order, indent 4 or 6 where the area uses 3, another data-file convention). Readability: members that don't exist with no gap marker, code after a NEEDS raise that never runs. Details below ("The style verdict v2").
+
 **Newest (2026-11-24, branch `style`): "better" now means the team's style, readability included (the human).** Free checks found the class shell the largest style gap (cold real: markers at the reference's level 0 of 88, setup 3 of 18) and comments the only readability gap (the suite comments 7% of its tests, one folder most of them: the rule is "as the area does"). Built, off by default: the skeleton's setup rule fixed, `generate_v8` (the area's docstring/comment habit), `picker.new_area_only`; three pilots (3 tickets each) fixed five bugs of the bundle; the third passed the validators on 6 of 6. Prediction for the bundle below; verdicts later.
 
 **Newest (2026-11-24): three predictions failed.** The picker on the training set warm (real C2 0.25 -> 0.19): off. The new drafts (`draft_v7`/`skeleton_v2`, now the default) on the cold set: real 0.04 -> 0.15 (one pair), reverse 0.19 -> 0.13 with 2 pairs worse. Lever B: 24 helpers written and used on real pairs, real C2 one level down 0.19 -> 0.12: off. Next, free: what the written helpers call against the hidden ones, and why 2 reverse pairs got worse with the new drafts.
@@ -1449,6 +1451,39 @@ references written for these tickets comment more than their areas do.
 Reading: the bundle's style is better where the area is hidden and the same or better where
 it has tests; it goes to the verdict (`docs/style-verdict-v2-prompt.md`), blind against the
 baselines.
+
+**The style verdict v2 (2026-11-25; `docs/style-verdict-v2-prompt.md`, a Claude Code session
+that reads the suite; ta03 ta04 ta06 ta07 ta08 drawn by seed from the 9 real cold pairs; run 1;
+X/Y shuffled; unblinded with `verdict-key.json`).** Unvalidated until the mentor checks some.
+
+| | `cold-v8-base` | the bundle |
+|---|---|---|
+| Verdicts | reject 5 | edit 1 (ta03), reject 4 |
+| Minutes to mergeable (sum of 5) | 405 | 380 |
+| Fits the style better | 0 | 4 (ta04 same) |
+| Easier to read and maintain | 1 (ta04) | 4 |
+| Maintainable as it is | no 5 | with notes 1, no 4 |
+| Reason codes | place 1, member 1, missing-member 2, check 1 | data 1, member 2, missing-member 1, check 1 |
+| NEEDS; of them false gaps; substitutes | 14; 7; 3 | 10; 2; 3 |
+
+Items marked `wrong`, of 5 outputs each (baseline -> bundle): S1 1 -> 1, S2 1 -> 0, **S3 5 ->
+5**, S4 4 -> 0, **S5 5 -> 5**, S6 0 -> 0, **S7 4 -> 5**, S8 4 -> 2, S9 0 -> 0, R1 1 -> 0, R2 0 -> 0.
+
+The session's most common style problem: "the scaffold and marks were copied from another
+area": wrong component and project values, duplicated markers, decorators in the wrong
+order, an indent of 4 or 6 where the area uses 3, a data-file convention the area doesn't
+use. Most common readability problem: "steps call members that do not exist and carry no gap
+marker, and code sits after a gap raise where it never runs, so the test cannot reach its
+own check". It also flagged that one ticket's body carries login details for a third-party
+site (not reproduced; for the human to remove from the ticket).
+Reading: the bundle is better for a reviewer on every count that moved, and still not
+acceptable. Scaffold scores rose (0.42 -> 0.53) while S3 stays wrong 5 of 5: the score counts
+names and levels, the reviewer reads the values and the order too. Where the area is hidden
+the shell's values and the formatting came from the suite or another area's template, which
+is what the reviewer saw. S5 (page objects) wrong in all 10 is the member problem. Next:
+the values the shell carries (component and project from the draft, not the suite's most
+common), the indent and data-file layout for a new area, and why invented members pass the
+validators.
 
 **The co-use round on the cold set: measured (2026-11-23, `cold-v7-picker5`, picker with
 `soft_gaps` and `couse_round`, 43 of 44 generated, ta14 r1 timed out (to re-make);
