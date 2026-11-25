@@ -18,7 +18,7 @@ from ticket2test.suitemodel.build import (
     TestNode,
 )
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2  # 2 (2026-11-25): calls inside test classes' helpers
 _TABLES: dict[str, type] = {
     "modules": ModuleNode,
     "classes": ClassNode,

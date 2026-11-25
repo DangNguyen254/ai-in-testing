@@ -123,6 +123,10 @@ FILES = {
         "        users = UsersList()\n"
         "        users.search('a')\n"
         "        users.clear()\n"
+        "\n"
+        "    def _save_rule(self, name):\n"
+        "        self.nav.rules.open(name)\n"
+        "        self.nav.rules.editor.save()\n"
     ),
 }
 
@@ -179,6 +183,18 @@ def test_helper_sites_module_objects_and_external(model: SuiteModel) -> None:
     assert sites["requests.get"].reason == "external"
     inside = {e.text: e for e in model.edges if e.source == "pages.rules.RulesPage.open"}
     assert inside["self.editor.save"].target == "pages.rules.EditorPage.save"
+
+
+def test_a_test_class_helper_records_its_calls(model: SuiteModel) -> None:
+    """2026-11-25: a test class's own helper is part of the graph like any method; its test
+    methods are not added twice (they come in as tests)."""
+    inside = {e.text: e for e in model.edges if e.source == "tests.test_rules.TestRules._save_rule"}
+    assert inside["self.nav.rules.open"].target == "pages.rules.RulesPage.open"
+    assert inside["self.nav.rules.editor.save"].target == "pages.rules.EditorPage.save"
+    assert all(e.source_kind == "method" for e in inside.values())
+    assert not any(
+        e.source == "tests.test_rules.TestRules.test_rules_add" for e in model.edges
+    )  # a test method: its edges carry the test's chunk id, not the method's name
 
 
 def test_inherits_and_measures(model: SuiteModel) -> None:

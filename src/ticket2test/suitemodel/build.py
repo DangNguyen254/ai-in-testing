@@ -370,12 +370,15 @@ def build_suite_model(index: IndexData, settings: Settings) -> SuiteModel:
                     Edge("inherits", qual, "class", base.qualname, base.name, cls.start_line)
                 )
             model.members += _class_members(cls, qual, catalog, pages)
-            if not test:
-                for method in cls.methods:
-                    _add_sites(
-                        model, method, f"{qual}.{method.name}", "method", info.module, qual,
-                        resolver, skip,
-                    )  # fmt: skip
+            for method in cls.methods:
+                # a test class's own helpers too (2026-11-25: their calls were missing from the
+                # graph); its test methods come in below as tests, from their chunks
+                if test and method.name.startswith(settings.index.test_function_prefix):
+                    continue
+                _add_sites(
+                    model, method, f"{qual}.{method.name}", "method", info.module, qual,
+                    resolver, skip,
+                )  # fmt: skip
 
     for chunk in index.chunks:
         if chunk.kind != "test" or chunk.inherited_from:
