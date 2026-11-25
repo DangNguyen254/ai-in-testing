@@ -211,7 +211,7 @@ test in the style of real tickets). Ticket criteria: `archive/golden-ticket-crit
 | Contract card (free) | covers 54% of routine rows (base alone 42%), all of the gain decorators; not built |
 | Planner v3 (one conversation; 48 calls, $0.20) | lookups 6 and 3; reference calls 1/4, 1/6: failed |
 | Evidence-checked planner (6 tickets, $0.62) | lookups median 14 (met); reference calls 9 of 22; C2 0.54 vs agent 0.69: **it looks, and still chooses badly** |
-| **train-cold-area baseline** (fixed scorer) | C2 0.14 (real ≈ 0), C3 0.41, C3 precision 0.40, C1 89%, C7 73%; reverse pairs higher than real |
+| **train-cold-area baseline** (fixed scorer) | over the first 39 of 44 runs: C2 0.14 (real ≈ 0), C3 0.41, C3 precision 0.40, C1 89%, C7 73%; with the 5 timed-out runs made again: C1 100%, C2 0.15, C7 82% (`archive/plan-2026-11-19.md` §2); reverse pairs higher than real |
 
 ### 3.8 2026-11-19: prompts, skeleton, first style verdict
 
