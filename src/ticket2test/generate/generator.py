@@ -1256,48 +1256,54 @@ def marker_values(
     draft: TestCaseDraft, settings: Settings, template: Chunk, index: IndexData
 ) -> dict[str, str]:
     """Marker values for the new test. Component and suite must be values the suite already
-    uses: the draft's value if it matches one, else the template test's value."""
+    uses: the draft's value if it matches one, else the template test's value.
+
+    ``generate.area_values`` with a confirmed area the template is outside of (2026-11-25,
+    measured on the cold set against the references): the priority stays the draft's (7 of 9
+    real right; the neighbours' are another area's); a component the draft names is kept when
+    the configured list knows it, else the one most tests in the area's parent folder carry
+    (3 of 9 right; the borrowed test's, the base class's and the suite's: 0 or 1)."""
 
     def template_value(name: str) -> str | None:
         return next((str(m.args[0]) for m in template.markers if m.name == name and m.args), None)
 
     known = index.catalog.markers
+    area = draft.area if draft.area is not None and draft.area.confirmed else None
+    folder = area.folder.rstrip("/") if area is not None else ""
+    away = (
+        settings.generate.area_values
+        and bool(folder)
+        and str(PurePosixPath(template.file_path).parent) != folder
+    )
     priority = draft.markers.priority
-    if settings.markers.priority_from == "neighbours":
+    if settings.markers.priority_from == "neighbours" and not away:
         priority = neighbour_priority(template, index) or priority
-    base = draft.area.base_class if draft.area is not None and draft.area.confirmed else ""
-    from_area = settings.generate.area_values and bool(base)
     values = {"priority": priority, "project": settings.markers.project}
-    if from_area:
-        values["project"] = area_marker(index, base, "project") or values["project"]
     for name, drafted in (("component", draft.markers.component), ("suite", draft.markers.suite)):
         allowed = known.get(name, [])
-        if from_area and name == "component":
+        if away and name == "component":
             allowed = [*allowed, *settings.markers.components]
         match = next((v for v in allowed if v.lower() == drafted.lower()), None)
-        if from_area and name == "component" and match is None:
-            match = area_marker(index, base, name)
+        if away and name == "component" and match is None:
+            match = parent_marker(index, folder, name)
         chosen = match or template_value(name)
         if chosen:
             values[name] = chosen
     return values
 
 
-def area_marker(index: IndexData, base_class: str, name: str) -> str | None:
-    """The value of marker ``name`` most tests on classes inheriting ``base_class`` carry
-    (``generate.area_values``): the confirmed area's own, not a borrowed test's."""
+def parent_marker(index: IndexData, folder: str, name: str) -> str | None:
+    """The value of marker ``name`` most tests in ``folder``'s parent folder carry, the folder
+    itself left out: the neighbouring areas' (``generate.area_values``)."""
     from collections import Counter
 
-    short = base_class.rsplit(".", 1)[-1]
-    classes = {
-        (e.file_path, e.name)
-        for e in index.catalog.classes.values()
-        if any(b.rsplit(".", 1)[-1] == short for b in e.bases)
-    }
+    parent = str(PurePosixPath(folder).parent)
     counted = Counter(
         str(m.args[0])
         for c in index.chunks
-        if c.kind == "test" and (c.file_path, c.class_name) in classes
+        if c.kind == "test"
+        and c.file_path.startswith(f"{parent}/")
+        and not c.file_path.startswith(f"{folder}/")
         for m in c.markers
         if m.name == name and m.args
     )

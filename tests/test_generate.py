@@ -1085,31 +1085,37 @@ def test_the_base_entry_is_the_class_entry_whose_values_the_draft_names(
 
 
 def test_area_values_take_markers_from_the_confirmed_area(index: IndexData, tmp_path: Path) -> None:
-    """generate.area_values (2026-11-25, the style verdict: another area's values in every
-    shell): a component the draft names is kept when the configured list knows it; else the
-    component most tests on the area's base class carry, not the borrowed test's."""
-    from ticket2test.generate.generator import area_marker, marker_values
+    """generate.area_values (2026-11-25): with a confirmed area the template is outside of, a
+    component the configured list knows is kept, else the parent folder's most common (the
+    area's own folder left out); the draft's priority is not replaced by another area's
+    neighbours. Without a confirmed area: as before."""
+    from ticket2test.generate.generator import marker_values, parent_marker
     from ticket2test.models.draft import DraftArea
 
     chunks = {c.id: c for c in index.chunks}
     template = chunks[TEMPLATE_CHUNK]
     base = _settings(tmp_path)
     on = base.model_copy(
-        update={"generate": base.generate.model_copy(update={"area_values": True})}
+        update={
+            "generate": base.generate.model_copy(update={"area_values": True}),
+            "markers": base.markers.model_copy(update={"priority_from": "neighbours"}),
+        }
     )
     area = DraftArea(folder="tests/new_area", base_class="BaseTest", confirmed=True)
-    unknown = _draft(markers={"priority": "p1", "component": "brand-new", "suite": "regression"})
-    off = marker_values(unknown.model_copy(update={"area": area}), base, template, index)
-    usual = area_marker(index, "BaseTest", "component")
-    assert usual is not None
-    got = marker_values(unknown.model_copy(update={"area": area}), on, template, index)
-    assert got["component"] == usual and off["component"] != "brand-new"
+    unknown = _draft(markers={"priority": "p3", "component": "brand-new", "suite": "regression"})
+    with_area = unknown.model_copy(update={"area": area})
+    near = parent_marker(index, "tests/new_area", "component")
+    got = marker_values(with_area, on, template, index)
+    assert near is not None and got["component"] == near
+    assert got["priority"] == "p3"  # the draft's, not the neighbours'
     listed = on.model_copy(
         update={"markers": on.markers.model_copy(update={"components": ["brand-new"]})}
     )
-    got = marker_values(unknown.model_copy(update={"area": area}), listed, template, index)
-    assert got["component"] == "brand-new"
-    assert marker_values(unknown, on, template, index) == off  # no confirmed area: as before
+    assert marker_values(with_area, listed, template, index)["component"] == "brand-new"
+    off = on.model_copy(update={"generate": on.generate.model_copy(update={"area_values": False})})
+    assert marker_values(unknown, on, template, index) == marker_values(
+        unknown, off, template, index
+    )
 
 
 def test_a_template_outside_the_area_gives_neither_its_style_nor_its_layout() -> None:
