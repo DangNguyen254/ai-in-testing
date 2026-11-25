@@ -289,7 +289,7 @@ quickly, each picked from a short list the tool proposes; the model writes the s
 | 4 | The real flow: picker wired for new areas; picks in `run`; blind try with the human's picks and minutes; the mentor's look | **open** |
 | aside | Label text of page objects; a looking-up generator; tool-written helpers | parked |
 
-## P18. Next plan: triage and contracts by code (2026-11-25, proposed, waiting on the human)
+## P18. Current plan: triage and contracts by code (2026-11-25; branch `triage-helpers`)
 
 From: the measurements (members by words failed 14 ways; given members the writer reaches
 0.63; half of a real test is a person's decision; deployment wrong on 9 of 9 real; 83% of a new
