@@ -245,8 +245,9 @@ def area_facts(base: ClassEntry, index: IndexData, test_folder: str | None = Non
 
 def with_area_base(code: str, base: ClassEntry, test_prefix: str, line: str | None) -> str:
     """Every test class of the generated module inherits the area base (imported with ``line``,
-    from ``import_line``). Code that doesn't parse, has no test class to change, or would need
-    an import with no ``line`` to write, is left as written; so is a class whose bases span
+    from ``import_line``, also when a class already names the base without importing it). Code
+    that doesn't parse, has nothing to change, or would need an import with no ``line`` to
+    write, is left as written; so is a class whose bases span
     lines or carry a keyword (a metaclass)."""
     try:
         tree = ast.parse(code)
@@ -261,12 +262,17 @@ def with_area_base(code: str, base: ClassEntry, test_prefix: str, line: str | No
         and not n.keywords
         and all((b.end_lineno or b.lineno) == n.lineno for b in n.bases)
     ]
-    if not todo:
-        return code
     imported = any(
         isinstance(n, ast.ImportFrom) and any((a.asname or a.name) == base.name for a in n.names)
         for n in tree.body
     )
+    # a class that already names the base (the code-built shell sets it) still needs the import
+    uses_base = any(
+        isinstance(n, ast.ClassDef) and base.name in [ast.unparse(b) for b in n.bases]
+        for n in tree.body
+    )
+    if not todo and (imported or not uses_base or line is None):
+        return code
     if not imported and line is None:
         return code
     lines = code.split("\n")

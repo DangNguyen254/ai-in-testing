@@ -100,6 +100,13 @@ def test_the_test_class_is_rebased_onto_the_area_base(area: tuple[IndexData, Set
     assert bases == [["InventoryBase"], ["InventoryBase"]]
     assert both.count("from framework.inventory_base import InventoryBase") == 1
     assert with_area_base(code, base, "Test", None) == code  # no import to write: left alone
+    # the code-built shell already names the base but its import was lost: it is added
+    named = code.replace(
+        "class TestInventoryAdd(BaseTest):", "class TestInventoryAdd(InventoryBase):"
+    )
+    fixed = with_area_base(named, base, "Test", line)
+    assert fixed.count("from framework.inventory_base import InventoryBase") == 1
+    assert with_area_base(fixed, base, "Test", line) == fixed
 
 
 def test_the_import_line_is_the_one_the_suite_writes(area: tuple[IndexData, Settings]) -> None:
@@ -150,7 +157,7 @@ def test_a_confirmed_new_area_gives_a_module_there_on_its_base(
     assert [ast.unparse(b) for b in cls.bases] == ["InventoryBase"]
     assert "from framework.inventory_base import InventoryBase" in generated.code
     asked = "\n".join(m.content for m in fake.requests[0].messages)
-    assert "Its base class in the framework is `InventoryBase`" in asked
+    assert "Base class: `InventoryBase`" in asked  # the area as facts (generate_v7 and later)
     assert any(n.startswith("new area:") for n in outcome.notes)
 
     unconfirmed = draft.model_copy(
@@ -246,7 +253,10 @@ def test_generate_v7_takes_the_area_as_facts(area: tuple[IndexData, Settings]) -
     assert "Folder of the new test: `tests/inventory`" in facts
     assert "- `open_inventory(self, name)`: Open the inventory page" in facts
     assert "inherits" not in facts and "template" not in facts  # facts only, no instructions
-    assert not area_in_prompt(settings)  # the default prompt (generate_v6)
+    v6 = settings.model_copy(
+        update={"generate": settings.generate.model_copy(update={"prompt_version": "generate_v6"})}
+    )
+    assert not area_in_prompt(v6)  # an older prompt (generate_v6)
     v7 = settings.model_copy(
         update={"generate": settings.generate.model_copy(update={"prompt_version": "generate_v7"})}
     )

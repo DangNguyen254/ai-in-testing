@@ -1872,6 +1872,9 @@ def check_unseen_names(s: Subject) -> Iterator[Finding]:
         return
     index = s.index
     known = _per_index(index, "suite_attributes", lambda: _suite_attributes(index))
+    # attributes a class decorator injects are members of the classes it decorates (read here,
+    # not cached: a catalog may change while the chunks stay the same)
+    known = known | {a for attrs in index.catalog.decorator_attributes.values() for a in attrs}
     own = {
         n.attr
         for n in ast.walk(s.tree)
@@ -1879,6 +1882,10 @@ def check_unseen_names(s: Subject) -> Iterator[Finding]:
     }
     own |= {n.name for n in ast.walk(s.tree) if isinstance(n, ast.FunctionDef | ast.ClassDef)}
     imported = bound_names(s.tree)
+    v = s.settings.validation
+    # the assertion object's members belong to the test framework's own class (outside the
+    # repo, so no catalog entry): the assertions check judges those calls
+    asserting = {v.assertion_object, *v.extra_assertion_objects}
     for _, fn in s.tests:
         local = {a.arg for a in fn.args.args} | {
             n.id for n in ast.walk(fn) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)
@@ -1896,6 +1903,8 @@ def check_unseen_names(s: Subject) -> Iterator[Finding]:
                 continue
             name = node.attr
             if name in known or name in own or name in _COMMON_ATTRS or name.startswith("__"):
+                continue
+            if ast.unparse(node.value) in asserting:
                 continue
             seen.add(name)
             yield _f(

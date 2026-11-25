@@ -1395,5 +1395,10 @@ def test_unseen_names_flags_a_name_nobody_in_the_suite_uses(setup: Any) -> None:
     found = [f for f in _validate(setup, code, settings=on).errors if "zorbify_quux" in f.message]
     assert len(found) == 1 and found[0].check == "names"
     assert not [f for f in _validate(setup, code, settings=on).errors if ".strip" in f.message]
-    assert not [f for f in _validate(setup, code).errors if "zorbify_quux" in f.message]
+    off = base.model_copy(
+        update={"validation": base.validation.model_copy(update={"unseen_names": False})}
+    )
+    assert not [
+        f for f in _validate(setup, code, settings=off).errors if "zorbify_quux" in f.message
+    ]
     assert not _validate(setup, settings=on).errors  # the good test: nothing
