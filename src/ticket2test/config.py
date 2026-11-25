@@ -593,6 +593,10 @@ class ValidateSettings(_Section):
     # whose body splits a string on "." and calls getattr.
     path_string_helpers: list[str] = Field(default_factory=list)
     discover_path_string_helpers: bool = True
+    # A name no class defines and no indexed code uses as an attribute, on a chain from self or
+    # a local (2026-11-25: 7 of 18 real cold runs passed the validators with such names, the
+    # references none): an error, so repair marks the step NEEDS instead. Off until measured.
+    unseen_names: bool = False
     assertion_methods: list[str] = Field(
         default_factory=lambda: [
             "assertEqual", "assertNotEqual", "assertTrue", "assertFalse", "assertIn",

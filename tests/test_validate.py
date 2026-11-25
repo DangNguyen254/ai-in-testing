@@ -1375,3 +1375,25 @@ def test_a_needs_placeholder_is_a_warning_for_the_reviewer(setup: Any) -> None:
     assert "left for a missing member: NEEDS: a count of the rules shown" in warnings
     assert any("NEEDS placeholder(s) but 0 row(s) in missing" in w for w in warnings)
     assert _messages(_validate(setup), "gaps", "warning") == []
+
+
+def test_unseen_names_flags_a_name_nobody_in_the_suite_uses(setup: Any) -> None:
+    """validation.unseen_names (2026-11-25, the style verdict: invented members on chains the
+    catalog can't type passed every check): a name no class defines and no suite code uses is
+    an error; the suite's own names, plain str/dict methods and names of the test's own
+    module are not. Off: no finding."""
+    base, _, _ = setup
+    on = base.model_copy(
+        update={"validation": base.validation.model_copy(update={"unseen_names": True})}
+    )
+    line = "      self.check.assertEqual(2, rules.page_number)\n"
+    code = GOOD_CODE.replace(
+        line,
+        line + '      self.params["total_count"].zorbify_quux()\n'
+        '      self.params["page_2_names"].strip()\n',
+    )
+    found = [f for f in _validate(setup, code, settings=on).errors if "zorbify_quux" in f.message]
+    assert len(found) == 1 and found[0].check == "names"
+    assert not [f for f in _validate(setup, code, settings=on).errors if ".strip" in f.message]
+    assert not [f for f in _validate(setup, code).errors if "zorbify_quux" in f.message]
+    assert not _validate(setup, settings=on).errors  # the good test: nothing

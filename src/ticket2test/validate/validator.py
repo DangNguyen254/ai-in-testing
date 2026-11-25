@@ -1844,6 +1844,69 @@ def check_gap_placeholders(s: Subject) -> Iterator[Finding]:
         )
 
 
+_COMMON_ATTRS = frozenset(
+    {n for t in (str, bytes, dict, list, tuple, set, int, float) for n in dir(t)}
+)
+
+
+def _suite_attributes(index: IndexData) -> frozenset[str]:
+    """Every attribute name read, called or assigned anywhere in the indexed code, and every
+    member a catalog class defines."""
+    found: set[str] = {m for e in index.catalog.classes.values() for m in e.members}
+    for chunk in index.chunks:
+        for text in (chunk.code, textwrap.dedent(chunk.code)):
+            try:
+                tree = ast.parse(text)
+            except SyntaxError:
+                continue
+            found |= {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
+            break
+    return frozenset(found)
+
+
+def check_unseen_names(s: Subject) -> Iterator[Finding]:
+    """``validation.unseen_names``: an attribute on a chain from ``self`` or a local that no
+    class defines and no code of the suite uses anywhere is invented (a chain step the catalog
+    can't type is otherwise let through). The test's own module may define it."""
+    if not s.settings.validation.unseen_names or s.index is None or s.tree is None:
+        return
+    index = s.index
+    known = _per_index(index, "suite_attributes", lambda: _suite_attributes(index))
+    own = {
+        n.attr
+        for n in ast.walk(s.tree)
+        if isinstance(n, ast.Attribute) and isinstance(n.ctx, ast.Store)
+    }
+    own |= {n.name for n in ast.walk(s.tree) if isinstance(n, ast.FunctionDef | ast.ClassDef)}
+    imported = bound_names(s.tree)
+    for _, fn in s.tests:
+        local = {a.arg for a in fn.args.args} | {
+            n.id for n in ast.walk(fn) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)
+        }
+        seen: set[str] = set()
+        for node in ast.walk(fn):
+            if not isinstance(node, ast.Attribute) or node.attr in seen:
+                continue
+            root = node.value
+            while isinstance(root, ast.Attribute | ast.Call | ast.Subscript):
+                root = root.func if isinstance(root, ast.Call) else root.value
+            if not isinstance(root, ast.Name):
+                continue
+            if root.id != "self" and (root.id not in local or root.id in imported):
+                continue
+            name = node.attr
+            if name in known or name in own or name in _COMMON_ATTRS or name.startswith("__"):
+                continue
+            seen.add(name)
+            yield _f(
+                "names",
+                f".{name} is defined by no class and used by no code in the suite: if no "
+                "member does this step, mark it with a NEEDS placeholder instead",
+                test=fn.name,
+                line=node.lineno,
+            )
+
+
 # --- orchestration --------------------------------------------------------------------------
 
 CHECKS: list[tuple[str, Check]] = [
@@ -1851,6 +1914,7 @@ CHECKS: list[tuple[str, Check]] = [
     ("names", check_names),
     ("base_class", check_base_class),
     ("chains", check_chains),
+    ("unseen_names", check_unseen_names),
     ("assertions", check_assertions),
     ("markers", check_markers),
     ("naming", check_naming),
