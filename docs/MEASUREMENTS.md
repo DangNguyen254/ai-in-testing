@@ -85,6 +85,7 @@ test in the style of real tickets). Ticket criteria: `golden-ticket-criteria.md`
 | 11-23 | Lever A first ran on the retired `golden.json` | | redone on `train.json` |
 | 11-24 | Helper-writing was "accepted" for stubs that only raise | lever B unmeasured | stub helpers rejected |
 | 11-25 | `scaffold` counts names and levels; the reviewer reads values, order and indent | scaffold rose while the reviewer's S3 stayed wrong 10 of 10 | `scaffold_items.py`, `marker_sources.py` |
+| 11-25 | `unseen_names`' free check (0 false alarms on 210 reference names) missed two kinds: methods of the assertion object (a class outside the repo) used once, and attributes a class decorator injects; found when the stand-in's own tests failed it after it became the default. Also: a new-area class that already names its base (the code-built shell) lost the base's import; real runs passed only because the writer wrote it | none on the measured runs: in the real suite the assertion methods are used widely and the writer imported the base (C7 held) | both fixed with tests (`7866e81`) |
 | open | Validators pass by construction; the style check reads style from the checked code; the cold set keeps the area's non-test files and the framework; samples are small | | noted (review 11-18) |
 
 ---

@@ -302,7 +302,7 @@ gap is a named helper, not a dead end.** No more word-based member pickers.
 
 | Step | Item | Status |
 |---|---|---|
-| 0 | Held-out check (3.14); if it agrees: the bundle + `area_values` + `unseen_names` the default, merge `style` (the human's yes), one configuration from then on | held-out **agrees** (11-25); making them the default next; merging `style` waits on the human |
+| 0 | Held-out check (3.14); if it agrees: the bundle + `area_values` + `unseen_names` the default, merge `style` (the human's yes), one configuration from then on | held-out **agrees** (11-25); the default since `a96e17e` (two bugs found and fixed on the way, `7866e81`); merging `style` waits on the human |
 | 1a | Free: framework contract (`.scratch/framework_contract.py`) | done 11-25 (3.13): the framework names every seed and expectation section the references use, but no contract predicts a test body's calls (6-17% real); the body is the feature's own helpers (36%) and framework functions spread thin |
 | 1b | Free: data-driven engines: data files that feed a shared function (rows, no own module), how many the index links (`function_data_prefix` already links `<function>*` files), how many references are engine rows; the keys each engine reads against the keys in its rows | **open** |
 | 1c | Free: run-to-run noise per pair | done (3.13): warm real C2 gap 0.24 |
