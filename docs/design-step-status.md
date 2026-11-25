@@ -1485,6 +1485,21 @@ the values the shell carries (component and project from the draft, not the suit
 common), the indent and data-file layout for a new area, and why invented members pass the
 validators.
 
+**After the verdict v2 (2026-11-25; branch `style`).** Built, off by default:
+`generate.area_values` and `validation.unseen_names`. Free checks first:
+- marker sources against the references, area hidden (`.scratch/marker_sources.py`, real 9):
+  priority from the draft 7 (neighbours outside the area 5, base class 2); component from
+  the parent folder's other areas 3 (draft exact 1, base class 0, suite 0); project: no source
+  (config 1, every other 0). So: the draft's priority kept, the component from the parent
+  folder, the project left to the person;
+- invented names (`.scratch/unseen_names.py`): names no class defines and no suite code uses
+  were in 7 of 18 real and 8 of 22 reverse bundle runs, all passing the validators; 0 of 210
+  names in the 22 references. Now an error (repair marks the step NEEDS);
+- duplicated markers (`.scratch/marker_dups.py`): baseline 19 of 43 runs, bundle 0 of 44.
+Pilot (ta04 ta09 ta13, run 1, bundle + both switches): validators 3 of 3, indent 3 (the
+configured one; the verdict saw 4 or 6), no invented names left; marker values against the
+references: component 0 of 3, priority 1 of 2, project 0 of 3 (three tickets: no reading).
+
 **The co-use round on the cold set: measured (2026-11-23, `cold-v7-picker5`, picker with
 `soft_gaps` and `couse_round`, 43 of 44 generated, ta14 r1 timed out (to re-make);
 `.scratch/picker5-compare.log`).** Pair by pair:
