@@ -1,7 +1,7 @@
 # Prompt: the agent upper bound, by a fresh Claude Code session
 
-Phase A, step 4 of the plan in `docs/design-step-status.md` (step 5 of
-`docs/design-step-plan.md`, never run). The tool gives its model one fixed context and one
+Phase A, step 4 of the plan in `docs/archive/design-step-status.md` (step 5 of
+`docs/archive/design-step-plan.md`, never run). The tool gives its model one fixed context and one
 shot. This asks what the same model writes for the same ticket when it can **look things up**
 in the suite. Scored with the same criteria, it brackets any generation design from above:
 
@@ -41,8 +41,8 @@ Paste it once per ticket, with the pair id in the first line.
 ---
 
 ```text
-PAIR = <g04 | g05 | g06 | g10 | g13 | g15>      (no template: a04 | a05 | a06 | a10 | a13 | a15)
-GOLDEN = /root/work/t2t-private/golden.json     (no template: /root/work/t2t-private/golden-cold-area.json)
+PAIR = <g04 | g05 | g06 | g10 | g13 | g15> 
+GOLDEN = /root/work/t2t-private/golden-cold-area.json
 
 You are writing one automated test for an existing pytest suite, from a ticket. A Quality
 Engineer will review it. Work the way a careful new team member would: read how this suite
@@ -58,7 +58,8 @@ Where things are:
   draft: intent, preconditions, steps, expected outcome), and from "tests" ONLY the file path
   and the class name (the parts before the second "::"). Do not use the method name after it,
   and do not read the pair's "hide" list.
-- Do not open anything under /root/work/t2t-private/output.
+- Do not open anything under /root/work/t2t-private/output, except the one "draft_file" of
+  your pair (read it even when its path is under that folder).
 
 The task:
 1. Read the ticket and the draft.
