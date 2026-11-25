@@ -10,7 +10,7 @@ alone, whether the tool fits and what it will need. An AI assistant that can rea
 suite can then do sections 3–6 (the private config, the conventions doc, the sandbox
 requirements, the calibration loop): give it `docs/integration-brief.md`, which defines the
 files it writes, the reports it reads, and how to find every value. For the conventions doc,
-`docs/real-suite-conventions-prompt.md` is the prompt to give it.
+`docs/prompt/real-suite-conventions-prompt.md` is the prompt to give it.
 
 ## 0. Approvals first
 

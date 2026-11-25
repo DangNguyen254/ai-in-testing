@@ -1,6 +1,6 @@
 # Prompt: the validators' tool gaps as invented examples, and the config fixes
 
-Follows `docs/validator-audit-prompt.md`. Of 91 sampled rejections of the team's own tests, 35
+Follows `docs/prompt/validator-audit-prompt.md`. Of 91 sampled rejections of the team's own tests, 35
 were the tool not understanding a pattern the team uses, and 16 a setting in the private
 config. The tool is built and tested on a synthetic stand-in with invented names, so each
 pattern must come back as a small invented example the stand-in can reproduce. The settings

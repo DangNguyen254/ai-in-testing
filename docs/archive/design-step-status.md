@@ -64,7 +64,7 @@ after the right-template result).
   `generate.context_member_cards` are **removed** (measured, moved nothing).
 - **Then (Phase A, nothing here tunes the tool):** the human's verdict on 15 outputs
   (`docs/archive/verdict-sheet.md`); the agent upper bound on about five tickets
-  (`docs/agent-upper-bound-prompt.md`). **Phase B:** one design direction, with its predicted
+  (`docs/prompt/agent-upper-bound-prompt.md`). **Phase B:** one design direction, with its predicted
   effect written first. **Phase C:** build it behind a switch, golden warm and cold, the
   held-out set once, then the blind try (`docs/blind-try-rubric.md`).
 - **Not to do:** more placement rules; rules fitted to single tickets (the class-habit floor
@@ -384,7 +384,7 @@ This is where the calibration of 2026-10-27/28 ended, not a step back: it took t
 from 69,977 to 1,409 and the clean files from 0 to 58, and stopped there. Two thirds of the
 team's own files still fail at least one check the generated tests are repaired to pass.
 
-**The fresh design (2026-11-17, `docs/fresh-design-prompt.md`, a session that read only the
+**The fresh design (2026-11-17, `docs/prompt/fresh-design-prompt.md`, a session that read only the
 real suite).** Its stages: index (code); read the ticket into a fixed schema, every field
 quoted from the ticket (small model, checked by code); a sufficiency gate by code on required
 slots; route the ticket to a test family by code, unsupported families stop (v1 covers about
@@ -411,7 +411,7 @@ step-level truth.** Three things read together.
    `cold-class` 0.38 -> 0.38, `cold-area` 0.00 -> 0.00. The step
    truth agrees: 8 of 334 rows for draft lines are writes. The review's "C2 is blind to writes"
    is true and small here.
-2. **Equivalent routes do matter** (`docs/equivalence-prompt.md`, 245 judged items, 164 by
+2. **Equivalent routes do matter** (`docs/prompt/equivalence-prompt.md`, 245 judged items, 164 by
    reading a body; `.scratch/equivalence_rescore.py`):
 
    | | Missed: equivalent / weaker / absent / unsure | Extra: needed / harmless / wrong | C2 -> with equivalents |
@@ -423,7 +423,7 @@ step-level truth.** Three things read together.
    About a quarter of the tool's "misses" are another acceptable route; most of its extra calls
    are needed. The picking's misses are real (1 equivalent of 32) and it adds 27 wrong calls:
    step 3's failure stands, and is worse than it looked.
-3. **What a reference test is made of, line by line** (`docs/step-truth-prompt.md`, 119 draft
+3. **What a reference test is made of, line by line** (`docs/prompt/step-truth-prompt.md`, 119 draft
    lines of the 15 tickets, rows per line): call 77, write 8, setup 45, data 59, check 41,
    inside a helper 72, **none 32**. And **144 rows the reference does that no draft line asks
    for: 103 routine for the class, 41 specific.**
@@ -634,7 +634,7 @@ only their areas. The 44 candidates sit in 5 folders: 16 in the folder of g02, g
 g14 and g15; 7 in g08's; 8 in g09's and g10's; 13 outside every golden folder; none in the
 folders of the other seven pairs.
 
-**The pair check (2026-11-18, `docs/pair-check-prompt.md`, the human's Haiku session) on the
+**The pair check (2026-11-18, `docs/prompt/pair-check-prompt.md`, the human's Haiku session) on the
 10 pasted candidates:** 8 keep, 1 drop, 1 not judged. Free follow-ups
 (`.scratch/pairs_fix.py`, `.scratch/p04_why.py`): the unjudged pair's test exists (located for
 the session); both near-twin entries the session doubted exist as written; the dropped pair's
@@ -666,7 +666,7 @@ reverse-extrapolation) in 6 areas, about 3 a area, 7 in the human's. Two flags o
 `build_sets.py`, accepted: one test parked by another ticket (like p04), and two different
 tickets whose answer is the same test (both kept). 11 near-twins listed, all found.
 
-**Reference drafts for the training set (2026-11-18, `docs/reverse-draft-prompt.md`,
+**Reference drafts for the training set (2026-11-18, `docs/prompt/reverse-draft-prompt.md`,
 `t2t-private/output/reverse-drafts-train.json`; read by code, counts only).** Lines of
 preconditions, steps, expected and other, by source; "not covered" lines (the ticket asks, the
 test doesn't) counted apart:
@@ -832,7 +832,7 @@ is whether a test with about three visible gaps is better for the reviewer than 
 hidden substitutes: a person's verdict on a few pairs side by side settles it (plan E7).
 Open: C3 precision fell (v7 seeds more blocks); what the extra blocks are is not checked.
 
-**The style verdict on R1 (2026-11-19, `docs/style-verdict-prompt.md`, a session that reads the
+**The style verdict on R1 (2026-11-19, `docs/prompt/style-verdict-prompt.md`, a session that reads the
 suite; 5 tickets, run 1, X/Y shuffled, partly unblinded by the placeholders).** Unblinded
 with the key (`verdict-v7-key.json`):
 
@@ -1449,10 +1449,10 @@ module); the t05 check (`bundle-t05-check`): run 1 passes the validators with th
 comment (0 of 22 reference folders comment most tests; 7 give most a docstring); the
 references written for these tickets comment more than their areas do.
 Reading: the bundle's style is better where the area is hidden and the same or better where
-it has tests; it goes to the verdict (`docs/style-verdict-v2-prompt.md`), blind against the
+it has tests; it goes to the verdict (`docs/prompt/style-verdict-v2-prompt.md`), blind against the
 baselines.
 
-**The style verdict v2 (2026-11-25; `docs/style-verdict-v2-prompt.md`, a Claude Code session
+**The style verdict v2 (2026-11-25; `docs/prompt/style-verdict-v2-prompt.md`, a Claude Code session
 that reads the suite; ta03 ta04 ta06 ta07 ta08 drawn by seed from the 9 real cold pairs; run 1;
 X/Y shuffled; unblinded with `verdict-key.json`).** Unvalidated until the mentor checks some.
 
@@ -2234,7 +2234,7 @@ not 2a (placement). The checks stand out: given the reference's calls, they rise
 because the given calls leave out the assertion object's calls, and what a check asserts is a
 value, not a member.
 
-**Validator audit (2026-11-17, `docs/validator-audit-prompt.md`; private report
+**Validator audit (2026-11-17, `docs/prompt/validator-audit-prompt.md`; private report
 `t2t-private/output/validator-audit.{json,md}`).** 10 errors sampled per check (91 in all),
 each opened in the suite:
 
@@ -2262,7 +2262,7 @@ page_locators.
   base_class and 8 of 10 names errors). A generated test that uses such a pattern is rejected
   and repaired towards something the tool understands: the repair loop pushes away from the
   team exactly there. 16 more are settings in the private config.
-- Follow-up (`docs/tool-gaps-prompt.md`): 15 distinct tool-gap patterns (ids 3, data_keys 3,
+- Follow-up (`docs/prompt/tool-gaps-prompt.md`): 15 distinct tool-gap patterns (ids 3, data_keys 3,
   one shared with ids, assertions 2, names 2, page_objects 2, base_class 2, page_locators 1),
   each with an invented example in `t2t-private/output/tool-gaps-public.md`; 5 settings to
   change in the private config (`validation.check_helpers`, `validation.assertion_methods`,
@@ -2308,7 +2308,7 @@ Picked calls the reference doesn't make: 90 (three a run).
 - Read with the review: the table and the score both see calls only, and the references are
   atypical. This doesn't decide anything until the measure is fixed.
 
-**The design review (2026-11-17, `docs/design-review-prompt.md`, a Sonnet session that read
+**The design review (2026-11-17, `docs/prompt/design-review-prompt.md`, a Sonnet session that read
 the tool, the real suite and the private folder; full report in
 `t2t-private/output/design-review.md`, names-free reply relayed).** The suite copy it read
 has no git history, so Q6 is judgement; Q5 was a subagent's reading, two claims re-checked.
@@ -2399,7 +2399,7 @@ lower).
 
 The reading, with `right-steps` (given the calls, the generator writes them: 0.85):
 - **The agent finds the calls**, with 11 to 15 lookups of the 30 allowed. By the table in
-  `docs/agent-upper-bound-prompt.md` this is the first row: generation that chooses members by
+  `docs/prompt/agent-upper-bound-prompt.md` this is the first row: generation that chooses members by
   looking them up is worth building. It closes about half of the way from the tool (0.42) to
   the calls given (0.85).
 - The data side barely moves (0.77 against 0.73). g10 and g13 stay low for both: lookups
@@ -2420,7 +2420,7 @@ The reading, with `right-steps` (given the calls, the generator writes them: 0.8
 
 Six sessions on Haiku (a04 a05 a06 a10 a13 a15), one ticket each, 30 lookups allowed, the
 place given, every test file of the reference's folder removed
-(`docs/agent-upper-bound-prompt.md`). Scored first with `.scratch/score_agent.py`: helper
+(`docs/prompt/agent-upper-bound-prompt.md`). Scored first with `.scratch/score_agent.py`: helper
 recall 0.08, data recall 0.40.
 
 **That first reading was wrong, and so is part of `cold-area`'s.** C2 resolves the new test's
@@ -2618,7 +2618,7 @@ g01). That second half looks like calibration (declare the attribute and its typ
 private config, as `index.chain_roots` does for the page root), not a limit of static
 reading; worth one question to the session that can see the suite.
 
-*The agent upper bound* is ready in two versions (`docs/agent-upper-bound-prompt.md`): with
+*The agent upper bound* is ready in two versions (`docs/prompt/agent-upper-bound-prompt.md`): with
 neighbours and with the folder's tests removed, scored by `.scratch/score_agent.py`, with its
 prediction written in the prompt file.
 
@@ -2653,7 +2653,7 @@ The work moved machines after the old machine's podman VM hung during experiment
 of memory). The three folders were backed up: the repo, the container's tool copy (`ai-prj`), and
 the private folder (`t2t-private`: the golden set, frozen drafts, glossary, every report and kept
 run). On the new machine the repo is mounted into the container (see
-`docs/new-machine-prompt.md`).
+`docs/prompt/new-machine-prompt.md`).
 
 ## Baseline-0 (all 15 tickets, 3 runs each, rescored, C6 merged)
 
@@ -2671,7 +2671,7 @@ run). On the new machine the repo is mounted into the container (see
 133 LLM calls, $1.46. Its report is in the private folder's `output/golden/` (label
 `baseline-0`); the first check on a new setup is to rescore it and get the same numbers.
 
-Error analysis (by a Claude Code session with `docs/error-analysis-prompt.md`): placement was the
+Error analysis (by a Claude Code session with `docs/prompt/error-analysis-prompt.md`): placement was the
 first failure on 10 tickets; steps or checks dropped on 3; an invented member the validator
 didn't flag on 1 (seen in 6 more); no data template on 1 (g08). Placement sub-causes: deployment
 gate excluded the class (g09, g13), the kind filter (g05, g08), class chosen by name/word match
@@ -2845,7 +2845,7 @@ see the same retrieval (`--fresh` retrieves again). Same command as above.
   suite is in dataless classes, this is worth doing whatever g11 shows.
 - g15: if the winning template matched the wanted component and the reference's tests didn't,
   the component points elsewhere (draft or glossary); if neither matched, it is ranking.
-- Glossary route: `docs/glossary-gaps-prompt.md`, for Haiku. An entry lifts a class's tests in
+- Glossary route: `docs/prompt/glossary-gaps-prompt.md`, for Haiku. An entry lifts a class's tests in
   search, so it can help g15 and the tickets whose tests aren't retrieved. It can't make a
   class without data the template's class, so it doesn't fix g04 (or g06, g07) alone.
 
@@ -2861,7 +2861,7 @@ see the same retrieval (`--fresh` retrieves again). Same command as above.
     tests match once split. `test_a_joined_component_marker_matches_by_each_of_its_values`.
   - vocabulary: g04, g12, g13 have a single-valued marker that isn't the ticket's or the
     draft's component. In g12 and g13 the component matches another class and pulls the
-    template there. For Haiku: `docs/glossary-gaps-prompt.md` (the `markers` field).
+    template there. For Haiku: `docs/prompt/glossary-gaps-prompt.md` (the `markers` field).
   - no marker at all on the reference class: g01, g05, g06, g07, g08. Component can't help.
 - Next: the replay with `--fresh` (15 small calls; the saved retrievals hold the old
   templates), to see what the fix does to g15 and that g02, g03, g14 stay.
@@ -2882,7 +2882,7 @@ What the glossary says for the same tickets:
   a term also name the sibling that wins in g14 and g15? If not, "a class a confirmed term
   names is the template's class" would settle them.
 - g01, g05, g07: a term matched, with no markers, classes or folders. g06, g08, g09, g10: none
-  matched. These are the glossary's gaps (`docs/glossary-gaps-prompt.md`).
+  matched. These are the glossary's gaps (`docs/prompt/glossary-gaps-prompt.md`).
 
 **Recorded replay (2026-11-10, both columns on the same recorded replies): base 8, with
 `knowledge.use_in_templates` 9.** g13 gained (a new module became a method in the reference
@@ -2892,7 +2892,7 @@ wins, so "a class the glossary names wins" can't separate them: not built. The s
 default since 2026-11-11.
 
 Glossary updated by Haiku (2026-11-11). Its entries are `proposed`. Many are outside what the
-human can judge, so a new Haiku session reviews them: `docs/glossary-review-prompt.md` (every
+human can judge, so a new Haiku session reviews them: `docs/prompt/glossary-review-prompt.md` (every
 field checked again from the suite, unsupported values removed, confirmed entries marked
 `reviewed: model <date>`). Then the replay with `--fresh`, then baseline-2 (with `--resume`
 available).
@@ -3368,7 +3368,7 @@ sections fit the "leave out what isn't read" rule, and 6 of them are the model's
 suite-wide count of unread sections is not needed. A possible small switch, not built: no
 delete changes inside a copied seed section (the seed floor for sub-keys).
 
-**The derivability audit (2026-11-16, by Haiku with `docs/derivability-audit-prompt.md`,
+**The derivability audit (2026-11-16, by Haiku with `docs/prompt/derivability-audit-prompt.md`,
 against `seed-floor`; a model's judgement, not yet spot-checked by a person).** Where a
 writer who had not seen the reference could have learned each thing it does; "missed" = the
 tool lacked it in every generated `seed-floor` run.
@@ -3548,7 +3548,7 @@ helper or block already in the context. Next is step 4 below (what the generator
 what it has), not more retrieval or placement rules.
 
 The glossary is thin (about 12 terms, many without markers or classes): it was built before
-most of the golden tickets were pasted. `docs/glossary-gaps-prompt.md` is now a full update
+most of the golden tickets were pasted. `docs/prompt/glossary-gaps-prompt.md` is now a full update
 prompt for Haiku: every ticket reread, a marker check and classes for every term, feature
 phrases, empty entries reworked, the golden set off limits. After it: confirm the entries you
 agree with, then the replay with `--fresh`.

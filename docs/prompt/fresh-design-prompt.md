@@ -1,6 +1,6 @@
 # Prompt: a fresh design, from a session that knows only the real suite
 
-The design review (`docs/design-review-prompt.md`) asks a session that reads our design what
+The design review (`docs/prompt/design-review-prompt.md`) asks a session that reads our design what
 is wrong with it; its answer is anchored on our choices. This asks a different session, one
 that **never reads this project**, how it would build the tool, knowing only the real suite.
 Its design is then compared with ours, stage by stage.

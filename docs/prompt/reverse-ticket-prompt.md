@@ -71,4 +71,4 @@ ticket for (its row number and why, in a few words). No names, quotes or values.
 
 Copy the `reverse-tickets.csv` rows you want into the pairs list (fill `set`), copy the
 ticket files into the tickets folder, rebuild with `.scratch/build_sets.py`, then run
-`docs/pair-check-prompt.md` over them: the leak check is what keeps these honest.
+`docs/prompt/pair-check-prompt.md` over them: the leak check is what keeps these honest.

@@ -26,15 +26,15 @@ the work to 2026-10-27 stays in `../PROJECT_STATUS.md`. Usage is in `../README.m
 | [golden-ticket-criteria.md](golden-ticket-criteria.md) | checking a candidate ticket for the training, validation and blind sets |
 | [blind-try-rubric.md](blind-try-rubric.md) | how the blind try is judged |
 
-## Prompts for a Claude Code session that reads the real suite
+## prompt/: prompts for a Claude Code session that reads the real suite
 
 Pasted by the human into a session on another account; the session replies with counts only.
 
 | Kept in view | File |
 |---|---|
-| Verdicts | [style-verdict-v2-prompt.md](style-verdict-v2-prompt.md) (current), [style-verdict-prompt.md](style-verdict-prompt.md) (v1) |
-| Reverse-written tickets and drafts | [reverse-ticket-prompt.md](reverse-ticket-prompt.md), [reverse-draft-prompt.md](reverse-draft-prompt.md) |
-| Others (used once each; results in `MEASUREMENTS.md`) | `agent-upper-bound`, `area-survey`, `calibration-investigation`, `company-yaml`, `derivability-audit`, `design-review`, `equivalence`, `error-analysis`, `fresh-design`, `glossary`, `glossary-gaps`, `glossary-review`, `golden-set`, `guide-authoring`, `new-machine`, `pair-check`, `real-suite-conventions`, `step-truth`, `tool-gaps`, `validator-audit` (each `<name>-prompt.md`) |
+| Verdicts | [style-verdict-v2-prompt.md](prompt/style-verdict-v2-prompt.md) (current), [style-verdict-prompt.md](prompt/style-verdict-prompt.md) (v1) |
+| Reverse-written tickets and drafts | [reverse-ticket-prompt.md](prompt/reverse-ticket-prompt.md), [reverse-draft-prompt.md](prompt/reverse-draft-prompt.md) |
+| Others (used once each; results in `MEASUREMENTS.md`) | `agent-upper-bound`, `area-survey`, `calibration-investigation`, `company-yaml`, `derivability-audit`, `design-review`, `equivalence`, `error-analysis`, `fresh-design`, `glossary`, `glossary-gaps`, `glossary-review`, `golden-set`, `guide-authoring`, `new-machine`, `pair-check`, `real-suite-conventions`, `step-truth`, `tool-gaps`, `validator-audit` (each `prompt/<name>-prompt.md`) |
 
 ## archive/ (the sources, as written)
 

@@ -52,12 +52,12 @@ test in the style of real tickets). Ticket criteria: `golden-ticket-criteria.md`
 | Instrument | What | Status |
 |---|---|---|
 | Verdict sheet (`archive/verdict-sheet.md`) | a person reads 15 outputs: keep/edit/rewrite, first thing wrong, where, would it run, does it test the ticket, another member OK?, style; three team questions | never filled; team questions answered provisionally 11-17 |
-| Style verdict v1 / v2 (`style-verdict-prompt.md`, `style-verdict-v2-prompt.md`) | a suite-reading Claude Code session judges blind X/Y pairs: items S1-S9 (+ R1 readable steps, R2 names in v2), accept/edit/reject, minutes, reason, maintainability, which is better | v1 11-19, v2 11-25 |
+| Style verdict v1 / v2 (`prompt/style-verdict-prompt.md`, `prompt/style-verdict-v2-prompt.md`) | a suite-reading Claude Code session judges blind X/Y pairs: items S1-S9 (+ R1 readable steps, R2 names in v2), accept/edit/reject, minutes, reason, maintainability, which is better | v1 11-19, v2 11-25 |
 | Blind-try rubric (`blind-try-rubric.md`) | code checks + person columns A-E, G, H placement, I honest about gaps, J checklist; pass criteria written in advance | not run |
-| Reverse drafts (`reverse-draft-prompt.md`) | a session writes the test case a QE would have written, lines marked ticket / decision / routine | written 11-18; score not run |
-| Step truth (`step-truth-prompt.md`) | the reference test line by line against the draft's lines | 11-17 |
-| Agent upper bound (`agent-upper-bound-prompt.md`) | the same model as a Claude Code session with lookups, scored with the same criteria | 11-17 |
-| Equivalence verdicts (`equivalence-prompt.md`) | missed and extra calls judged: equivalent / weaker / absent / needed / wrong | 11-17 |
+| Reverse drafts (`prompt/reverse-draft-prompt.md`) | a session writes the test case a QE would have written, lines marked ticket / decision / routine | written 11-18; score not run |
+| Step truth (`prompt/step-truth-prompt.md`) | the reference test line by line against the draft's lines | 11-17 |
+| Agent upper bound (`prompt/agent-upper-bound-prompt.md`) | the same model as a Claude Code session with lookups, scored with the same criteria | 11-17 |
+| Equivalence verdicts (`prompt/equivalence-prompt.md`) | missed and extra calls judged: equivalent / weaker / absent / needed / wrong | 11-17 |
 | Free scripts (`.scratch/`, counts only) | `compare_runs.py`, `reachable*.py`, `c2_misses.py`, `c3_misses.py`, `c3_kinds.py`, `extent.py`, `gap_counts.py`, `scaffold_items.py`, `readability_items.py`, `habit_match.py`, `marker_sources.py`, `unseen_names.py`, `area_picks.py`, `gap_suggest.py`, `custom_keys.py`, `helper_bodies.py`, `helper_calls.py`, and others | ongoing |
 | Cost and time | calls, tokens, the provider's reported cost (`UsageMeter`, 10-22); per-stage times (11-23) | ongoing |
 

@@ -1,7 +1,7 @@
 # Prompt: calibration, config-only pass
 
 Give the text below to a model session that can read the private folder, the tool and the
-real repo (the same setup as for `docs/company-yaml-prompt.md`). This file holds the current
+real repo (the same setup as for `docs/prompt/company-yaml-prompt.md`). This file holds the current
 round's prompt; earlier rounds are in git history.
 
 This round fixes what config alone can fix in the small error groups that are left. It

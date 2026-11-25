@@ -170,7 +170,7 @@ each indexes the pair's copy, about half a gigabyte):
 **Memory:** one golden run uses up to 4.9 GiB in the container (limit 8 GiB since 2026-11-16):
 one golden run at a time; a free script can run beside it.
 
-**The other measures:** `docs/derivability-audit-prompt.md` (where each thing a reference does
+**The other measures:** `docs/prompt/derivability-audit-prompt.md` (where each thing a reference does
 could be learned), `docs/archive/verdict-sheet.md` (a person's reading of 15 outputs),
-`docs/agent-upper-bound-prompt.md` (the same model with lookups), `docs/blind-try-rubric.md`
+`docs/prompt/agent-upper-bound-prompt.md` (the same model with lookups), `docs/blind-try-rubric.md`
 (tickets with no test yet).

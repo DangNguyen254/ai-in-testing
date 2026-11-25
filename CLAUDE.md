@@ -231,11 +231,11 @@ notes kept across sessions). The documents they were built from are in `docs/arc
 - "Haiku" / "Sonnet" alone means a Claude Code session on another account that can read the
   real suite. "Haiku API" / "Sonnet API" means the model the tool calls. Work that needs to
   understand the real suite (a glossary, a review, an investigation) is written as a prompt in
-  `docs/*-prompt.md`; the human pastes it to that session and relays a numbers-only reply.
+  `docs/prompt/*-prompt.md`; the human pastes it to that session and relays a numbers-only reply.
 - Tickets are any tickets (features, stories, tasks), not only bugs.
 - **Verdicts on generated tests (the human, 2026-11-23): two judges.** (1) The Claude Code
   session that reads the real suite: the routine judge, any time, any number of tests,
-  prompted from `docs/*-prompt.md` with a fixed rubric, replying with counts only. (2) The
+  prompted from `docs/prompt/*-prompt.md` with a fixed rubric, replying with counts only. (2) The
   human's mentor, a real QE: only at milestones, when the results are good enough to show,
   and on a few tests each time (a handful, not a set). The mentor's first look also checks
   that the session's verdicts agree with a QE's on the same tests; until it does, session

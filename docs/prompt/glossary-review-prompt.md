@@ -1,7 +1,7 @@
 # Prompt: an independent review of the glossary's proposed entries
 
 For Haiku, in a **new session** that did not write the entries (so it has no stake in them).
-`docs/glossary-gaps-prompt.md` writes entries as `proposed`; a person was meant to read them and
+`docs/prompt/glossary-gaps-prompt.md` writes entries as `proposed`; a person was meant to read them and
 set the ones they agree with to `confirmed`. Where the person can't judge an entry (a part of the
 suite they don't know), this prompt has a second session check it against the suite instead.
 

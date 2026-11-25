@@ -1,7 +1,7 @@
 # Prompt: fill the private `company.yaml` from `config-values.md`
 
 Give the text below to a model session that can read the private folder and the real repo (the
-same setup used for `docs/real-suite-conventions-prompt.md`). It turns the table in
+same setup used for `docs/prompt/real-suite-conventions-prompt.md`). It turns the table in
 `config-values.md` into ticket2test config overrides, keeps what `company.yaml` already holds,
 and checks that the result loads. Adjust the three paths at the top if yours differ.
 

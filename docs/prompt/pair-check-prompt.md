@@ -2,7 +2,7 @@
 
 A session that reads the real suite checks each pair in one list and adds the result to the
 pairs list. Lenient on purpose: tickets are scarce, so it drops a pair only when it can't be
-used at all. Replaces `docs/golden-set-prompt.md` (stricter, and it took parked tests as
+used at all. Replaces `docs/prompt/golden-set-prompt.md` (stricter, and it took parked tests as
 references).
 
 Before each round, code writes `t2t-private/output/to-check.csv` with exactly the pairs to

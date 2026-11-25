@@ -43,7 +43,7 @@ differ (generated names, payloads) are marked free text instead of listed (limit
 The values are kept out of the area summary the guide prompts use. Private output, under the
 output folder.
 
-**B. Glossary (Haiku).** The prompt is `docs/glossary-prompt.md` (it also defines the file
+**B. Glossary (Haiku).** The prompt is `docs/prompt/glossary-prompt.md` (it also defines the file
 format the tool reads, `glossary.yaml` in the private folder). It has Haiku first collect the
 tracker's words from the pasted tickets into `tracker/components.txt` and `tracker/epics.txt`
 (people add more names later), then read the known-values file, folder,
@@ -113,7 +113,7 @@ suite and live in the private folder, never in this repo.
   Claude Code session checked the guides against the code and found them incomplete and partly
   wrong. The reason: the guide step is one call over material picked by code; it can't open files
   or follow a helper to where it asserts. So a second path was added: **guides written by a
-  Claude Code session** with its own tools (`docs/guide-authoring-prompt.md`), stored as
+  Claude Code session** with its own tools (`docs/prompt/guide-authoring-prompt.md`), stored as
   `<area>.authored.json` and used ahead of the built guide, names checked when loaded. Neither
   kind of guide made a visible difference in the runs so far, and the guides take a large part
   of the context budget.

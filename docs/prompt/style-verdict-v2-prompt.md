@@ -1,7 +1,7 @@
 # Prompt: a style and readability verdict on two generated tests per ticket (v2, 2026-11-24)
 
 For a Claude Code session that can read the suite. Open the session in `/root/work`. Paste
-everything below the line. Changes from v1 (`docs/style-verdict-prompt.md`): readability is
+everything below the line. Changes from v1 (`docs/prompt/style-verdict-prompt.md`): readability is
 part of style (the human, 2026-11-24: a teammate must be able to read the test and know its
 steps, to maintain it); two items added (R1, R2), one verdict question added; the folder is
 `verdict` (built with `.scratch/verdict_sheet.py`, as for v1).

@@ -10,7 +10,7 @@ numbers are in `docs/archive/design-step-status.md`. In short: step 1 (the yards
 (error analysis) were done; step 3 (ablating the trial additions) was skipped and is still
 open; of step 4, D1 and D2 were tried in a small form and gained nothing, D6 is justified for
 placement by a diagnostic run, D3, D4 and D5 were not built; step 5 (the upper-bound
-comparison) is prepared as `docs/agent-upper-bound-prompt.md`. The goal was also stated more
+comparison) is prepared as `docs/prompt/agent-upper-bound-prompt.md`. The goal was also stated more
 sharply: tests in the suite's style with no similar test to copy from.*
 
 ## 1. Diagnosis in one paragraph

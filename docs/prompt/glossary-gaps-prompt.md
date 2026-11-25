@@ -1,7 +1,7 @@
 # Prompt: update the glossary after new tickets, and fill its gaps
 
 For Haiku (a Claude Code session on the mentor's account, with access to the private folder, the
-tool and the real repo). It replaces `docs/glossary-prompt.md` for updates: it does everything
+tool and the real repo). It replaces `docs/prompt/glossary-prompt.md` for updates: it does everything
 that prompt does (collect the tracker's words from every pasted ticket, map each to the suite,
 update without overwriting), and adds what the first glossary lacked:
 
@@ -192,6 +192,6 @@ Before finishing:
 1. Read the new and reworked entries in `glossary.yaml` yourself (they are `proposed`). Set the
    ones you agree with to `status: confirmed`: confirmed entries lift search more than proposed
    ones.
-   For entries you can't judge, a new session can check them: `docs/glossary-review-prompt.md`.
+   For entries you can't judge, a new session can check them: `docs/prompt/glossary-review-prompt.md`.
 2. Run the placement replay again with `--fresh` (the recorded replies were made with the old
    glossary's search words) and compare with the last one.

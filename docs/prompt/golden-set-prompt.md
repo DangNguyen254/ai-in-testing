@@ -1,6 +1,6 @@
 # Prompt: build the golden set with Claude Code
 
-> **Replaced (2026-11-18) by `docs/pair-check-prompt.md`.** This one is stricter than the
+> **Replaced (2026-11-18) by `docs/prompt/pair-check-prompt.md`.** This one is stricter than the
 > tickets allow, and it takes a test parked by its ticket as a good reference, which turned out
 > wrong (such a test is one the ticket broke, not one written for it). Kept for the record.
 

@@ -193,7 +193,7 @@ shapes, page objects, helpers, data keys and their known values, typical tests.
 
 Writes the area guides and the framework guide, one model call each (the `guide` step's model),
 within a dollar budget. Up-to-date guides are skipped. Guides written by a Claude Code session
-(`<area>.authored.json`, `docs/guide-authoring-prompt.md`) are never overwritten and are used
+(`<area>.authored.json`, `docs/prompt/guide-authoring-prompt.md`) are never overwritten and are used
 first.
 
 | Argument / option | What it does |
