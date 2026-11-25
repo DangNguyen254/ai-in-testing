@@ -225,6 +225,7 @@ generate:
     couse_round: false            # NONE answers get one more list, ranked by co-use with the picks
   area_scaffold: false            # a confirmed new area: the scaffold from its base class
   skeleton: false                 # the class shell from the suite's conventions, not the borrowed class
+  area_values: false              # markers from the confirmed area; indent and data layout not from another area's file
   conventions_doc: null          # e.g. standin/CONVENTIONS.md; always included when set
   review_checklist_defaults:      # always on the reviewer checklist ("needs a real run")
     - Expected backend responses are not from a real capture; confirm them in a real run.

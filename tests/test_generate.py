@@ -1082,3 +1082,48 @@ def test_the_base_entry_is_the_class_entry_whose_values_the_draft_names(
     named = _draft(steps=[f"Use {value} for the rule."])
     chosen, chosen_key = closest_entry(template, TEMPLATE_ID, named, index)
     assert value in _short_values(chosen.data_entries[chosen_key]) and chosen_key != TEMPLATE_ID
+
+
+def test_area_values_take_markers_from_the_confirmed_area(index: IndexData, tmp_path: Path) -> None:
+    """generate.area_values (2026-11-25, the style verdict: another area's values in every
+    shell): a component the draft names is kept when the configured list knows it; else the
+    component most tests on the area's base class carry, not the borrowed test's."""
+    from ticket2test.generate.generator import area_marker, marker_values
+    from ticket2test.models.draft import DraftArea
+
+    chunks = {c.id: c for c in index.chunks}
+    template = chunks[TEMPLATE_CHUNK]
+    base = _settings(tmp_path)
+    on = base.model_copy(
+        update={"generate": base.generate.model_copy(update={"area_values": True})}
+    )
+    area = DraftArea(folder="tests/new_area", base_class="BaseTest", confirmed=True)
+    unknown = _draft(markers={"priority": "p1", "component": "brand-new", "suite": "regression"})
+    off = marker_values(unknown.model_copy(update={"area": area}), base, template, index)
+    usual = area_marker(index, "BaseTest", "component")
+    assert usual is not None
+    got = marker_values(unknown.model_copy(update={"area": area}), on, template, index)
+    assert got["component"] == usual and off["component"] != "brand-new"
+    listed = on.model_copy(
+        update={"markers": on.markers.model_copy(update={"components": ["brand-new"]})}
+    )
+    got = marker_values(unknown.model_copy(update={"area": area}), listed, template, index)
+    assert got["component"] == "brand-new"
+    assert marker_values(unknown, on, template, index) == off  # no confirmed area: as before
+
+
+def test_a_template_outside_the_area_gives_neither_its_style_nor_its_layout() -> None:
+    from types import SimpleNamespace
+
+    from ticket2test.config import Settings
+    from ticket2test.generate.generator import outside_area
+
+    s = Settings()
+    on = s.model_copy(update={"generate": s.generate.model_copy(update={"area_values": True})})
+    tpl = SimpleNamespace(file_path="tests/other/test_x.py")
+    setup = SimpleNamespace(settings=on, area_folder="tests/new", template_chunk=tpl)
+    assert outside_area(setup)  # type: ignore[arg-type]
+    setup.area_folder = "tests/other/"
+    assert not outside_area(setup)  # type: ignore[arg-type]
+    setup.settings, setup.area_folder = s, "tests/new"
+    assert not outside_area(setup)  # type: ignore[arg-type]  # switch off

@@ -269,7 +269,7 @@ def assemble(
     code_scrub = scrub_code(response.code)  # literals and comments only: code stays valid
     notes = response.notes
     style = settings.style.python
-    if settings.style.follow_local:  # cosmetic rules follow the area: the template's style
+    if settings.style.follow_local and not outside_area(setup):  # the area's file's style
         style = detect_python_style(setup.template_chunk.code, style)
     try:
         code = format_python(code_scrub.text, style, first_party(setup.index, settings))
@@ -375,9 +375,15 @@ def assemble(
             "files), so the test reads none and comes without a data file. If it needs data, "
             "this area's tests set it up in code: confirm how."
         )
-    elif order and layout_of(tpl.file_path, tpl.symbol_name, tpl.data_file, settings.index) == (
-        "function"
-    ):  # the area keeps one data file per test: name it after the (first) test
+    elif (
+        order
+        and (
+            suite_layout(setup.index, settings)
+            if outside_area(setup)
+            else layout_of(tpl.file_path, tpl.symbol_name, tpl.data_file, settings.index)
+        )
+        == "function"
+    ):  # one data file per test (the area's, else the suite's way)
         functions = list(dict.fromkeys(function_of(i) for i in order))
         data_file_name = function_data_path(file_name, functions[0], settings.index)
         if len(functions) > 1:
@@ -1259,13 +1265,71 @@ def marker_values(
     priority = draft.markers.priority
     if settings.markers.priority_from == "neighbours":
         priority = neighbour_priority(template, index) or priority
+    base = draft.area.base_class if draft.area is not None and draft.area.confirmed else ""
+    from_area = settings.generate.area_values and bool(base)
     values = {"priority": priority, "project": settings.markers.project}
+    if from_area:
+        values["project"] = area_marker(index, base, "project") or values["project"]
     for name, drafted in (("component", draft.markers.component), ("suite", draft.markers.suite)):
-        match = next((v for v in known.get(name, []) if v.lower() == drafted.lower()), None)
+        allowed = known.get(name, [])
+        if from_area and name == "component":
+            allowed = [*allowed, *settings.markers.components]
+        match = next((v for v in allowed if v.lower() == drafted.lower()), None)
+        if from_area and name == "component" and match is None:
+            match = area_marker(index, base, name)
         chosen = match or template_value(name)
         if chosen:
             values[name] = chosen
     return values
+
+
+def area_marker(index: IndexData, base_class: str, name: str) -> str | None:
+    """The value of marker ``name`` most tests on classes inheriting ``base_class`` carry
+    (``generate.area_values``): the confirmed area's own, not a borrowed test's."""
+    from collections import Counter
+
+    short = base_class.rsplit(".", 1)[-1]
+    classes = {
+        (e.file_path, e.name)
+        for e in index.catalog.classes.values()
+        if any(b.rsplit(".", 1)[-1] == short for b in e.bases)
+    }
+    counted = Counter(
+        str(m.args[0])
+        for c in index.chunks
+        if c.kind == "test" and (c.file_path, c.class_name) in classes
+        for m in c.markers
+        if m.name == name and m.args
+    )
+    return counted.most_common(1)[0][0] if counted else None
+
+
+def outside_area(setup: GenerationSetup) -> bool:
+    """``generate.area_values``: the template sits outside the confirmed area's folder, so its
+    file's indent and data layout are another area's."""
+    if not setup.settings.generate.area_values or not setup.area_folder:
+        return False
+    folder = str(PurePosixPath(setup.template_chunk.file_path).parent)
+    return folder != setup.area_folder.rstrip("/")
+
+
+_LAYOUT: dict[tuple[str, str], str] = {}
+
+
+def suite_layout(index: IndexData, settings: Settings) -> str:
+    """The data-file layout most of the suite's tests with data use: "function" or "module"."""
+    from collections import Counter
+
+    key = (index.repo_root, index.built_at.isoformat())
+    if key not in _LAYOUT:
+        counted = Counter(
+            layout_of(c.file_path, c.symbol_name, c.data_file, settings.index)
+            for c in index.chunks
+            if c.kind == "test" and c.data_file
+        )
+        _LAYOUT.clear()
+        _LAYOUT[key] = counted.most_common(1)[0][0] if counted else "module"
+    return _LAYOUT[key]
 
 
 def neighbour_priority(template: Chunk, index: IndexData) -> str | None:
@@ -1450,7 +1514,7 @@ def with_skeleton(code: str, setup: GenerationSetup) -> tuple[str, str]:
         if doc is not None:
             spliced = f"{ast.get_source_segment(code, tree.body[0])}\n\n{spliced}"
         style = settings.style.python
-        if settings.style.follow_local:
+        if settings.style.follow_local and not outside_area(setup):
             style = detect_python_style(setup.template_chunk.code, style)
         result = format_python(spliced, style, first_party(setup.index, settings))
     except (PatchError, SyntaxError, FormatError):

@@ -496,6 +496,13 @@ class GenerateSettings(_Section):
     # by code from the suite's own conventions, not copied from the borrowed test's class
     # (generate/skeleton.py). Off until measured.
     skeleton: bool = False
+    # Values from the confirmed area, not from a borrowed test in another area (2026-11-25,
+    # the style verdict: scaffold wrong 10 of 10 on another area's values): the component and
+    # project markers from the tests on the area's base class (the draft's component when the
+    # suite or `markers.components` knows it); the indent and the data-file layout from the
+    # configured style and the suite's most common layout when the template is outside the
+    # area's folder. Off until measured.
+    area_values: bool = False
     # Team conventions for tests (Markdown). Always placed in the context when set.
     conventions_doc: Path | None = None
     # Always on the reviewer checklist: things only a real run can confirm.
