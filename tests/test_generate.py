@@ -87,8 +87,15 @@ class TestRulesDelete(BaseTest):
 
 
 def _settings(tmp_path: Path, **context: Any) -> Settings:
+    """This file covers the template path: generate_v6, the class shell copied from the template
+    (no code-built skeleton) and its markers as written. The defaults since 2026-11-25
+    (generate_v8, skeleton, area values) are covered in test_skeleton.py and test_newarea.py."""
     return Settings.model_validate(
-        {"paths": {"cache_dir": str(tmp_path / "cache")}, "context": context or {}}
+        {
+            "paths": {"cache_dir": str(tmp_path / "cache")},
+            "context": context or {},
+            "generate": {"prompt_version": "generate_v6", "skeleton": False, "area_values": False},
+        }
     )
 
 
@@ -1131,5 +1138,6 @@ def test_a_template_outside_the_area_gives_neither_its_style_nor_its_layout() ->
     assert outside_area(setup)  # type: ignore[arg-type]
     setup.area_folder = "tests/other/"
     assert not outside_area(setup)  # type: ignore[arg-type]
-    setup.settings, setup.area_folder = s, "tests/new"
+    off = s.model_copy(update={"generate": s.generate.model_copy(update={"area_values": False})})
+    setup.settings, setup.area_folder = off, "tests/new"
     assert not outside_area(setup)  # type: ignore[arg-type]  # switch off

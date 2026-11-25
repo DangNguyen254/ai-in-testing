@@ -447,11 +447,11 @@ class PickerSettings(_Section):
     to a place the test reaches, then picks from a short list of that place's real members, or
     NONE. The picks go to the writer as given members, NONE as gaps. Off until measured."""
 
-    enabled: bool = False
+    enabled: bool = True
     # Only for a new area: the picker runs when the confirmed area's folder has no tests
     # (2026-11-24: on the cold set real C2 0.04 -> about 0.2; where the area has tests it gave
     # no gain, 2.5 times the time, and 2 reverse pairs worse). Off: it runs whenever enabled.
-    new_area_only: bool = False
+    new_area_only: bool = True
     route_prompt: str = "picker_route_v1"
     pick_prompt: str = "picker_pick_v1"
     max_places: int = Field(default=60, ge=1, le=400)  # places shown for routing
@@ -460,7 +460,7 @@ class PickerSettings(_Section):
     short_list: int = Field(default=10, ge=2, le=40)  # candidates per call
     max_reasks: int = Field(default=1, ge=0, le=3)  # rounds for calls with no valid answer
     # 2026-11-21, from the cold set's stage counts; each off until measured
-    soft_gaps: bool = False  # a gap: "the picker found nothing", not "keep a placeholder"
+    soft_gaps: bool = True  # a gap: "the picker found nothing", not "keep a placeholder"
     more_rounds: int = Field(default=0, ge=0, le=2)  # times a slot may ask for the next list
     pick_more_prompt: str = "picker_pick_more_v1"  # the pick prompt when more_rounds > 0
     branches: bool = False  # places past max_places grouped into branches, not cut unseen
@@ -478,7 +478,7 @@ class PickerSettings(_Section):
 
 
 class GenerateSettings(_Section):
-    prompt_version: str = "generate_v6"
+    prompt_version: str = "generate_v8"
     # Switches for the design step's ablations (docs/archive/design-step-plan.md); all on in
     # baseline-0.
     context_helpers: bool = True  # the code of the helpers the template calls, in the context
@@ -492,18 +492,18 @@ class GenerateSettings(_Section):
     picker: PickerSettings = PickerSettings()
     # A confirmed draft area whose folder has no tests: the new test is a module in that folder
     # whose class inherits the area's base (generate/newarea.py), not another area's class.
-    area_scaffold: bool = False
+    area_scaffold: bool = True
     # The class shell (imports, decorators, markers where the suite keeps them, setup) written
     # by code from the suite's own conventions, not copied from the borrowed test's class
     # (generate/skeleton.py). Off until measured.
-    skeleton: bool = False
+    skeleton: bool = True
     # Values from the confirmed area, not from a borrowed test in another area (2026-11-25,
     # the style verdict: scaffold wrong 10 of 10 on another area's values): the component and
     # project markers from the tests on the area's base class (the draft's component when the
     # suite or `markers.components` knows it); the indent and the data-file layout from the
     # configured style and the suite's most common layout when the template is outside the
     # area's folder. Off until measured.
-    area_values: bool = False
+    area_values: bool = True
     # Team conventions for tests (Markdown). Always placed in the context when set.
     conventions_doc: Path | None = None
     # Always on the reviewer checklist: things only a real run can confirm.
@@ -597,7 +597,7 @@ class ValidateSettings(_Section):
     # A name no class defines and no indexed code uses as an attribute, on a chain from self or
     # a local (2026-11-25: 7 of 18 real cold runs passed the validators with such names, the
     # references none): an error, so repair marks the step NEEDS instead. Off until measured.
-    unseen_names: bool = False
+    unseen_names: bool = True
     assertion_methods: list[str] = Field(
         default_factory=lambda: [
             "assertEqual", "assertNotEqual", "assertTrue", "assertFalse", "assertIn",
@@ -655,7 +655,7 @@ class ValidateSettings(_Section):
 
 class RepairSettings(_Section):
     max_attempts: int = Field(default=3, ge=0)
-    prompt_version: str = "repair_v2"
+    prompt_version: str = "repair_v3"
     # Warnings of these checks also start a repair round (errors always do): an expected outcome
     # no check covers, data no check reads. At most ``max_warning_rounds`` such rounds (within
     # ``max_attempts``); a round that brings errors back is undone.

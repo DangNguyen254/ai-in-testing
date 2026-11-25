@@ -41,7 +41,10 @@ def built(tmp_path_factory: pytest.TempPathFactory) -> tuple[SuiteModel, Setting
             "paths": {
                 "cache_dir": str(tmp_path_factory.mktemp("cache")),
                 "prompts_dir": str(PROJECT / "prompts"),
-            }
+            },
+            # hard gaps here; test_branches_more_and_soft_gaps turns soft gaps on (the default
+            # since 2026-11-25)
+            "generate": {"picker": {"soft_gaps": False}},
         }
     )
     index = update_index(root, settings)[0]

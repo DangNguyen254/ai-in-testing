@@ -174,7 +174,7 @@ context:
   chars_per_token: 3.0           # token estimate = ceil(chars / 3.0); over-counts on purpose
 
 generate:
-  prompt_version: generate_v6
+  prompt_version: generate_v8
   context_helpers: true           # design-step ablation switches (all on in baseline-0)
   context_entry_list: true
   base_entry_from_class: true
@@ -200,8 +200,8 @@ generate:
     prompt: pick_v1
     max_rows: 40                  # rows of the class's and folder's table shown
   picker:                         # per-step picker: route each line to a place, pick from its real members
-    enabled: false
-    new_area_only: false          # only when the confirmed area's folder has no tests
+    enabled: true
+    new_area_only: true          # only when the confirmed area's folder has no tests
     route_prompt: picker_route_v1
     pick_prompt: picker_pick_v1
     max_places: 60                # places shown for routing
@@ -209,7 +209,7 @@ generate:
     place_hints: 6                # member names shown per place
     short_list: 10                # candidates per call
     max_reasks: 1                 # rounds for calls with no valid answer
-    soft_gaps: false              # a gap: "found nothing", not "keep a placeholder"
+    soft_gaps: true              # a gap: "found nothing", not "keep a placeholder"
     more_rounds: 0                # times a slot may ask for the next candidates
     pick_more_prompt: picker_pick_more_v1
     branches: false               # places past max_places grouped into branches
@@ -223,9 +223,9 @@ generate:
     outside_members: false        # an attribute typed outside the repo: members from the suite's usage
     outside_min_uses: 1
     couse_round: false            # NONE answers get one more list, ranked by co-use with the picks
-  area_scaffold: false            # a confirmed new area: the scaffold from its base class
-  skeleton: false                 # the class shell from the suite's conventions, not the borrowed class
-  area_values: false              # markers from the confirmed area; indent and data layout not from another area's file
+  area_scaffold: true            # a confirmed new area: the scaffold from its base class
+  skeleton: true                 # the class shell from the suite's conventions, not the borrowed class
+  area_values: true              # markers from the confirmed area; indent and data layout not from another area's file
   conventions_doc: null          # e.g. standin/CONVENTIONS.md; always included when set
   review_checklist_defaults:      # always on the reviewer checklist ("needs a real run")
     - Expected backend responses are not from a real capture; confirm them in a real run.
@@ -276,7 +276,7 @@ validation:                     # deterministic checks of generated tests (Phase
   check_helpers: []               # the suite's own checking helpers that count as a check (e.g. verify_*)
   relative_imports: false         # true when the suite uses relative imports
   discover_path_string_helpers: true   # also: functions that split on "." and call getattr
-  unseen_names: false             # a name no class defines and no suite code uses: an error (repair marks NEEDS)
+  unseen_names: true             # a name no class defines and no suite code uses: an error (repair marks NEEDS)
   assertion_methods: [assertEqual, assertNotEqual, assertTrue, assertFalse, assertIn,
                       assertNotIn, assertIsNone, assertIsNotNone, assertGreater, assertLess,
                       assertRaises]
@@ -306,7 +306,7 @@ validation:                     # deterministic checks of generated tests (Phase
 
 repair:
   max_attempts: 3                 # repair rounds after the first generation
-  prompt_version: repair_v2
+  prompt_version: repair_v3
   warning_checks: [claims, unread_subkeys]   # these warnings also start a round
   max_warning_rounds: 1           # at most this many rounds started by warnings alone
   keep_checks: false              # refuse a round that loses a check or changes an expected value
