@@ -104,9 +104,9 @@ default). "Measured" points into `MEASUREMENTS.md`.
 | Partial draft with questions (`skeleton_v1`) | 10-08 | an insufficient ticket gets a draft with numbered questions in place | kept (`draft.skeleton: auto`) | PS |
 | Support checklist instead of self-rated confidence | 10-08 | explicit sections, component named, invented numbers, grounding, checked in code | kept | PS |
 | Vocabulary in the draft (glossary, known values; `draft_v4`-`v6`) | 10-29 .. 11-02 | ticket words translated into suite words; priority guide; variants only for named values | kept (`knowledge.use_in_draft`) | 3.3: no measured effect |
-| **Any ticket kind** (`draft_v7`, `skeleton_v2`) | 11-23, default 11-24 | bug, feature, story, task, test plan; no "steps to reproduce" demanded | **kept** (default) | 3.11: 2 reverse pairs worse (open) |
+| **Any ticket kind** (`draft_v7`, `skeleton_v2`) | 11-23, default 11-24 | bug, feature, story, task, test plan; no "steps to reproduce" demanded | **kept** (default) | 3.11: 2 reverse pairs worse; 3.13: ta16 via another template, ta12 unclear (draft or code drift) |
 | `draft.area` (folder + base class, proposed / confirmed) | 11-17 | the person confirms where the test goes | built; in the eval the oracle confirms it; real use: typed by hand | 3.6 |
-| Slot draft with provenance (stated with a quote / inferred with a source / default / question; starting state, actor, setup variant, data values, checks; ≤ 3 questions) | 11-19 | the draft proposes the person's decisions | **not built** | reverse drafts 3.7 (half of a real test is decisions) |
+| Slot draft with provenance (stated with a quote / inferred with a source / default / question; starting state, actor, setup variant, data values, checks; ≤ 3 questions) | 11-19 | the draft proposes the person's decisions | **not built** | reverse drafts 3.7 (half of a real test is decisions); 3.13 (deployment: a decision on 9 of 9 real, the draft wrong on all 9) |
 | Implied expected result written out as inferred | 11-18 | | not built | |
 | `revise <id> "<instruction>"` | 11-09 | revise a draft by instruction | not built | |
 
@@ -194,7 +194,7 @@ default). "Measured" points into `MEASUREMENTS.md`.
 | Convention sections copied by code | trial | sections every entry of a file has | kept | |
 | Dataless templates | 11-09 | a class with no data gives a template without an entry | kept | 3.4 |
 | `generate.seed_floor` | 11-12 | code keeps the base's seed sections | kept (unproven) | 3.4, 3.7 |
-| Data for a new area from entries elsewhere, values flagged | 11-18 | | not built | |
+| Data for a new area from entries elsewhere, values flagged | 11-18 | | not built | 3.13: 83% of missed real blocks exist elsewhere |
 | A custom-key habit rule | 11-25 | | not built (no safe source) | 3.11 |
 
 ### 2.8 Validation and missing pieces

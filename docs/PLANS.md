@@ -150,7 +150,7 @@ done 11-17).
 |---|---|
 | A1 Score against what was reachable | done (most misses reachable elsewhere) |
 | A2 Recall means next to pass rates | done (flat) |
-| A3 Parse failures | **open** (needs one `--debug-log` run) |
+| A3 Parse failures | closed 11-25: 0 of 352 runs since 11-19 (MEASUREMENTS 3.13); reopen if it shows again |
 | B1 A stronger model writes the code (Sonnet API) | done 11-13: no gain; dropped |
 | B2 The right template given (oracle) | done 11-16 (`right-template`) |
 | C The human judges 15 outputs (verdict sheet) | **superseded**: put off 11-17 for the mentor; session verdicts since (P14 E7) |
@@ -294,17 +294,22 @@ quickly, each picked from a short list the tool proposes; the model writes the s
 Measurement and sets:
 - Held-out check (`val.json`), once per kept change; the blind try (six tickets) last.
 - Ablation of the always-on context pieces (guides, glossary, helper code), open since 11-02.
-- Given-draft run (E4) and the draft score against reverse drafts (E5).
+- Given-draft run (E4) and the draft score against reverse drafts (E5): E5's code part done
+  11-25 (real deployment 0 of 9: a person's decision the draft guesses); the line-by-line part
+  needs `--judge` (22 model calls, under $0.50).
 - A colder set that also hides the feature's page objects (S6); a cold-start slice by novelty.
 - The mentor's verdict on a few tests (milestone), which also validates the session's verdicts.
-- Parse failures (A3); the run-B hang (an uncapped loop).
+- The run-B hang (an uncapped loop). (Parse failures, A3: closed 11-25, none in 352 runs.)
 
 Design:
 - The slot draft with provenance and the required-check set (P14 step 6; P13 item 2).
 - A confirmed area for real use: the area / class pick list (P17 step 3); "nothing fits".
-- Data for a new area (P12 step 5).
+- Data for a new area (P12 step 5): free check 11-25, 83% of the data blocks real outputs miss
+  have the same key path in an entry elsewhere in the suite (calls: 19%); not built.
 - Members for real tickets: the area's own helpers (lever B) and members word matching can't find.
 - Repair: retry timeouts (1d); NEEDS placeholders that end the test early (verdict v2 readability).
+- Why ta12 and ta16 got worse with the new drafts: ta16 followed another template; ta12's
+  draft barely changed (draft or code drift; 4 runs with `draft_v6`, about $0.20, would settle it).
 - The project marker for a new area (no source found: a question for the person).
 
 Decisions waiting on the human:

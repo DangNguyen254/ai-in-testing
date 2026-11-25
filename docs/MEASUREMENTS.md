@@ -305,6 +305,16 @@ Reading: holds → the bundle with both switches goes to the held-out check once
 needs the human's yes). Priority up with component and project flat → the remaining header
 fault is the values no code source holds: they go to the person's pick list (P17 step 3).
 
+### 3.13 2026-11-25: free checks on the open items (while `cold-bundle-values` ran)
+
+| Check (script, log) | Result | Reading |
+|---|---|---|
+| **Why ta12 and ta16 got worse** (`.scratch/draft_change.py`, `draft-change*.log`; `draft_v6` vs `draft_v7` cached drafts, R1 vs `cold-v8-base`) | ta12: primary steps **word for word the same**, preconditions 0.93, expected 0.83, intent 0.50 overlap; same template and file; C2 0.75 → 0.25 in both runs (1 of 4 reference calls instead of 3). ta16: steps 0.75 overlap; **the template changed in both new runs**; C2 0.33 → 0.00 in both. Across all pairs the new drafts are a little longer (steps 4.7 → 5.0, reverse preconditions 2.3 → 2.7), test kind changed on 1 of 11 reverse pairs | ta16: the new wording led retrieval to another template, and the test followed it. ta12: the draft barely changed, so the drop may come from the code changed between 11-19 and 11-23, not the draft; the two runs can't separate them. Settling it: ta12 and ta16 with `draft_v6` on today's code (4 runs, about $0.20) |
+| **Draft score, the code part** (E5; `.scratch/draft_vs_reverse.py` without `--judge`) | test kind as the reference: real 9/9 both versions; reverse 8/11 → 7/11. Deployment: real **0/9** both versions; reverse 11/11; test-plan 2/2 | the line-by-line part needs `--judge` (22 model calls, under $0.50) |
+| Deployment, by category (`.scratch/deploy_check.py`) | real: draft "both" where the test is cloud-only 5, draft "cloud" where it runs on both 4; every real reference's deployment is a person's decision (none from the ticket); reverse: the ticket states it (9) and the draft follows | not a matching fault: a real ticket doesn't say where the test runs, and the draft guesses. A field for the person to confirm (the slot draft), not a prompt fix |
+| **Parse failures** (A3; `.scratch/parse_fails.py`, `.scratch/parse_first.py`, 8 reports from 11-19 to 11-24) | code that did not parse: **0 of 352 runs**, first attempt included; the only failed run left is a timeout | A3 (3 runs on 11-13, golden set) has not recurred since `generate_v7`: closed, unless it shows again |
+| **Data for a new area** (`.scratch/reachable.py` on `cold-bundle`, `reach-c3-bundle.log`; the area hidden) | data blocks (key paths two levels deep) the outputs missed: real 46, of them **38 (83%) in some entry left in the copy**; reverse 77, 55 (71%); test-plan 22, 14. Calls, for comparison: 221 missed, 43 (19%) used by a test left in the copy | most of a new area's missing data has the same shape somewhere else in the suite, unlike its calls. A key path is not a value: the right block from another area still needs choosing and its values flagged (P12 step 5). The data side of a new area is a search problem the suite can answer; the call side is not |
+
 ---
 
 ## What the measurements say together (2026-11-25)
