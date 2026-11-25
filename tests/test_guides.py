@@ -461,7 +461,7 @@ def test_the_material_follows_helpers_one_level_down(index: IndexData, suite_map
 def test_an_authored_guide_wins_and_is_checked_when_loaded(
     index: IndexData, suite_map: SuiteMap, tmp_path: Path
 ) -> None:
-    """Written by a person's Claude Code session (docs/guide-authoring-prompt.md), with tools
+    """Written by a person's Claude Code session (docs/prompt/guide-authoring-prompt.md), with tools
     the one-call guide step doesn't have: used ahead of the built guide; names checked."""
     import json
 

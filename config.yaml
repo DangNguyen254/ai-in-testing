@@ -355,7 +355,7 @@ security:
     legend_prompt: masking_legend_v1
 
 knowledge:                       # the suite's vocabulary (docs/archive/knowledge-plan.md); private files
-  glossary: null                 # tracker-to-suite glossary (YAML, docs/glossary-prompt.md)
+  glossary: null                 # tracker-to-suite glossary (YAML, docs/prompt/glossary-prompt.md)
   unmapped_log: null             # default: <glossary>-unmapped.txt next to it
   use_in_search: true            # matched terms' folders lift results in the search
   use_in_templates: true         # matched terms' markers count as the ticket's components when the template is chosen

@@ -1,11 +1,10 @@
 """The ticket's area guide for the generation context.
 
-A guide written by a person's Claude Code session (``<area>.authored.json`` in the guides
-folder, see ``docs/guide-authoring-prompt.md``) wins over the one the ``guides`` step built: it
-was written with tools, reading helpers down to their asserts and the data files. It holds only
-the guide's fields; its names are checked against the index when it is loaded (unknown refs
-removed), and a rebuild never overwrites it.
-"""
+A guide written by a person's Claude Code session (``<area>.authored.json`` in the guides folder,
+see ``docs/prompt/guide-authoring-prompt.md``) wins over the one the ``guides`` step built: it was
+written with tools, reading helpers down to their asserts and the data files. It holds only the
+guide's fields; its names are checked against the index when it is loaded (unknown refs removed),
+and a rebuild never overwrites it."""
 
 from __future__ import annotations
 

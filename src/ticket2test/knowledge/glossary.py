@@ -1,12 +1,12 @@
 """The tracker-to-suite glossary (``knowledge.glossary``, a private YAML file).
 
-A model session that can read the private suite writes and updates it (``docs/glossary-prompt.md``);
-the tool only reads it. Each term maps a tracker word (a component, an epic, a label, or a phrase
-from ticket text) to the suite's words: folders, areas, classes, component marker values, data keys
-with their values, page-object chains. The file is living: the tool records what it can't use, the
-ticket words the glossary doesn't know yet and mapped names the suite no longer has, in the
-``knowledge.unmapped_log`` list, for the next update.
-"""
+A model session that can read the private suite writes and updates it
+(``docs/prompt/glossary-prompt.md``); the tool only reads it. Each term maps a tracker word (a
+component, an epic, a label, or a phrase from ticket text) to the suite's words: folders, areas,
+classes, component marker values, data keys with their values, page-object chains. The file is
+living: the tool records what it can't use, the ticket words the glossary doesn't know yet and
+mapped names the suite no longer has, in the ``knowledge.unmapped_log`` list, for the next
+update."""
 
 from __future__ import annotations
 

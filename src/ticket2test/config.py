@@ -894,7 +894,7 @@ class ProposalSettings(_Section):
 class KnowledgeSettings(_Section):
     """The suite's vocabulary (docs/archive/knowledge-plan.md). Private files, outside this repo."""
 
-    # The tracker-to-suite glossary (YAML, docs/glossary-prompt.md). None: not used.
+    # The tracker-to-suite glossary (YAML, docs/prompt/glossary-prompt.md). None: not used.
     glossary: Path | None = None
     # Ticket words the glossary doesn't know and mapped names the suite no longer has, for the
     # next update. Default: <glossary>-unmapped.txt next to the glossary.
