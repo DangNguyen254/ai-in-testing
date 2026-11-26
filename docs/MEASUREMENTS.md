@@ -405,6 +405,9 @@ other things than the hidden ones (1 of 34), so recall doesn't move. Real helper
 written from the framework; which work a helper should do is the same open question as which
 steps a test should take. By the keep rule the switch stays off. (The graph-change confound
 does not matter here: nothing moved up.)
+Attribution (free, 11-26): none of the runs that got worse (ta12 both runs, the C7 losses on
+ta11 and ta12, the two timeouts) had a helper; the helpers cost nothing measured. The drops
+come from elsewhere (run noise, or the graph change under the picker).
 
 ### 3.13 2026-11-25: free checks on the open items (while `cold-bundle-values` ran)
 
