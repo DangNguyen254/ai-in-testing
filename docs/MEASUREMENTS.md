@@ -560,9 +560,32 @@ output; `compare-helpers-checks.log`).** Against `cold-bundle-values`:
 
 Attribution: ta19, the only pair worse in both runs, had no accepted helper in either (it was
 worse in 3.15 and 3.17 too). Against the prediction so far: helpers in a few fewer runs (holds:
-real 8 → 5); no pair worse because of a helper (holds); C2 and `c2u` within noise (holds). The
-verdict part waits on the reply: sheet `output/helper-verdict-2` (9 items: real 5, reverse 3,
-test-plan 1; 11 helpers), prompt `docs/prompt/helper-verdict-2-prompt.md`.
+real 8 → 5); no pair worse because of a helper (holds); C2 and `c2u` within noise (holds). 
+
+**The second verdict (the session's reply, 11-26; 9 items, 11 helpers; `docs/prompt/helper-verdict-2-prompt.md`;
+codes in `.scratch/helper-verdict-2-codes.txt`).**
+
+| Measure | First verdict (3.16) | Second, with the checks |
+|---|---|---|
+| helpers sound (H1 and H2 `yes`/`partly`, H4 `keep`/`edit`) | 10 of 16 | **5 of 11** |
+| helpers duplicating a member the suite has (H3) | 8 of 16 | 8 of 11 |
+| reads better: with / without / same (T1) | 13 / 1 / 0 | **3 / 5 / 1** |
+| reasonable (T2): with / without | 12 / 6 of 14 | 7 / 7 of 9 |
+| rejected (T3): with / without | 2 / 9 | 6 / 5 |
+| median minutes (T4): with / without | 60 / 60 | 60 / 60 |
+
+Against the pass rule: (a) **fails** (5 of 11; 8 needed); (b) holds (7 against 7; worse on 1);
+(c) holds (worse on 1; median equal). Against the prediction: the verdict passes (**fails**).
+The judge's most common problem: helpers that raise "not implemented" after a partial setup
+(the kind the narrowed checks let through, on the human's rule), and helpers that redo what the
+suite or the base already provides; some misuse a member. What it liked best: small wrappers
+over one suite action, which the wrapper check now replaces by the call.
+Reading: with fewer and checked helpers, the tests are no longer better than with the NEEDS
+left in place, and the helpers are less often sound. Two verdicts (25 helpers) say the same
+thing: a written helper mostly redoes an existing member or does other work than its step; the
+loss sits before the helper writer, in the step that declares a gap where the suite already has
+the member, not in the helper. Small samples (9 and 14 items) and an unvalidated judge. The
+helper switches stay off (`helper_candidates: near_base`, `new_class_helpers`, `helper_checks`).
 
 ---
 

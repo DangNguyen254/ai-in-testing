@@ -210,7 +210,8 @@ default). "Measured" points into `MEASUREMENTS.md`.
 | Fail-closed chain resolver | 11-19 | every chain step resolved or a declared gap | not built (unseen_names is a first form) | |
 | Agent 2 proposals (existing classes) | 10-26 | one missing member as a patch; regenerate | off by default; on in the runs (private config) | 3.2, 3.10 |
 | **Lever B: helpers on the new test class** (`proposals.new_class_helpers`) | 11-23 | a helper method on the new class from existing members | off; stubs rejected | 3.11 |
-| Helper writer shown the framework near the base (`proposals.helper_candidates: near_base`, `proposal_helper_v2`; suite model schema 2 with test-class helpers) | 11-25 | the base's framework dependencies, ordered by reliance and the gap's words; in-body imports of suite names | off: helpers become real and used, but do other work than the area's (3.15); the helper verdict decides under the reasonable-output rule (3.16) | 3.13, 3.15, 3.16 |
+| Helper writer shown the framework near the base (`proposals.helper_candidates: near_base`, `proposal_helper_v2`; suite model schema 2 with test-class helpers) | 11-25 | the base's framework dependencies, ordered by reliance and the gap's words; in-body imports of suite names | off: helpers become real and used, but do other work than the area's (3.15); two verdicts fail the reasonable-output rule (3.16, 3.18) | 3.13, 3.15, 3.16, 3.18 |
+| Helper checks (`proposals.helper_checks`): calls fit their definitions, a helper the test relies on can finish and fail, a one-call wrapper becomes that call | 11-26 | 0 false alarms on 29 reference helpers | off: the second verdict was worse (5 of 11 sound) | 3.18 |
 | Coverage check (one model call) | trial | is the draft already covered? | off | trial-findings |
 
 ### 2.9 Running and measuring
