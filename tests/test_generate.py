@@ -1141,3 +1141,54 @@ def test_a_template_outside_the_area_gives_neither_its_style_nor_its_layout() ->
     off = s.model_copy(update={"generate": s.generate.model_copy(update={"area_values": False})})
     setup.settings, setup.area_folder = off, "tests/new"
     assert not outside_area(setup)  # type: ignore[arg-type]  # switch off
+
+
+def _module(indent: int, quote: str, name: str) -> str:
+    pad = " " * indent
+    return f"class Test{name}:\n{pad}def test_{name.lower()}(self):\n{pad * 2}x = {quote}a{quote}\n"
+
+
+def test_a_new_file_takes_its_area_s_majority_style_unless_rare_or_split(
+    tmp_path: Path,
+) -> None:
+    """style.area_majority (2026-11-26): a new file in an existing area takes the area's
+    majority indent and quotes, not its one template's; an area split among itself, or a value
+    the suite hardly uses, gives the suite's majority."""
+    from collections import Counter
+    from types import SimpleNamespace
+
+    from ticket2test.config import Settings
+    from ticket2test.generate.generator import new_file_style
+    from ticket2test.index.indexer import update_index
+    from ticket2test.style.local import guarded_area_value
+
+    files = {
+        **{f"tests/b/test_b{i}.py": _module(3, '"', f"B{i}") for i in range(4)},
+        "tests/a/test_a1.py": _module(4, "'", "A1"),
+        "tests/a/test_a2.py": _module(4, "'", "A2"),
+        "tests/a/test_a3.py": _module(3, '"', "A3"),
+        "tests/c/test_c1.py": _module(4, "'", "C1"),
+        "tests/c/test_c2.py": _module(4, '"', "C2"),
+    }
+    for path, text in files.items():
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text(text, encoding="utf-8")
+    settings = Settings.model_validate({"paths": {"cache_dir": str(tmp_path / "cache")}})
+    index = update_index(tmp_path, settings)[0]
+
+    def style(path: str, s: Settings = settings) -> tuple[int, str]:
+        tpl = SimpleNamespace(code=files[path], file_path=path)
+        found = new_file_style(
+            SimpleNamespace(settings=s, index=index, template_chunk=tpl, area_folder=None)  # type: ignore[arg-type]
+        )
+        return found.indent_width, found.quote_style
+
+    assert style("tests/a/test_a3.py") == (4, "single")  # the area's majority, not the template's
+    assert style("tests/c/test_c2.py") == (4, "double")  # quotes split 1:1 -> the suite's
+    off = settings.model_copy(
+        update={"style": settings.style.model_copy(update={"area_majority": False})}
+    )
+    assert style("tests/a/test_a3.py", off) == (3, "double")  # the template's, as before
+    # a value under 10% of the suite's files is rare: the suite's majority
+    assert guarded_area_value(Counter({8: 3}), Counter({3: 40, 8: 3})) == 3
+    assert guarded_area_value(Counter(), Counter({3: 1})) is None

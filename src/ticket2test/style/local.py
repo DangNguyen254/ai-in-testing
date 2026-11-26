@@ -50,6 +50,40 @@ def detect_python_style(source: str, base: PythonStyle) -> PythonStyle:
     return base.model_copy(update=update)
 
 
+# A guarded area style (the human, 2026-11-25; measured 11-26, MEASUREMENTS 3.19): a new file
+# takes its area's majority indent and quotes, unless that value is one under this share of the
+# suite's test files use (rare), or the area's own files agree under this share (split); then
+# the suite's majority.
+RARE_SHARE = 0.10
+SPLIT_SHARE = 2 / 3
+
+
+def style_values(source: str) -> dict[str, Any]:
+    """The indent width and quote style a file shows (only those it shows)."""
+    blank = PythonStyle().model_copy(update={"indent_width": 0, "quote_style": ""})
+    found = detect_python_style(source, blank)
+    out: dict[str, Any] = {}
+    if found.indent_width:
+        out["indent_width"] = found.indent_width
+    if found.quote_style:
+        out["quote_style"] = found.quote_style
+    return out
+
+
+def guarded_area_value(area: Counter[Any], suite: Counter[Any]) -> Any | None:
+    """The area's majority value, or the suite's when the area's is rare in the suite or the
+    area's files are split; None when the area shows none."""
+    if not area:
+        return None
+    top, count = area.most_common(1)[0]
+    total, in_area = sum(suite.values()), sum(area.values())
+    rare = total > 0 and suite[top] / total < RARE_SHARE
+    split = in_area >= 2 and count / in_area < SPLIT_SHARE
+    if (rare or split) and suite:
+        return suite.most_common(1)[0][0]
+    return top
+
+
 def detect_json_style(text: str, base: JsonStyle) -> JsonStyle:
     """``base`` with the file's own indent and key separator, where the file shows them."""
     update: dict[str, Any] = {}

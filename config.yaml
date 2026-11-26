@@ -128,6 +128,7 @@ style:                           # the target suite's style; generated output is
     final_newline: true
   follow_local: true             # cosmetic rules follow the file being patched (or the template);
                                  # existing lines are never reformatted
+  area_majority: true            # a new file: the area's majority indent/quotes, unless rare or split
 
 retrieval:
   top_k: 10

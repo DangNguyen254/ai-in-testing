@@ -13,11 +13,12 @@ import contextlib
 import json
 import re
 import textwrap
+from collections import Counter
 from dataclasses import dataclass, field
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from typing import Any
 
-from ticket2test.config import Settings
+from ticket2test.config import PythonStyle, Settings
 from ticket2test.generate.context import (
     BuiltContext,
     Piece,
@@ -40,6 +41,7 @@ from ticket2test.generate.skeleton import (
     suite_classes,
 )
 from ticket2test.index.catalog import ClassEntry, SymbolCatalog
+from ticket2test.index.chunks import is_test_file
 from ticket2test.index.datafile import function_data_path, layout_of, module_data_path
 from ticket2test.index.extract import ClassInfo, module_name
 from ticket2test.index.indexer import IndexData
@@ -79,7 +81,7 @@ from ticket2test.prompts import load_prompt
 from ticket2test.security import scrub, scrub_code
 from ticket2test.security.masking import Masker
 from ticket2test.style import FormatError, format_json, format_python
-from ticket2test.style.local import detect_python_style
+from ticket2test.style.local import detect_python_style, guarded_area_value, style_values
 from ticket2test.validate.subkeys import without_keys
 
 
@@ -268,9 +270,7 @@ def assemble(
     response = unmask_generation(response, masker)
     code_scrub = scrub_code(response.code)  # literals and comments only: code stays valid
     notes = response.notes
-    style = settings.style.python
-    if settings.style.follow_local and not outside_area(setup):  # the area's file's style
-        style = detect_python_style(setup.template_chunk.code, style)
+    style = new_file_style(setup)
     try:
         code = format_python(code_scrub.text, style, first_party(setup.index, settings))
     except FormatError as exc:
@@ -1319,6 +1319,56 @@ def outside_area(setup: GenerationSetup) -> bool:
     return folder != setup.area_folder.rstrip("/")
 
 
+def new_file_style(setup: GenerationSetup) -> PythonStyle:
+    """The Python style of the file this generation writes: the configured one; with
+    ``style.follow_local``, inside the area, its template's file's indent and quotes, or with
+    ``style.area_majority`` the area's majority, guarded (``style.local.guarded_area_value``)."""
+    settings = setup.settings
+    style = settings.style.python
+    if not settings.style.follow_local or outside_area(setup):
+        return style
+    style = detect_python_style(setup.template_chunk.code, style)
+    if not settings.style.area_majority:
+        return style
+    suite, areas = _style_counts(setup.index, settings)
+    folder = str(PurePosixPath(setup.template_chunk.file_path).parent)
+    update: dict[str, Any] = {}
+    for name in ("indent_width", "quote_style"):
+        value = guarded_area_value(areas.get(folder, {}).get(name, Counter()), suite[name])
+        if value is not None:
+            update[name] = value
+    return style.model_copy(update=update)
+
+
+_STYLE_COUNTS: dict[
+    tuple[str, str], tuple[dict[str, Counter[Any]], dict[str, dict[str, Counter[Any]]]]
+] = {}
+
+
+def _style_counts(
+    index: IndexData, settings: Settings
+) -> tuple[dict[str, Counter[Any]], dict[str, dict[str, Counter[Any]]]]:
+    """Per style value, how many of the suite's test files use it, overall and per folder."""
+    key = (str(index.repo_root), index.built_at.isoformat())
+    if key not in _STYLE_COUNTS:
+        suite: dict[str, Counter[Any]] = {"indent_width": Counter(), "quote_style": Counter()}
+        areas: dict[str, dict[str, Counter[Any]]] = {}
+        for path in index.files:
+            if not is_test_file(path, settings.index):
+                continue
+            try:
+                text = (Path(index.repo_root) / path).read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                continue
+            folder = str(PurePosixPath(path).parent)
+            for name, value in style_values(text).items():
+                suite[name][value] += 1
+                areas.setdefault(folder, {}).setdefault(name, Counter())[value] += 1
+        _STYLE_COUNTS.clear()
+        _STYLE_COUNTS[key] = (suite, areas)
+    return _STYLE_COUNTS[key]
+
+
 _LAYOUT: dict[tuple[str, str], str] = {}
 
 
@@ -1519,9 +1569,7 @@ def with_skeleton(code: str, setup: GenerationSetup) -> tuple[str, str]:
         doc = ast.get_docstring(tree, clean=False)
         if doc is not None:
             spliced = f"{ast.get_source_segment(code, tree.body[0])}\n\n{spliced}"
-        style = settings.style.python
-        if settings.style.follow_local and not outside_area(setup):
-            style = detect_python_style(setup.template_chunk.code, style)
+        style = new_file_style(setup)
         result = format_python(spliced, style, first_party(setup.index, settings))
     except (PatchError, SyntaxError, FormatError):
         return code, ""

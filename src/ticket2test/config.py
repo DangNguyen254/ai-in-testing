@@ -297,6 +297,10 @@ class StyleSettings(_Section):
     # indent and quotes (existing lines are never reformatted), and the suite's own files are
     # not judged against the settings above (check-suite lists them as deviations).
     follow_local: bool = True
+    # A new file in an existing area takes the area's majority indent and quotes, guarded (a
+    # value rare in the suite, or an area split among itself, gives the suite's majority), not
+    # its one template's (2026-11-26, MEASUREMENTS 3.19; a free code-only change).
+    area_majority: bool = True
 
 
 class RerankSettings(_Section):
