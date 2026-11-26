@@ -9,9 +9,13 @@ reasons code can see. Each is a finding sent back to the helper writer, so it ca
   positional arguments, a keyword the definition doesn't take, a required one missing, an
   instance method called on its class). Read from the suite's own code; a call whose definition
   can't be found, or with ``*args`` / ``**kwargs`` at the call, is not judged.
-- **Effect**: a helper that can never finish (an unconditional ``raise`` among its steps), one
-  the test uses for its value that returns nothing, a check helper (``verify_``, ``check_``, ...)
-  that neither asserts nor returns, and one that builds a value and drops it.
+- **Effect**, for a helper the test relies on (a check helper, ``verify_``, ``check_``, ...,
+  or one whose value the test reads): it can't finish (an unconditional ``raise`` among its
+  steps), returns nothing where the test reads a value, a check that neither asserts nor
+  returns, or builds a value and drops it. An action helper that does its steps and leaves one
+  part as a NEEDS is a visible gap and passes (narrowed after the free replay, 3.16/3.18: the
+  unconditional-raise rule flagged 5 of the 10 helpers the judge found sound, and "drops a
+  value" was the one false alarm on the references' own 29 helpers).
 - **Wrapper**: a helper that only forwards to one existing call is not a helper; the test should
   make that call itself (``wrapped_call``; the writer is told so, ``proposals.apply``).
 """
@@ -248,11 +252,6 @@ def effect_findings(fn: ast.FunctionDef, test_code: str, assertion_objects: list
     body = [
         s for s in fn.body if not (isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant))
     ]
-    if any(isinstance(s, ast.Raise) for s in body):
-        out.append(
-            "it always raises, so a test calling it can never pass: do every part with listed "
-            "members, or leave the whole step as the test's NEEDS"
-        )
     try:
         tree = ast.parse(test_code)
     except SyntaxError:
@@ -267,10 +266,19 @@ def effect_findings(fn: ast.FunctionDef, test_code: str, assertion_objects: list
         and id(n) not in statements
         for n in ast.walk(tree)
     )
+    is_check = fn.name.startswith(CHECK_WORDS)
+    # An action helper that does its steps and leaves one part as a NEEDS is a visible gap the
+    # judge kept (MEASUREMENTS 3.16); a check or a value the test reads that never comes is not.
+    depends = is_check or used_for_value
+    if depends and any(isinstance(s, ast.Raise) for s in body):
+        out.append(
+            "it always raises, so the test that relies on it can never pass: do every part "
+            "with listed members, or leave the whole step as the test's NEEDS"
+        )
     if used_for_value and not returns:
         out.append("the test uses its value, but it returns nothing: return what the test reads")
     checks = _asserts(nodes, assertion_objects)
-    if fn.name.startswith(CHECK_WORDS) and not checks and not returns:
+    if is_check and not checks and not returns:
         out.append(
             "it is a check by its name but neither asserts (with the assertion object) nor "
             "returns what the test asserts, so it can't fail"
@@ -282,7 +290,7 @@ def effect_findings(fn: ast.FunctionDef, test_code: str, assertion_objects: list
     }
     read = {n.id for n in nodes if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
     dropped = sorted(stored - read)
-    if dropped and not returns and not checks:
+    if depends and dropped and not returns and not checks:
         out.append(
             f"it builds {', '.join(dropped)} and never uses it: return it, check it, or drop it"
         )

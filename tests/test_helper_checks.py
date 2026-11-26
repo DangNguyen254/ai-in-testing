@@ -70,9 +70,11 @@ def _effect(code: str, test: str = TEST) -> list[str]:
 
 def test_a_helper_the_test_can_observe() -> None:
     assert _effect("def add_stock(self, name):\n    self.clean()\n") == []
-    [raises] = _effect(
-        'def add_stock(self, name):\n    self.clean()\n    raise NotImplementedError("NEEDS: x")\n'
-    )
+    needs = '    raise NotImplementedError("NEEDS: x")\n'
+    # an action helper leaving one part as a NEEDS is a visible gap, kept
+    assert _effect("def add_stock(self, name):\n    self.clean()\n" + needs) == []
+    # a check, or a value the test reads, that can never come is not
+    [raises, _] = _effect("def stock_count(self):\n    self.clean()\n" + needs)
     assert "always raises" in raises
     # raising on a condition is a check, not a dead end
     assert _effect("def add_stock(self, n):\n    if not n:\n        raise ValueError(n)\n") == []
@@ -84,6 +86,8 @@ def test_a_helper_the_test_can_observe() -> None:
     assert any("can't fail" in f for f in found) and any("builds rows" in f for f in found)
     assert _effect(verify + "    self.check.assertIn(name, rows)\n") == []
     assert _effect(verify + "    self.validate_rows(rows)\n") == []  # passed on to a check
+    # an action helper keeping a value it doesn't use is not judged
+    assert _effect("def add_stock(self, name):\n    rows = self.rows(name)\n") == []
 
 
 def test_a_wrapper_is_offered_as_the_call_it_forwards_to() -> None:

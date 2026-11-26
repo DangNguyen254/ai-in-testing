@@ -500,17 +500,14 @@ def test_the_pipeline_proposes_a_helper_on_the_new_class_and_writes_the_test_aga
 
 
 def test_helper_checks_send_an_unobservable_helper_back(index: IndexData, tmp_path: Path) -> None:
-    """proposals.helper_checks: a helper that always raises after its calls is sent back with
-    the finding; the fixed one is accepted. Off, the first is accepted as before."""
+    """proposals.helper_checks: a check helper that can't fail is sent back with the finding;
+    the fixed one is accepted. Off, the first is accepted as before."""
     from ticket2test.proposals.helpers import propose_helpers
 
-    dead = (
-        "def open_rule_editor(self, name):\n    self.nav.rules.list.open(name)\n"
-        '    raise NotImplementedError("NEEDS: pick the tab")\n'
-    )
-    good = "def open_rule_editor(self, name):\n    self.nav.rules.list.open(name)\n"
+    dead = "def check_rule_listed(self, name):\n    self.nav.rules.list.open(name)\n"
+    good = dead + "    self.check.assertTrue(name)\n"
     reply = lambda code: json.dumps(  # noqa: E731
-        {"member": "open_rule_editor", "kind": "method", "code": code, "rationale": "nav"}
+        {"member": "check_rule_listed", "kind": "method", "code": code, "rationale": "nav"}
     )
     for checks, attempts in ((True, 2), (False, 1)):
         client = FakeLLMClient([reply(dead), reply(good)])
@@ -520,12 +517,13 @@ def test_helper_checks_send_an_unobservable_helper_back(index: IndexData, tmp_pa
                 "paths": settings.paths.model_copy(update={"prompts_dir": REPO_ROOT / "prompts"})
             }
         )
+        row = _row("TestNewArea", name="check_rule_listed")
         [proposal] = propose_helpers(
-            [("TestNewArea", _row("TestNewArea"))], _new_generated(), index, settings, client
+            [("TestNewArea", row)], _new_generated(), index, settings, client
         )
-        assert proposal.ok and proposal.attempts == attempts
+        assert proposal.ok and proposal.attempts == attempts, proposal.findings
         if checks:
-            assert "always raises" in client.requests[1].messages[-1].content
+            assert "can't fail" in client.requests[1].messages[-1].content
 
 
 def test_with_helper_checks_a_wrapper_becomes_the_call_in_the_test(
