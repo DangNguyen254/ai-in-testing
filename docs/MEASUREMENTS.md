@@ -86,6 +86,7 @@ test in the style of real tickets). Ticket criteria: `golden-ticket-criteria.md`
 | 11-24 | Helper-writing was "accepted" for stubs that only raise | lever B unmeasured | stub helpers rejected |
 | 11-25 | `scaffold` counts names and levels; the reviewer reads values, order and indent | scaffold rose while the reviewer's S3 stayed wrong 10 of 10 | `scaffold_items.py`, `marker_sources.py` |
 | 11-25 | `unseen_names`' free check (0 false alarms on 210 reference names) missed two kinds: methods of the assertion object (a class outside the repo) used once, and attributes a class decorator injects; found when the stand-in's own tests failed it after it became the default. Also: a new-area class that already names its base (the code-built shell) lost the base's import; real runs passed only because the writer wrote it | none on the measured runs: in the real suite the assertion methods are used widely and the writer imported the base (C7 held) | both fixed with tests (`7866e81`) |
+| 11-26 | **A page the new test class makes in its own setup** (`self.page = Page(...)`) was invisible to C2: its calls resolved only through the class's base, stayed as written and never matched | found reading `cold-right-page` (27 of 38 reverse picks on the given page were on such a page); every cold run with a made page undercounted | fixed (`b3f1f83`): resolved through that object's class, keyed by the class reached; `cold-bundle-values` and `cold-right-page` re-scored as `report-v2.json` |
 | open | Validators pass by construction; the style check reads style from the checked code; the cold set keeps the area's non-test files and the framework; samples are small | | noted (review 11-18) |
 
 ---
@@ -451,7 +452,7 @@ look).**
 
 | Measure | With helpers | Without (NEEDS) |
 |---|---|---|
-| helpers sensible (H1 and H2 `yes`/`partly`, H4 `keep`/`edit`) | **10 of 16** (keep 2, edit 8, reject 6) | - |
+| helpers sensible (H1 and H2 `yes`/`partly`, H4 `keep`/`edit`) | **10 of 16** (keep 2, edit 9, reject 5; corrected 11-26 from "edit 8, reject 6", a miscount) | - |
 | helpers duplicating a member the suite has (H3) | 8 of 16 | - |
 | reads better (T1) | 13 of 14 | 1 of 14 |
 | means something reasonable (T2 `yes`/`partly`) | **12 of 14** | 6 of 14 |
@@ -496,6 +497,34 @@ Reading: reverse rises → given the page, the picker chooses its members well: 
 (P18 step 3) is worth building for UI tickets, but does not answer real ones, whose steps need
 the class's own helpers (P18 2c) and objects the catalog can't type. Reverse stays low → even
 the right page doesn't make the picker choose: the loss is choosing within a page, not finding it.
+
+**Measured, as first scored (`cold-right-page`, 44 of 44 generated; `compare-right-page.log`).**
+Against `cold-bundle-values`: real `c2u` 0.22 → 0.23, C2 0.18 → 0.18 (ta06 worse); reverse `c2u`
+0.26 → 0.24, C2 **0.24 → 0.19** (ta19 worse), C7 22/22 → 19/22 (ta15); test-plan `c2u` 0.15 →
+0.19. Taken as it stands, the prediction fails. But the picker did use the page
+(`.scratch/given_page_use.py`, `given-page-use.log`): reverse, 38 picks on the given page in 14
+runs, 31 of them used by the final tests in 9 runs; **27 of the 38 were on a page the test class
+creates in its own setup**, whose calls the scorer could not resolve (Part 2, 11-26). Not read
+until re-scored; the reading follows below.
+
+### 3.18 2026-11-26: the helper checks replayed free (`proposals.helper_checks`)
+
+Built from the helper verdict (3.16): a helper's calls fit the suite's definitions; the test can
+observe it; a helper that only forwards to one existing call is offered to the writer as that
+call (`005a5c5`). Replayed with no model call (`.scratch/helper_checks_replay.py`,
+`helper-checks-replay.log`) on the references' own helpers (29) and the 16 judged helpers:
+
+| | first version | narrowed (`727fd03`) |
+|---|---|---|
+| references' own helpers flagged (false alarms) | 1 of 29 ("drops a value"); 1 is itself a wrapper | 0 expected (the rule now applies only to a check or a helper whose value the test reads); replay to confirm |
+| judged unsound (6) flagged | 6 | to replay |
+| judged sound (10) flagged | 5 (mostly "always raises": an action helper with one part left as a NEEDS) | to replay |
+| argument findings | 0 anywhere | |
+
+The narrowing follows the human's rule: an action helper that does its steps and leaves one part
+as a NEEDS is a visible gap the judge kept; a check or a value the test reads that can never come
+is what the judge objected to. Caveat: the narrowing was decided on these 16 helpers, so the
+next verdict on the same tickets confirms the fix rather than proving it.
 
 ---
 
