@@ -741,6 +741,26 @@ def test_a_cold_run_resolves_the_reference_in_the_full_index_and_a_new_class_thr
 
     assert _resolution_classes(new_class, cold).get("TestRulesNew", "").endswith(".BaseTest")
 
+    # a page the new class makes itself (``self.page = Page()`` in its setup) resolves through
+    # that page's class (2026-11-26: such calls stayed as written and never matched)
+    page = call_key("nav.rules.list.open", "TestRules", index).split(".")[0]
+    entry = index.catalog.class_named(page)
+    assert entry is not None
+    made = respelled.replace("      nav = self.nav\n      rules = nav.rules.list\n",
+                             "      rules = self.rules_page\n", 1)  # fmt: skip
+    assert made != respelled
+    own_page = (
+        f"from {entry.module} import {page}\n"
+        + code.replace(body, made, 1).replace(
+            "class TestRules(", "class TestRulesNew(", 1
+        ).replace("class TestRulesNew(BaseTest):\n",
+                  f"class TestRulesNew(BaseTest):\n   def setup_pages(self):\n"
+                  f"      self.rules_page = {page}()\n\n", 1)
+    )  # fmt: skip
+    assert "self.rules_page = " in own_page
+    found = score(_as_generated(index, own_page, names), facts, settings, [], True, None, cold)
+    assert found.c2_recall == 1.0, found.missing_helpers
+
 
 def test_runs_record_their_stage_times_and_the_report_shows_them(tmp_path: Path) -> None:
     """2026-11-23: where a run's minutes go. Each run records seconds per stage and the

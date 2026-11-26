@@ -288,7 +288,18 @@ def score(
     # a class the output adds is not in the index: its calls resolve from its first base there
     stand_in = _resolution_classes(generated.code, index) if resolve else {}
 
+    # an attribute the new class sets to a new object (``self.page = RulesPage(driver)`` in its
+    # setup) resolves through that object's class, as it would when it runs (2026-11-26: such
+    # calls stayed as written and never matched the reference)
+    made_attrs = _made_attributes(generated.code, index) if resolve else {}
+
     def gen_key(call: str, cls: str) -> str:
+        head, _, rest = call.partition(".")
+        owned = made_attrs.get(cls, {})
+        if rest and head in owned:  # keyed by the class reached, as a chain's call is
+            if "." in rest:
+                return resolved(rest, owned[head], index)
+            return f"{owned[head]}.{rest.removesuffix('()')}"
         return resolved(call, stand_in.get(cls, cls) or None, index)
 
     # each call as (written, resolved); a match on either form counts
@@ -428,6 +439,40 @@ def _resolution_classes(code: str, index: IndexData | None) -> dict[str, str]:
             if entry is not None:
                 found[node.name] = entry.qualname
                 break
+    return found
+
+
+def _made_attributes(code: str, index: IndexData | None) -> dict[str, dict[str, str]]:
+    """Per class the output defines, the attributes its methods set to a new object of a class
+    the index holds (``self.page = RulesPage(driver)``): attribute -> that class's name."""
+    if index is None:
+        return {}
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return {}
+    catalog = index.catalog
+    found: dict[str, dict[str, str]] = {}
+    for node in tree.body:
+        if not isinstance(node, ast.ClassDef):
+            continue
+        attrs: dict[str, str] = {}
+        for item in ast.walk(node):
+            if not isinstance(item, ast.Assign) or not isinstance(item.value, ast.Call):
+                continue
+            name = ast.unparse(item.value.func).rsplit(".", 1)[-1]
+            entry = catalog.class_named(name)
+            if entry is None:
+                continue
+            for target in item.targets:
+                if (
+                    isinstance(target, ast.Attribute)
+                    and isinstance(target.value, ast.Name)
+                    and target.value.id == "self"
+                ):
+                    attrs[target.attr] = entry.name
+        if attrs:
+            found[node.name] = attrs
     return found
 
 
