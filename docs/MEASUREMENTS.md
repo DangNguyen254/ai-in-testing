@@ -86,7 +86,7 @@ test in the style of real tickets). Ticket criteria: `golden-ticket-criteria.md`
 | 11-24 | Helper-writing was "accepted" for stubs that only raise | lever B unmeasured | stub helpers rejected |
 | 11-25 | `scaffold` counts names and levels; the reviewer reads values, order and indent | scaffold rose while the reviewer's S3 stayed wrong 10 of 10 | `scaffold_items.py`, `marker_sources.py` |
 | 11-25 | `unseen_names`' free check (0 false alarms on 210 reference names) missed two kinds: methods of the assertion object (a class outside the repo) used once, and attributes a class decorator injects; found when the stand-in's own tests failed it after it became the default. Also: a new-area class that already names its base (the code-built shell) lost the base's import; real runs passed only because the writer wrote it | none on the measured runs: in the real suite the assertion methods are used widely and the writer imported the base (C7 held) | both fixed with tests (`7866e81`) |
-| 11-26 | **A page the new test class makes in its own setup** (`self.page = Page(...)`) was invisible to C2: its calls resolved only through the class's base, stayed as written and never matched | found reading `cold-right-page` (27 of 38 reverse picks on the given page were on such a page); every cold run with a made page undercounted | fixed (`b3f1f83`): resolved through that object's class, keyed by the class reached; `cold-bundle-values` and `cold-right-page` re-scored as `report-v2.json` |
+| 11-26 | A page the new test class makes in its own setup (`self.page = Page(...)`) resolved only through the class's base | on the stand-in such calls stayed as written; **in the real runs they already resolved** (`cold-right-page` ta19: 17 of 17 made-page calls gave the same key both ways): I first read it as the cause of the right-page drop, **wrongly**; re-scoring both runs changed nothing | fixed anyway (`b3f1f83`, right on the stand-in, no effect on the real runs) |
 | open | Validators pass by construction; the style check reads style from the checked code; the cold set keeps the area's non-test files and the framework; samples are small | | noted (review 11-18) |
 
 ---
@@ -498,14 +498,23 @@ Reading: reverse rises → given the page, the picker chooses its members well: 
 the class's own helpers (P18 2c) and objects the catalog can't type. Reverse stays low → even
 the right page doesn't make the picker choose: the loss is choosing within a page, not finding it.
 
-**Measured, as first scored (`cold-right-page`, 44 of 44 generated; `compare-right-page.log`).**
-Against `cold-bundle-values`: real `c2u` 0.22 → 0.23, C2 0.18 → 0.18 (ta06 worse); reverse `c2u`
+**Measured (`cold-right-page`, 44 of 44 generated; `compare-right-page*.log`).** Against
+`cold-bundle-values`: real `c2u` 0.22 → 0.23, C2 0.18 → 0.18 (ta06 worse); reverse `c2u`
 0.26 → 0.24, C2 **0.24 → 0.19** (ta19 worse), C7 22/22 → 19/22 (ta15); test-plan `c2u` 0.15 →
-0.19. Taken as it stands, the prediction fails. But the picker did use the page
-(`.scratch/given_page_use.py`, `given-page-use.log`): reverse, 38 picks on the given page in 14
-runs, 31 of them used by the final tests in 9 runs; **27 of the 38 were on a page the test class
-creates in its own setup**, whose calls the scorer could not resolve (Part 2, 11-26). Not read
-until re-scored; the reading follows below.
+0.19. Re-scored after the scorer change of Part 2 (11-26): the same to two decimals (that change
+had no effect on these runs; my first reading, that the scorer hid the gain, was wrong).
+
+What the picker did with the page (`given_page_use.py`, `made_page_calls.py`, free): reverse,
+38 picks on the given page in 14 runs, 31 used by the final tests; the tests' calls through the
+page are mostly the reference's own (23 of 32 keys), but they make **18 of the 106** reference
+keys on that page (17%), and the steps elsewhere got fewer (C2 down).
+
+Against the prediction: reverse 0.35 or more (**fails**: 0.19); real within 0.06 (holds); C7
+(**fails** on reverse: 3 runs lost). Reading, as written beforehand: even the right page doesn't
+make the picker choose; given a page, it picks correct members but few of the ones the test
+needs, and the page crowds out the other steps. The loss is choosing within a page (and across
+the test), not finding the page. A page pick list in `run` (P18 3) is not justified by this;
+`eval.oracle_pages` stays a diagnostic.
 
 ### 3.18 2026-11-26: the helper checks replayed free (`proposals.helper_checks`)
 
