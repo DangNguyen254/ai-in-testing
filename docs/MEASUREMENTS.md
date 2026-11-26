@@ -549,6 +549,21 @@ Holds: helpers with the checks become the default (the human's reasonable-output
 held-out check. Fails on (a): the checks don't reach the faults that matter; the two missed kinds
 in the verdict notes say what is left.
 
+**Measured (`cold-helpers-checks`, 44 of 44 generated, ta08 r1 remade once after invalid model
+output; `compare-helpers-checks.log`).** Against `cold-bundle-values`:
+
+| Kind | helpers accepted / rejected (`cold-helpers-near` before) | runs whose test calls one | `c2u` | C2 | C7 |
+|---|---|---|---|---|---|
+| real (9 x 2) | 6 / 20 (9 / 17) | 5 of 18 (8) | 0.22 → 0.22 (none worse) | 0.18 → 0.16 (none worse) | 17/18 → 17/18 |
+| reverse (11 x 2) | 3 / 19 (4 / 16) | 3 of 22 (4) | 0.26 → 0.27 (ta19 worse) | 0.24 → 0.21 (ta19 worse) | 22/22 → 21/22 |
+| test-plan (2 x 2) | 2 / 6 (3 / 5) | 1 of 4 (2) | 0.15 → 0.15 | 0 → 0 | 4/4 → 4/4 |
+
+Attribution: ta19, the only pair worse in both runs, had no accepted helper in either (it was
+worse in 3.15 and 3.17 too). Against the prediction so far: helpers in a few fewer runs (holds:
+real 8 → 5); no pair worse because of a helper (holds); C2 and `c2u` within noise (holds). The
+verdict part waits on the reply: sheet `output/helper-verdict-2` (9 items: real 5, reverse 3,
+test-plan 1; 11 helpers), prompt `docs/prompt/helper-verdict-2-prompt.md`.
+
 ---
 
 ## What the measurements say together (2026-11-25)
