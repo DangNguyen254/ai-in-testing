@@ -525,15 +525,29 @@ call (`005a5c5`). Replayed with no model call (`.scratch/helper_checks_replay.py
 
 | | first version | narrowed (`727fd03`) |
 |---|---|---|
-| references' own helpers flagged (false alarms) | 1 of 29 ("drops a value"); 1 is itself a wrapper | 0 expected (the rule now applies only to a check or a helper whose value the test reads); replay to confirm |
-| judged unsound (6) flagged | 6 | to replay |
-| judged sound (10) flagged | 5 (mostly "always raises": an action helper with one part left as a NEEDS) | to replay |
-| argument findings | 0 anywhere | |
+| references' own helpers flagged (false alarms) | 1 of 29 ("drops a value"); 1 is itself a wrapper | **0 of 29** (the wrapper stays: offered as its call) |
+| judged unsound (6) caught | 6 | **4** (3 sent back, 1 wrapper offered as its call); 2 missed (no rule sees their fault) |
+| judged sound (10) touched | 5 sent back (mostly "always raises": an action helper with one part left as a NEEDS) | 1 sent back, 1 wrapper offered as its call |
+| argument findings | 0 anywhere | 0 anywhere |
 
 The narrowing follows the human's rule: an action helper that does its steps and leaves one part
 as a NEEDS is a visible gap the judge kept; a check or a value the test reads that can never come
 is what the judge objected to. Caveat: the narrowing was decided on these 16 helpers, so the
 next verdict on the same tickets confirms the fix rather than proving it.
+
+**Prediction (written before the run).** Run `cold-helpers-checks`: the defaults + the oracle
+area + `proposals.enabled`, `new_class_helpers`, `helper_candidates: near_base`,
+`proposal_helper_v2` (as `cold-helpers-near`) + `proposals.helper_checks`, `train-cold-area.json`,
+22 x 2, against `cold-bundle-values`. About $2, a little more for the helpers sent back. Then the
+helper verdict again (`docs/prompt/helper-verdict-prompt.md`, sheet from this run). Expected:
+- helpers written and called by the final test: in about as many runs as `cold-helpers-near`
+  (real 8 of 18), a few fewer where a check finding couldn't be fixed;
+- the verdict passes the 3.16 rule, (a) included: 2 in 3 of the helpers sound;
+- no pair worse in both runs because of a helper (attributed run by run, as in 3.15); C2 and
+  `c2u` within noise (no recall gain is expected: the helpers do other work than the hidden ones).
+Holds: helpers with the checks become the default (the human's reasonable-output rule), then the
+held-out check. Fails on (a): the checks don't reach the faults that matter; the two missed kinds
+in the verdict notes say what is left.
 
 ---
 
