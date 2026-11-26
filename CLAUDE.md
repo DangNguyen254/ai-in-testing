@@ -307,6 +307,11 @@ notes kept across sessions). The documents they were built from are in `docs/arc
    validator newly failing). A new blocking validator is not fully free: its errors start
    repair rounds, which change what the model writes; it needs the free false-alarm check
    (0 on the references) and then rides along in the next paid run instead of its own.
+   **Reasonable output is kept (the human, 2026-11-26):** the reference-match criteria score a
+   valid other route as zero. A change whose added output a judge finds reasonable (it means
+   something sensible for the ticket; the routine judge, with a fixed rubric) and that makes
+   nothing worse (no pair worse in both runs because of it, checked run by run) is kept even
+   when recall doesn't move. The verdict's pass rule is written before its reply.
 5. **Distrust your own measure.** Check what a criterion or a script really tests before
    building on it (C8 only tests that a name occurs in the context). When a reading was
    wrong, say so plainly and correct the record (`docs/MEASUREMENTS.md`).
