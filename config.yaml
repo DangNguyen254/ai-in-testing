@@ -417,6 +417,7 @@ proposals:                       # agent 2: propose a missing member as a separa
   helper_prompt: proposal_helper_v1
   helper_candidates: chains       # chains | near_base: what the base already uses, by reliance and words
   helper_candidate_count: 20
+  helper_checks: false           # helper calls fit their definitions, observable effect, no wrapper
 
 paths:
   output_dir: output

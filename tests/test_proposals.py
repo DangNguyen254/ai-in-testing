@@ -497,3 +497,91 @@ def test_the_pipeline_proposes_a_helper_on_the_new_class_and_writes_the_test_aga
         line.startswith("New helper `open_rule_editor`")
         for line in outcome.generated.review_checklist
     )
+
+
+def test_helper_checks_send_an_unobservable_helper_back(index: IndexData, tmp_path: Path) -> None:
+    """proposals.helper_checks: a helper that always raises after its calls is sent back with
+    the finding; the fixed one is accepted. Off, the first is accepted as before."""
+    from ticket2test.proposals.helpers import propose_helpers
+
+    dead = (
+        "def open_rule_editor(self, name):\n    self.nav.rules.list.open(name)\n"
+        '    raise NotImplementedError("NEEDS: pick the tab")\n'
+    )
+    good = "def open_rule_editor(self, name):\n    self.nav.rules.list.open(name)\n"
+    reply = lambda code: json.dumps(  # noqa: E731
+        {"member": "open_rule_editor", "kind": "method", "code": code, "rationale": "nav"}
+    )
+    for checks, attempts in ((True, 2), (False, 1)):
+        client = FakeLLMClient([reply(dead), reply(good)])
+        settings = _settings(tmp_path, new_class_helpers=True, helper_checks=checks)
+        settings = settings.model_copy(
+            update={
+                "paths": settings.paths.model_copy(update={"prompts_dir": REPO_ROOT / "prompts"})
+            }
+        )
+        [proposal] = propose_helpers(
+            [("TestNewArea", _row("TestNewArea"))], _new_generated(), index, settings, client
+        )
+        assert proposal.ok and proposal.attempts == attempts
+        if checks:
+            assert "always raises" in client.requests[1].messages[-1].content
+
+
+def test_with_helper_checks_a_wrapper_becomes_the_call_in_the_test(
+    index: IndexData, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """proposals.helper_checks: a helper that only forwards to one existing call is offered to
+    the writer as that call; the test written again makes it, and no helper is named as new
+    code."""
+    from tests.test_patch import _ticketed
+    from tests.test_reuse import SCENARIOS
+    from ticket2test.generate import pipeline
+    from ticket2test.generate.reuse import ReuseDecision
+    from ticket2test.models.retrieval import MissingHint
+    from ticket2test.proposals.apply import NEW_CLASS
+    from ticket2test.validate.report import ValidationReport
+
+    settings = _settings(tmp_path, new_class_helpers=True, helper_checks=True)
+    draft = SCENARIOS["method"][0]
+    retrieval = _ticketed(settings, index, draft)
+    decision = ReuseDecision("module", "rules", False, None, None)
+    row = MissingHint(
+        kind="helper", owner="TestNewArea", name="open_rule_editor",
+        needed_for="open the rule editor by name",
+    )  # fmt: skip
+    first = _new_generated().model_copy(update={"noted_missing": [row]})
+    second = first.model_copy(
+        update={
+            "code": NEW_TEST.replace(
+                '      raise NotImplementedError("NEEDS: open the rule editor by name")\n',
+                "      self.nav.rules.list.open('a')\n",
+            ),
+            "noted_missing": [],
+        }
+    )
+    calls: list[str | None] = []
+
+    def fake(*args: Any) -> pipeline.ReuseOutcome:
+        calls.append(args[8])
+        generated = first if len(calls) == 1 else second
+        return pipeline.ReuseOutcome(
+            "module", decision, generated=generated, report=ValidationReport()
+        )
+
+    helper = "def open_rule_editor(self, name):\n    self.nav.rules.list.open(name)\n"
+    accepted = Proposal(
+        owner_class=f"{NEW_CLASS}TestNewArea", member="open_rule_editor", kind="method",
+        file_path=first.file_name, ok=True, code=helper, rationale="nav.rules.list.open",
+    )  # fmt: skip
+    monkeypatch.setattr(pipeline, "_generate_reusing", fake)
+    monkeypatch.setattr(pipeline, "propose_gaps", lambda gaps, *a: [])
+    monkeypatch.setattr(pipeline, "propose_helpers", lambda rows, *a: [accepted])
+    outcome = pipeline.generate_reusing(
+        draft, retrieval, index, settings, FakeLLMClient([]), "f", "m", STANDIN
+    )
+    assert calls[1] is not None and "call `self.nav.rules.list.open(...)`" in calls[1]
+    assert "New helpers for your test class" not in calls[1]
+    assert [p.member for p in outcome.uses_proposals] == ["open_rule_editor"]
+    assert outcome.generated is not None and "def open_rule_editor" not in outcome.generated.code
+    assert not any(x.startswith("New helper") for x in outcome.generated.review_checklist)

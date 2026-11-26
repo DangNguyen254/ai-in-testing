@@ -902,6 +902,11 @@ class ProposalSettings(_Section):
     # helpers' framework calls in a top 20; words over all framework code held none).
     helper_candidates: Literal["chains", "near_base"] = "chains"
     helper_candidate_count: int = Field(default=20, ge=1)
+    # Checks on a written helper, from the helper verdict (2026-11-26, MEASUREMENTS 3.16): its
+    # calls fit the suite's definitions, the test can observe it (it finishes, returns what the
+    # test reads, a check asserts), and a helper that only forwards to one existing call is
+    # replaced by that call (proposals/helper_checks.py). Findings go back to the writer.
+    helper_checks: bool = False
 
 
 class KnowledgeSettings(_Section):

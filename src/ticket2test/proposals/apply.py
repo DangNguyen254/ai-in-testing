@@ -14,6 +14,16 @@ from ticket2test.models.proposal import Proposal
 NEW_CLASS = "new:"  # owner_class prefix of a helper for the generated test's own new class
 
 
+def direct_call(proposal: Proposal) -> str | None:
+    """The one existing call a new-class helper only forwards to, or None."""
+    from ticket2test.proposals.helper_checks import wrapped_call
+
+    if not proposal.ok or not proposal.owner_class.startswith(NEW_CLASS):
+        return None
+    called = wrapped_call(proposal.code)
+    return None if called is None or called == f"self.{proposal.member}" else called
+
+
 def with_proposals(index: IndexData, proposals: list[Proposal]) -> IndexData:
     """A copy of the index whose catalog has every accepted proposal's member."""
     catalog = index.catalog
@@ -35,8 +45,11 @@ def with_proposals(index: IndexData, proposals: list[Proposal]) -> IndexData:
     return index.model_copy(update={"catalog": patched})
 
 
-def proposal_context(proposals: list[Proposal]) -> str:
-    """The accepted members, as text for the generator's context."""
+def proposal_context(proposals: list[Proposal], wrappers: bool = False) -> str:
+    """The accepted members, as text for the generator's context. ``wrappers``
+    (``proposals.helper_checks``): a new-class helper that only forwards to one existing call
+    is offered as that call, to make in the test itself, not as a helper."""
+    direct = {p.member: w for p in proposals if wrappers and (w := direct_call(p))}
     blocks = [
         f"`{p.owner_class.rsplit('.', 1)[-1]}.{p.member}` ({p.kind}), proposed for this ticket "
         f"and pending review. Use it where the test needs it:\n```python\n{p.code.strip()}\n```"
@@ -49,7 +62,14 @@ def proposal_context(proposals: list[Proposal]) -> str:
         f"the module's imports instead), and call `self.{p.member}(...)` where the step "
         f"needs it, instead of a NEEDS placeholder:\n```python\n{p.code.strip()}\n```"
         for p in proposals
-        if p.ok and p.owner_class.startswith(NEW_CLASS)
+        if p.ok and p.owner_class.startswith(NEW_CLASS) and p.member not in direct
+    ]
+    calls = [
+        f"For `{p.needed_for or p.member}`: no helper is needed; call `{direct[p.member]}(...)` "
+        f"in the test where the step is, as this would have (any import line goes to the "
+        f"module's imports):\n```python\n{p.code.strip()}\n```"
+        for p in proposals
+        if p.ok and p.member in direct
     ]
     parts = []
     if blocks:
@@ -60,4 +80,6 @@ def proposal_context(proposals: list[Proposal]) -> str:
         parts.append(
             "New helpers for your test class (written for this ticket):\n\n" + "\n\n".join(helpers)
         )
+    if calls:
+        parts.append("Existing calls that do a step:\n" + "\n".join(f"- {c}" for c in calls))
     return "\n\n".join(parts)
