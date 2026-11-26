@@ -185,6 +185,7 @@ default). "Measured" points into `MEASUREMENTS.md`.
 | `skeleton.nearest_scope` | 11-19 | conventions from the nearest parent folder | removed (no change) | 3.8 |
 | **`generate.area_values`** | 11-25 | priority from the draft, component from the parent folder's other areas, project left to the person; indent and data layout not from another area's file | **kept** (default 11-25) | 3.11 (pilot), 3.12, 3.14 |
 | Local style for patches (`style.follow_local`) | 10-26 | | kept | |
+| Guarded area style (`style.area_majority`) | 11-26 | a new file in an existing area: the area's majority indent and quotes, unless rare in the suite or split in the area | **on** (free code-only change) | 3.19 |
 
 ### 2.7 Data
 
@@ -258,7 +259,7 @@ settings are history; runs now use the defaults plus the eval's oracle area.
 | Draft | `draft_v7`, `skeleton_v2` |
 | Writer / repair prompts | `generate_v8` / `repair_v3` |
 | Area | confirmed by a person in `run`, by the oracle in the eval (`eval.oracle_area`); `area_scaffold` on |
-| Shell | `skeleton` (the suite's conventions), `area_values` (priority from the draft, component from the parent folder, project from config) |
+| Shell | `skeleton` (the suite's conventions), `area_values` (priority from the draft, component from the parent folder, project from config); a new file in an existing area in the area's guarded majority style (`style.area_majority`, 11-26) |
 | Members | template + context; the picker only where the area has no tests (`soft_gaps`, `new_area_only`; wired in the eval only) |
 | Validation | `unseen_names` on (fixed 11-25: the assertion object's methods and decorator-injected attributes are not flagged) |
 | Proposals | off by default; on in the private config |

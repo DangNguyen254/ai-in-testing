@@ -587,6 +587,30 @@ loss sits before the helper writer, in the step that declares a gap where the su
 the member, not in the helper. Small samples (9 and 14 items) and an unvalidated judge. The
 helper switches stay off (`helper_candidates: near_base`, `new_class_helpers`, `helper_checks`).
 
+### 3.19 2026-11-26: area style with a guard (P18 2e; free)
+
+The human's rule (11-25): a new test follows its area's own cosmetic style unless that style is
+extreme. Measured with no model call (`.scratch/area_style.py`, `area-style*.log`; the real
+suite's test and data files; an area is a test file's folder):
+
+| | indent | quotes | JSON indent | JSON key spacing |
+|---|---|---|---|---|
+| suite: distinct values, majority's share | 3, 90% | 2, 59% | 4, 77% | 2, 73% |
+| areas (2+ files) differing from the suite / rare (value under 10% of files) / split (files agree under 2/3) | 2 / 2 / 1 of 17 | 5 / 0 / 2 of 17 | 3 / 2 / 3 of 18 | 9 / 0 / 2 of 18 |
+| references whose own file the rule reproduces (the reference left out of its area): configured | 20 of 22 | 13 | 14 of 16 | 11 of 16 |
+| area majority | 20 | 16 | 14 | 11 |
+| area majority, guarded | 20 | **20** | 14 | 11 |
+
+The configured style is the suite's majority on all four. The guard changes only quotes, in two
+large areas whose files are split, and there it reproduces 4 more references than the area's
+majority and 7 more than the configured value; it is never worse. On the outputs of
+`warm-bundle`: code added to an existing file already follows the file (quotes 38 of 38, indent
+36 of 38); the 6 new files match the reference as often under the guarded rule as under today's
+(template's file) rule (quotes 4, indent 6). In a new area (cold) there are no area files and the
+configured style applies, as before. JSON: the guard changes nothing; not built for JSON.
+Built as a free code-only change (`7a97907`, `style.area_majority`, on): a new file in an
+existing area takes the area's majority indent and quotes, guarded, instead of its template's.
+
 ---
 
 ## What the measurements say together (2026-11-25)
