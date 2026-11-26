@@ -446,6 +446,28 @@ default when all three hold:
 Holds: the switch goes on (DESIGN 4.1, DECISIONS). Fails: it stays off, and the most common H5
 reason says what to fix. The session's verdicts stay unvalidated until the mentor's first look.
 
+**Result (the session's reply, 11-26; 14 items, 16 helpers; unvalidated until the mentor's
+look).**
+
+| Measure | With helpers | Without (NEEDS) |
+|---|---|---|
+| helpers sensible (H1 and H2 `yes`/`partly`, H4 `keep`/`edit`) | **10 of 16** (keep 2, edit 8, reject 6) | - |
+| helpers duplicating a member the suite has (H3) | 8 of 16 | - |
+| reads better (T1) | 13 of 14 | 1 of 14 |
+| means something reasonable (T2 `yes`/`partly`) | **12 of 14** | 6 of 14 |
+| verdict (T3) accept / edit / reject | 0 / 12 / 2 | 0 / 5 / 9 |
+| minutes (T4), median / mean | 60 / 58 | 60 / 66 |
+
+Against the pass rule: (a) **fails by one helper** (10 of 16; 2 in 3 needs 11); (b) holds
+(12 against 6; `no` where the other is reasonable on 1 item); (c) holds (worse on 1 item; median
+minutes equal, mean lower). By the rule written before the reply, the switch stays off.
+The judge's most common problem: a helper that never returns or checks anything (a check that
+can't pass or fail), or a member called in the wrong form (arguments); half the helpers redo
+what a suite member already does. Reading: the tests are clearly better with helpers (9 rejects
+become edits, 13 of 14 read better); the helpers themselves are a third wrong, for reasons code
+can check: no argument check exists (P18 1e), nothing rejects a helper that does nothing a step
+can observe, and an existing member that does the work isn't preferred.
+
 ### 3.17 2026-11-26: the right page given (`eval.oracle_pages`)
 
 **Free first** (`.scratch/page_oracle.py`, `page-oracle.log`; full index; the reference's calls,
