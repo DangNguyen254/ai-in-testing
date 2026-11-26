@@ -382,6 +382,30 @@ small part of any difference may come from that. Expected, on real pairs:
 Reading: holds → helper-shaped gaps (P18 2c) build on this list; fails → the list is not
 enough on its own, and helpers stay declared gaps with a name and a purpose.
 
+**Measured (`cold-helpers-near`, 42 of 44 generated: ta15 r1 and ta20 r1 timed out twice;
+killed once at 10 of 44 by a memory leak in the new code, fixed `26eb294` and resumed;
+`.scratch/score-helpers.log`, `helper-calls.log`, `.scratch/helper_rows.py`).** Against
+`cold-bundle-values`:
+
+| Kind | helpers accepted / rejected | runs whose final test calls one | `c2u` | C2 | checks | C7 |
+|---|---|---|---|---|---|---|
+| real (9 x 2) | **9** / 17 (all used) | **8 of 18** | 0.22 → 0.22 (0 better, 0 worse) | 0.18 → 0.15 (0 worse) | 0.33 → 0.25 (0 worse) | 17/18 → 17/18 |
+| reverse (11 x 2) | 4 / 16 | 4 of 20 | 0.26 → 0.24 (**ta12, ta19 worse**) | 0.24 → 0.18 (ta12, ta19 worse) | 0.00 → 0.00 | 22/22 → 18/20 (ta12 worse) |
+| test-plan (2 x 2) | 3 / 5 | 2 of 4 | 0.15 → 0.19 | 0.00 → 0.00 | 0.00 → 0.00 | 4/4 → 4/4 |
+
+What the written helpers do (`helper_calls.py`, real): 9 helpers make 20 calls; 1 of them is a
+call a hidden reference helper makes (2 share its first step); of the 34 hidden helper uses,
+1 has a call made by a written helper.
+Against the prediction: non-stub helpers accepted and used in 4 or more of 18 real runs
+(**holds**, 8); `c2u` better on a real pair (**fails**: none); no pair worse (**fails** on
+reverse: ta12, ta19); C7 within bounds on real (holds), reverse 22/22 → 18/20 (two runs lost).
+Reading: the list fixes what lever B lacked: helpers are now real code built from the base's
+framework dependencies, and the tests call them. But they are not the area's helpers: they do
+other things than the hidden ones (1 of 34), so recall doesn't move. Real helpers can be
+written from the framework; which work a helper should do is the same open question as which
+steps a test should take. By the keep rule the switch stays off. (The graph-change confound
+does not matter here: nothing moved up.)
+
 ### 3.13 2026-11-25: free checks on the open items (while `cold-bundle-values` ran)
 
 | Check (script, log) | Result | Reading |
