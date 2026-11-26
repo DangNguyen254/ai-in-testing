@@ -30,6 +30,7 @@ from ticket2test.models.proposal import Proposal, ProposalResponse
 from ticket2test.prompts import PromptTemplate, load_prompt
 from ticket2test.proposals.apply import NEW_CLASS
 from ticket2test.proposals.check import check_patched, insert_member
+from ticket2test.proposals.helper_checks import argument_findings, effect_findings, parse_helper
 from ticket2test.security.scrubber import scrub_code
 from ticket2test.style.python import FormatError, format_python
 
@@ -179,6 +180,8 @@ def _one(
             proposal.findings = [STUB_FINDING]
             return proposal
         findings = _check(reply.code, proposal, before, class_name, base, own, index, settings)
+        if not findings and settings.proposals.helper_checks:
+            findings = helper_findings(proposal.code, before, index, base, settings)
         if reply.kind != "method":
             findings.append("a helper of the test class is a method, called where the step is")
         proposal.findings = findings
@@ -194,6 +197,21 @@ def _one(
             ),
         ]
     return proposal
+
+
+def helper_findings(
+    code: str, test_code: str, index: IndexData, base: str, settings: Settings
+) -> list[str]:
+    """``proposals.helper_checks``: the helper's calls against the suite's definitions, and
+    whether the test can observe it (``proposals.helper_checks`` module)."""
+    fn = parse_helper(code)
+    if fn is None:
+        return []
+    v = settings.validation
+    return [
+        *argument_findings(fn, test_code, index, base),
+        *effect_findings(fn, test_code, [v.assertion_object, *v.extra_assertion_objects]),
+    ]
 
 
 def _check(

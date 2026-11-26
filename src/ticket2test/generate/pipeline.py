@@ -18,6 +18,7 @@ Each fallback is recorded in the output's reasons.
 from __future__ import annotations
 
 import dataclasses
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
@@ -49,7 +50,12 @@ from ticket2test.models.plan import Plan
 from ticket2test.models.proposal import Proposal
 from ticket2test.models.retrieval import RetrievalResult
 from ticket2test.proposals import propose_gaps, use_kind
-from ticket2test.proposals.apply import NEW_CLASS, proposal_context, with_proposals
+from ticket2test.proposals.apply import (
+    NEW_CLASS,
+    direct_call,
+    proposal_context,
+    with_proposals,
+)
 from ticket2test.proposals.helpers import propose_helpers, split_helper_rows
 from ticket2test.validate.repair import generate_with_repair
 from ticket2test.validate.report import ValidationReport
@@ -412,7 +418,7 @@ def _regenerate(
 ) -> None:
     """Generate again with the accepted members in the catalog and the context. The new test
     replaces the first only if it passes validation and uses at least one of them."""
-    extra = proposal_context(accepted)
+    extra = proposal_context(accepted, settings.proposals.helper_checks)
     second = _generate_reusing(
         draft,
         retrieval,
@@ -426,7 +432,15 @@ def _regenerate(
         outcome.kind if outcome.kind in ("variant", "method", "module") else "auto",
     )
     generated, report = second.generated, second.report
-    used = [p for p in accepted if generated and use_kind(generated.code, p.member)]
+    used = [
+        p
+        for p in accepted
+        if generated
+        and (
+            use_kind(generated.code, p.member)
+            or (settings.proposals.helper_checks and _makes_call(generated.code, direct_call(p)))
+        )
+    ]
     if generated is None or report is None or not report.ok or not used:
         why = (
             "it failed validation"
@@ -442,7 +456,11 @@ def _regenerate(
         generated = generated.model_copy(update={"reuse_reasons": reasons})
     outcome.generated, outcome.report, outcome.kind = generated, report, second.kind
     outcome.uses_proposals = used
-    helpers = [p for p in used if p.owner_class.startswith(NEW_CLASS)]
+    helpers = [
+        p
+        for p in used
+        if p.owner_class.startswith(NEW_CLASS) and use_kind(generated.code, p.member)
+    ]
     if helpers:  # new code a person reviews: name it in the checklist
         lines = [
             f"New helper `{p.member}` written by the tool for this test (from existing members: "
@@ -456,6 +474,14 @@ def _regenerate(
             )
     names = ", ".join(p.member for p in used)
     outcome.notes.append(f"generated again with the proposed members; the test uses {names}")
+
+
+def _makes_call(code: str, called: str | None) -> bool:
+    """The test makes the call a wrapper helper forwarded to (its last name, called)."""
+    if not called:
+        return False
+    name = re.escape(called.rsplit(".", 1)[-1])
+    return re.search(rf"\b{name}\(", code) is not None
 
 
 def _apply_note(proposal: Proposal) -> str:
