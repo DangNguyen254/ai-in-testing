@@ -124,6 +124,12 @@ class EvalSettings(_Section):
     # makes are given to the generator as text (eval/generation.py ``steps_context``), to
     # measure what generation does when the choice of members is already right.
     oracle_steps: bool = False
+    # A diagnostic for golden runs, never for real use (2026-11-26): the classes outside the
+    # test files and the reference class's own lineage that hold most of the reference's calls
+    # (its own helpers' calls included), up to this many, are given to the picker as the pages
+    # the ticket is about, as a person's one pick would (eval/golden.py ``reference_pages``).
+    # 0 = off.
+    oracle_pages: int = Field(default=0, ge=0, le=5)
 
 
 class DraftSettings(_Section):

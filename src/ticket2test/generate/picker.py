@@ -32,6 +32,10 @@ Four switches, each off by default (2026-11-21, from the cold set's stage counts
   sees the branch's best pages (class, chain, a few members) and picks one; that page's short
   list follows. Without it, a branch's short list spans all its places (too many in a large
   suite: the cold set's reverse slots had a median of 20,000 candidates).
+
+``given`` (a diagnostic, ``eval.oracle_pages``, 2026-11-26): classes a person would name as the
+page the ticket is about come first among the places, by their shortest chain from ``self``, or,
+when none reaches them, as pages the test class creates itself.
 """
 
 from __future__ import annotations
@@ -375,6 +379,23 @@ def outside_members(
     return weight
 
 
+def given_places(
+    graph: Graph, chains: dict[str, str], given: list[str]
+) -> list[tuple[str, str, bool]]:
+    """(chain, class, made) for each given class the suite model knows: its shortest chain
+    from ``self``, else its class name as a page the test class creates itself."""
+    shortest: dict[str, str] = {}
+    for chain, cls in sorted(chains.items(), key=lambda x: (x[0].count("."), x[0])):
+        shortest.setdefault(cls, chain)
+    out: list[tuple[str, str, bool]] = []
+    for cls in dict.fromkeys(given):
+        if cls in shortest:
+            out.append((shortest[cls], cls, False))
+        elif cls in graph.classes:
+            out.append((graph.classes[cls].name, cls, True))
+    return out
+
+
 def ranked_pages(graph: Graph, on: list[Place], guess: str, text: str, k: int) -> list[Place]:
     """Up to ``k`` places of a branch, best first: a place with a member of the guessed name
     (3), the words its class name shares with the guess (2) and the line (1), the best
@@ -427,6 +448,7 @@ class PickerResult:
     invalid: int = 0  # answers code rejected (unknown line, place or label)
     reasked: int = 0  # calls asked again
     shown: list[dict[str, object]] = field(default_factory=list)  # per slot, for diagnosis
+    given: list[str] = field(default_factory=list)  # eval.oracle_pages: the classes given first
     more: int = 0  # slots that asked for more candidates
     pages: list[dict[str, object]] = field(default_factory=list)  # the page step, per slot
     outside: int = 0  # members learned from the suite's call sites
@@ -484,6 +506,7 @@ class PickerResult:
             "couse": self.couse,
             "couse_picked": self.couse_picked,
             "shown": self.shown,
+            "given": self.given,
         }
 
 
@@ -538,7 +561,8 @@ def _render_places(
     for p in found:
         node = graph.classes.get(p.cls)
         names = sorted(_public(graph, p.cls), key=lambda n: (-len(words & _words(n)), n))[:hints]
-        rows.append(f"{p.label}. {p.chain} ({node.name if node else p.cls}): " + ", ".join(names))
+        what = "created by the test class itself" if p.made else node.name if node else p.cls
+        rows.append(f"{p.label}. {p.chain} ({what}): " + ", ".join(names))
     if groups:
         rows.append(
             "Branches (more places, grouped; choose a branch when the page a call needs is not "
@@ -590,9 +614,11 @@ def pick_members(
     settings: Settings,
     client: LLMClient,
     start: list[str],
+    given: list[str] | None = None,
 ) -> PickerResult:
     """Route, short lists, pick, check, ask again; see the module docstring. ``start``: the
-    classes the new test's ``self`` is (the area's base class, else the template's class)."""
+    classes the new test's ``self`` is (the area's base class, else the template's class);
+    ``given``: class qualnames offered first (``eval.oracle_pages``)."""
     cfg = settings.generate.picker
     graph = Graph.of(model)
     facts = Facts.of(model, graph)
@@ -609,8 +635,12 @@ def pick_members(
     )
     result.outside = len(weight)
     chains = _reach(graph, starts, settings.index.chain_roots, cfg.max_depth)
-    ranked = _ranked(graph, chains, all_text)[: cfg.max_places]
-    found = [Place(f"G{n}", chain, cls) for n, (chain, cls) in enumerate(ranked, 1)]
+    first = given_places(graph, chains, given or [])
+    result.given = [cls for _, cls, _ in first]
+    taken = {cls for _, cls, _ in first}
+    rest = [(c, k) for c, k in _ranked(graph, chains, all_text) if k not in taken]
+    ranked = [*first, *((c, k, False) for c, k in rest)][: max(cfg.max_places, len(first))]
+    found = [Place(f"G{n}", chain, cls, made) for n, (chain, cls, made) in enumerate(ranked, 1)]
     by_label = {p.label: p for p in found}
     groups = (
         branches(

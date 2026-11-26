@@ -697,3 +697,22 @@ def test_a_test_in_a_subfolder_does_not_make_the_area_non_empty() -> None:
     assert not area_has_tests(_draft(area=area), index)  # type: ignore[arg-type]
     sub = DraftArea(folder="tests/sub/", base_class="BaseTest", confirmed=True)
     assert area_has_tests(_draft(area=sub), index)  # type: ignore[arg-type]
+
+
+def test_given_pages_come_first_by_chain_or_as_made(
+    built: tuple[SuiteModel, Settings, object],
+) -> None:
+    """eval.oracle_pages: a given class no chain reaches is offered as a page the test class
+    creates; one a chain reaches is offered by its chain; both before the ranked places."""
+    model, settings, _ = built
+    call = {"place": "G1", "guess": "export_all"}
+    route = json.dumps({"lines": [{"line": "S1", "calls": [call]}]})
+    client = FakeLLMClient([route, json.dumps({"picks": [{"slot": "S1.1", "choice": "a"}]})])
+    given = ["pages.lists.GroupsList", "pages.rules.RulesPage"]
+    result = pick_members(_draft(), model, settings, client, ["BaseTest"], given)
+    places_text = client.requests[0].messages[1].content
+    assert "G1. GroupsList (created by the test class itself):" in places_text
+    assert "G2. self.nav.rules (RulesPage):" in places_text
+    [p] = result.picked
+    assert (p.chain, p.made) == ("GroupsList.export_all", "GroupsList()")
+    assert result.record()["given"] == given

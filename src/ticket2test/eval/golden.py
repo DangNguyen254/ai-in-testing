@@ -21,6 +21,7 @@ import csv
 import gc
 import shutil
 import time
+from collections import Counter
 from collections.abc import Callable, Collection
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
@@ -40,6 +41,8 @@ from ticket2test.eval.generation import (
 from ticket2test.eval.pairs import EvalCache, EvalPair, PairSet
 from ticket2test.eval.reference import CRITERIA, ReferenceFacts, reference_facts, score
 from ticket2test.eval.retrieval import manifest_test_to_chunk_id
+from ticket2test.index.callnames import MODULE
+from ticket2test.index.chunks import is_test_file
 from ticket2test.index.indexer import IndexData, update_index
 from ticket2test.llm.base import LLMClient
 from ticket2test.llm.factory import model_name
@@ -114,6 +117,32 @@ def reference_area(facts: ReferenceFacts, index: IndexData) -> tuple[str, str] |
     return facts.file_path.rpartition("/")[0], base.name
 
 
+def reference_pages(
+    facts: ReferenceFacts, index: IndexData, settings: Settings, limit: int
+) -> list[str]:
+    """eval.oracle_pages: the classes holding the reference's resolved calls, writes and
+    checks (its own helpers unfolded), outside test files and the reference class's own
+    lineage, most first, up to ``limit`` (class qualnames)."""
+    catalog = index.catalog
+    record = index.files.get(facts.file_path)
+    module = record.info.module if record is not None and record.info is not None else None
+    own = catalog.class_named(facts.class_name, module) if facts.class_name else None
+    lineage = {e.qualname for e in catalog.mro(own.qualname)} if own is not None else set()
+    count: Counter[str] = Counter()
+    for written, key in facts.keys:
+        if key == written or "." not in key or key.startswith(("self.", MODULE)):
+            continue  # unresolved
+        entry = catalog.class_named(key.rsplit(".", 1)[0], module)
+        if (
+            entry is None
+            or entry.qualname in lineage
+            or is_test_file(entry.file_path, settings.index)
+        ):
+            continue
+        count[entry.qualname] += 1
+    return [q for q, _ in sorted(count.items(), key=lambda x: (-x[1], x[0]))[:limit]]
+
+
 def run_golden(
     pair_set: PairSet,
     project_root: Path,
@@ -164,6 +193,7 @@ def run_golden(
     assert index is not None
     prepared: list[tuple[EvalPair, ReferenceFacts | None, Path, set[str]]] = []
     areas: dict[str, tuple[str, str]] = {}  # eval.oracle_area: the reference's folder and base
+    pages: dict[str, list[str]] = {}  # eval.oracle_pages: the classes the reference works on
     copy_made: dict[str, float] = {}  # seconds to make each pair's copy (eval only)
     for number, pair in enumerate(todo, start=1):
         linked = {manifest_test_to_chunk_id(t) for t in pair.tests} | hidden_tests(pair.hide, index)
@@ -172,6 +202,8 @@ def run_golden(
             found = reference_area(facts, index)
             if found is not None:
                 areas[pair.id] = found
+        if settings.eval.oracle_pages and facts is not None:
+            pages[pair.id] = reference_pages(facts, index, settings, settings.eval.oracle_pages)
         made_started = time.monotonic()
         copy = loo_copy(pair, repo, index, linked, settings, whole=collect)
         copy_made[pair.id] = time.monotonic() - made_started
@@ -220,6 +252,7 @@ def run_golden(
         )
         steps = sorted(facts.calls) if settings.eval.oracle_steps and facts is not None else None
         area = areas.get(pair.id)
+        given = pages.get(pair.id)
         pending = [run for run in range(1, repeat + 1) if (pair.id, run) not in have]
 
         def make(
@@ -231,6 +264,7 @@ def run_golden(
             pin: tuple[str, str] | None = pin,
             steps: list[str] | None = steps,
             area: tuple[str, str] | None = area,
+            given: list[str] | None = given,
         ) -> tuple[int, Any, dict[str, Any], float]:
             """One run, kept in its own staging folder so runs made together don't collide."""
             stage = keep_dir / pair.id / f".stage-r{run}"
@@ -245,6 +279,7 @@ def run_golden(
                 pin_class=pin,
                 oracle_steps=steps,
                 oracle_area=area,
+                oracle_pages=given,
             )  # fmt: skip
             return run, result, capture, time.monotonic() - run_started
 
@@ -507,6 +542,7 @@ def config_snapshot(settings: Settings) -> dict[str, Any]:
         "eval.oracle_area": settings.eval.oracle_area,
         "generate.area_scaffold": settings.generate.area_scaffold,
         "eval.oracle_steps": settings.eval.oracle_steps,
+        "eval.oracle_pages": settings.eval.oracle_pages,
     }
 
 

@@ -402,9 +402,11 @@ def _run_picker(
     keep_dir: Path | None,
     pair_id: str,
     timings: dict[str, float] | None = None,
+    given: list[str] | None = None,
 ) -> tuple[str, int]:
     """The picker's text for the writer and its model calls; its record kept with the run.
-    ``timings`` gets the seconds to load or build the suite model and to pick."""
+    ``timings`` gets the seconds to load or build the suite model and to pick; ``given``: the
+    pages offered first (``eval.oracle_pages``)."""
     from ticket2test.generate.picker import pick_members, picker_starts
     from ticket2test.generate.planner import draft_lines
     from ticket2test.suitemodel.cache import model_for
@@ -413,7 +415,9 @@ def _run_picker(
     model = model_for(index, settings)
     loaded = time.monotonic()
     template = retrieval.templates[0].chunk_id if retrieval.templates else None
-    picked = pick_members(draft, model, settings, client, picker_starts(draft, model, template))
+    picked = pick_members(
+        draft, model, settings, client, picker_starts(draft, model, template), given
+    )
     if timings is not None:
         timings["suite model"] = round(loaded - started, 1)
         timings["picker"] = round(time.monotonic() - loaded, 1)
@@ -445,6 +449,7 @@ def _one(
     pin_class: tuple[str, str] | None = None,
     oracle_steps: list[str] | None = None,
     oracle_area: tuple[str, str] | None = None,
+    oracle_pages: list[str] | None = None,
 ) -> GenerationPairResult:
     """``capture``: receives the generated test (``"generated"``) and the index it was
     generated against (``"index"``), for scorers. ``prepared``: the leave-one-out copy, its
@@ -523,7 +528,7 @@ def _one(
         ):  # the per-step picker, from the copy's model
             picked_text, picker_calls = _run_picker(
                 primary, retrieval, used_index, settings, client, keep_dir, pair.id,
-                result.timings,
+                result.timings, oracle_pages,
             )  # fmt: skip
             stage.last = time.monotonic()
             result.llm_calls += picker_calls
