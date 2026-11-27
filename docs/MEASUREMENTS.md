@@ -611,6 +611,31 @@ configured style applies, as before. JSON: the guard changes nothing; not built 
 Built as a free code-only change (`7a97907`, `style.area_majority`, on): a new file in an
 existing area takes the area's majority indent and quotes, guarded, instead of its template's.
 
+### 3.20 2026-11-27: how much of a reference another test holds (precedent ceiling; free)
+
+`.scratch/precedent_ceiling.py`, `precedent-ceiling.log`; `train.json`, the full suite (7,587
+tests). A test's steps: what its calls and writes reach (suite model), its own-class helpers
+replaced by what they reach; its data: key paths two levels deep. A code-only mechanism
+profile (no words): the data sections it uses, the request methods in its expectations, page
+objects reached or not, its class's nearest framework base. Shares of the reference's steps:
+
+| Pool | held by | real (9) | reverse (11) | test-plan (2) |
+|---|---|---|---|---|
+| cold (outside the area) | the best test there is (upper bound) | **0.34** (data 0.47) | 0.29 (0.37) | 0.40 (0.64) |
+| | the top 5 by profile | 0.16 (data 0.37) | 0.09 (0.25) | 0.13 (0.64) |
+| | the best test's rank by profile, median | 359 | 1,214 | 1,664 |
+| warm (the area's other tests in) | the best test there is | **0.75** (data 0.56) | 0.93 (0.51) | 1.00 |
+| | the top 5 by profile | **0.58** (data 0.52) | 0.49 (0.48) | 1.00 |
+
+16% of a real reference's steps sit in its own class (helpers' private parts) and no other
+test has them. Reading: a new area's steps are mostly not in any other test (cold ceiling 0.34
+real, and the profile does not find even that), so no precedent, by words or by mechanism, can
+carry a cold test's steps; a cold test can get its frame and data from elsewhere (data 0.47),
+not its steps. Warm, the area's tests hold three quarters, and a crude code profile already
+puts 0.58 in its top 5, while the tool's warm output makes 0.26 (C2, `train-warm-v7` /
+`warm-bundle`): the warm loss is after the steps exist in the suite. Where exactly is the next
+check (retrieved / in the writer's context / used).
+
 ---
 
 ## What the measurements say together (2026-11-25)
