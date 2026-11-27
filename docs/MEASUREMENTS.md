@@ -633,8 +633,21 @@ real, and the profile does not find even that), so no precedent, by words or by 
 carry a cold test's steps; a cold test can get its frame and data from elsewhere (data 0.47),
 not its steps. Warm, the area's tests hold three quarters, and a crude code profile already
 puts 0.58 in its top 5, while the tool's warm output makes 0.26 (C2, `train-warm-v7` /
-`warm-bundle`): the warm loss is after the steps exist in the suite. Where exactly is the next
-check (retrieved / in the writer's context / used).
+`warm-bundle`): the warm loss is after the steps exist in the suite.
+
+**Where the warm runs lose them** (`.scratch/context_ceiling.py`, `context-ceiling.log`;
+`warm-bundle`, 44 runs; same step measure; a class or page object in context counts all its
+members as shown, so "in context" is generous):
+
+| | real | reverse | test-plan |
+|---|---|---|---|
+| in the retrieved hits | 0.60 | 0.95 | 1.00 |
+| in the writer's context (hits, template, target class, helpers) | **0.71** | 0.88 | 1.00 |
+| made by the output (`c2u`) | **0.38** | 0.72 | 0.49 |
+
+Retrieval is not the main warm loss: the writer is shown about 0.71 of a real reference's
+steps (in about 14 chunks) and makes 0.38. The loss is choosing among what it is shown, which
+the draft can't steer: half of a real test is decisions the ticket doesn't state (3.7).
 
 ---
 
