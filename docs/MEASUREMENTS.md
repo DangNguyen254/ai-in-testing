@@ -918,6 +918,27 @@ the 4 real tickets that have them (`docs/prompt/rules-verdict-prompt.md`, folder
 the important rules missing per ticket. **Pass: at least 70% `true`, at most 10% `harm yes`,
 at least 40% `needed yes`.** The rules go into the draft (step 9) only if all three hold.
 
+**The verdict** (the routine judge, 36 rules on t07, t09, t10, t11; codes in
+`.scratch/rules_verdict_codes.txt`, notes in the private `rules-verdict/verdicts.md`):
+
+| | all 36 | as the guide wrote them (17) | revised by the review (6) | added by the review from the code (13) |
+|---|---|---|---|---|
+| true / partly / false | **21 (58%)** / 12 / 3 | **12 (71%)** / 3 / 2 | 2 / 4 / 0 | 7 / 5 / 1 |
+| applies | 36 | 17 | 6 | 13 |
+| needed | 20 (56%) | 8 (47%) | 3 | 9 |
+| harm | 2 (6%) | 0 | 0 | **2** |
+
+Missing important rules: 2 on one ticket, 0 on the others. The judge's most common fault: rules
+that restate what the class or its helpers already do (per-class skips, setup and teardown,
+waits inside helpers); some cite the wrong class or mechanism.
+
+Reading: **the pass rule fails on `true`** (58% against 70%; harm 6% and needed 56% pass), so
+the rules stay out of the draft (`rules.use` off). Split by source, the rules as the guide wrote
+them would pass all three (71% true, no harm, 47% needed); the review made them worse: its
+corrections turned 4 of 6 into "partly", and the 2 harmful rules are both its additions. That
+is a reading of 36 rules on 4 tickets, after the fact: before changing the review, check it on
+other tickets (the reverse tickets' 56 rules, with the same rubric and a rule written first).
+
 
 ### 3.27 2026-11-27: the ticket enriched by the scout, end to end, warm (P20 step 9a) — prediction
 
