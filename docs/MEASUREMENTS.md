@@ -853,7 +853,7 @@ shown (0.71 shown, 0.38 made, 3.20), so more coverage is not the main lever; wha
 gives that retrieval doesn't is a role and a draft line per target, which step 9 tests.
 
 
-### 3.25 2026-11-27: the scout v2, warm (P20 step 6, rerun) — prediction
+### 3.25 2026-11-27: the scout v2, warm (P20 step 6, rerun)
 
 Written before the run. Changes from 3.24, all general (from its diagnosis): the lookup
 resolves bare member names that name one member, pytest-style test ids and names copied from a
@@ -865,6 +865,31 @@ Prediction (real tickets): names the graph lacks fall from 26 to under 8; most t
 test; the reference's area is a kept target's on 6 or more of 9; the kept targets hold
 0.45-0.60 of its steps and add 0.10 or more to today's context (0.71 -> 0.80 or more); about
 15 calls a ticket.
+
+
+**Result** (`scout-pass-v2.log`, `scout-adds-v2.log`, `scout-diag-v2.log`; 22 tickets, no read
+failed, every scoping stopped by itself):
+
+| | real v1 | **real v2** | predicted | reverse v1 | reverse v2 |
+|---|---|---|---|---|---|
+| names the graph lacked | 26 | **5** | under 8 | 17 | 2 |
+| tickets that named no test | 5 of 9 | 3 of 9 | most name one | 6 of 11 | |
+| kept tests (in the reference's folder) | 6 (4) | 14 (7) | | 8 (7) | |
+| the reference's area is a kept target's | 4 | **4** | 6+ | 10 | 9 |
+| its steps held by the kept targets (all read) | 0.35 (0.35) | **0.38 (0.43)** | 0.45-0.60 | 0.61 | 0.76 |
+| ... named for a ticket step in the reads' uses | 0.19 | 0.23 | | 0.17 | 0.28 |
+| **added to today's context** (0.71 real, 0.88 reverse) | +0.07 | **+0.07** (0.79) | +0.10 | +0.05 | +0.10 (0.97) |
+| targets kept / calls a ticket | 4.1 / 11.9 | 6.7 / 15.3 | 15 calls | 5.7 / 12.4 | 9.2 / 17.6 |
+
+Reading: the fixes did what they were for (unresolved names 26 -> 5; twice the kept tests,
+more of them in the reference's folder), and reverse tickets gained clearly (0.61 -> 0.76,
+adding 0.10). On real tickets the outcome didn't move: the area is still found 4 of 9, the
+kept targets hold 0.38, and they add the same 0.07 to today's context. The prediction missed
+on all three. The cut now loses a little (0.43 read, 0.38 kept). A real ticket doesn't say
+where it belongs, and reading the graph doesn't settle that either: the area is the person's
+call in `run` (and the oracle's in the eval). What the scout gives beyond coverage is a role and
+a ticket step per target (0.23 of a real reference's steps named for a step); whether that helps
+the draft and the writer choose is only measured end to end (step 9).
 
 ---
 
