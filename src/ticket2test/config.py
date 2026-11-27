@@ -159,6 +159,9 @@ class DraftSettings(_Section):
     analysis: bool = False
     analysis_prompt: str = "draft_v8"
     codebase_max_chars: int = Field(default=12000, ge=500)  # the summary's budget in the prompt
+    # P20: the draft written again with the tracks' findings (``scout/enrich.py``) as context,
+    # when the scout is on and found something.
+    enriched_prompt: str = "draft_v9"
 
 
 class ClassVariantRule(_Section):

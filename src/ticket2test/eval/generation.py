@@ -48,6 +48,7 @@ from ticket2test.models.ticket import Ticket
 from ticket2test.normalize import normalize
 from ticket2test.retrieve.pipeline import retrieve
 from ticket2test.sandbox.runner import SandboxError, collect_generated
+from ticket2test.scout.enrich import enrich
 from ticket2test.style import FormatError, format_entries, format_python
 from ticket2test.style.local import detect_json_style
 from ticket2test.validate.claims import norm
@@ -71,6 +72,8 @@ class GenerationPairResult(BaseModel):
     gaps_found: list[str] = Field(default_factory=list)  # reported gaps matching the expected
     expectation_met: bool | None = None  # gap, insufficient-info and out-of-scope pairs only
     guide: str = ""  # the area guide in the context ("" when none)
+    scout_kept: int = 0  # P20: the scout's kept targets (0 when the scout is off)
+    rules_kept: int = 0  # P20: the area rules kept for the ticket
     # The planning step, counts only: how it stopped, turns, rounds, rows by kind ("" = off).
     plan: str = ""
     plan_near_cap: bool = False
@@ -487,6 +490,26 @@ def _one(
         else:
             codebase = analysis_codebase(used_index, settings) if settings.draft.analysis else None
             drafts, cached, calls = _drafts(ticket, client, settings, cache, reuse_drafts, codebase)
+            if settings.scout.enabled and drafts.status == "ok":  # P20: the ticket enriched
+                stage.done("draft")  # the analysis draft; the second draft counts as enrich
+                found = enrich(
+                    ticket, drafts.analysis, used_index, repo, settings, client,
+                    settings.paths.cache_dir / "eval", linked,
+                )  # fmt: skip
+                calls += found.llm_calls
+                result.scout_kept = len(found.scouted.kept)
+                result.rules_kept = len(found.rules.rules) if found.rules else 0
+                text = found.text
+                if text:
+                    analysis = drafts.analysis
+                    drafts, again, more = _drafts(
+                        ticket, client, settings, cache, reuse_drafts, None, text
+                    )
+                    drafts = drafts.model_copy(update={"analysis": analysis})
+                    cached, calls = cached and again, calls + more
+                    given = f"What the suite holds for this ticket (context):\n{text}"
+                    conventions = f"{conventions}\n\n{given}" if conventions else given
+                stage.done("enrich")
         result.draft_cached, result.llm_calls = cached, calls
         if judge:
             verdict, judge_calls = judge_draft(ticket, drafts, client, settings)
@@ -709,12 +732,17 @@ def _drafts(
     cache: EvalCache,
     reuse: bool,
     codebase: str | None = None,
+    enrichment: str | None = None,
 ) -> tuple[DraftResult, bool, int]:
     """``codebase``: the summary the analysis reads the ticket against (``draft.analysis``);
-    part of the cache key, so a cold copy's drafts never mix with a warm one's."""
+    part of the cache key, so a cold copy's drafts never mix with a warm one's. ``enrichment``:
+    the P20 tracks' findings; the draft is then written again with them (its own cache key)."""
     model = model_name(settings, "draft")
     version = settings.draft.prompt_version
-    if settings.draft.analysis:
+    if enrichment:
+        digest = hashlib.sha256(enrichment.encode()).hexdigest()[:12]
+        version = f"{settings.draft.enriched_prompt}+{digest}"
+    elif settings.draft.analysis:
         digest = hashlib.sha256((codebase or "").encode()).hexdigest()[:12]
         version = f"{settings.draft.analysis_prompt}+{digest}"
     key = hashlib.sha256(f"{ticket.model_dump_json()}|{version}|{model}".encode()).hexdigest()[:24]
@@ -725,8 +753,9 @@ def _drafts(
         update={"draft": settings.draft.model_copy(update={"skeleton": "never"})}
     )
     drafts = generate_drafts(
-        ticket, client, no_skeleton, provider=settings.llm.provider, model=model, codebase=codebase
-    )
+        ticket, client, no_skeleton, provider=settings.llm.provider, model=model,
+        codebase=codebase, enrichment=enrichment,
+    )  # fmt: skip
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(drafts.model_dump_json(indent=2), encoding="utf-8")
     return drafts, False, drafts.attempts

@@ -40,11 +40,20 @@ def generate_drafts(
     model: str,
     prompt: PromptTemplate | None = None,
     codebase: str | None = None,
+    enrichment: str | None = None,
 ) -> DraftResult:
     """``codebase``: the summary of the codebase (``suitemodel.summary``) the analysis reads the
-    ticket against (``draft.analysis``); "(not given)" when None."""
-    analysis = settings.draft.analysis
-    version = settings.draft.analysis_prompt if analysis else settings.draft.prompt_version
+    ticket against (``draft.analysis``); "(not given)" when None. ``enrichment``: what the P20
+    tracks found for the ticket (``scout.enrich``); when given, the draft is written with
+    ``draft.enriched_prompt`` and no analysis (the analysis came before the tracks)."""
+    analysis = settings.draft.analysis and not enrichment
+    version = (
+        settings.draft.enriched_prompt
+        if enrichment
+        else settings.draft.analysis_prompt
+        if analysis
+        else settings.draft.prompt_version
+    )
     prompt = prompt or load_prompt(version, settings.paths.prompts_dir)
     reply: type[DraftResponse] = DraftAnalysisResponse if analysis else DraftResponse
     base: dict[str, Any] = {
@@ -82,6 +91,8 @@ def generate_drafts(
         values["vocabulary"] = scrub(vocabulary.text).text if vocabulary.text else "(none)"
     if "{{codebase}}" in prompt.user:  # draft_v8 on
         values["codebase"] = scrub(codebase).text if codebase else "(not given)"
+    if "{{enrichment}}" in prompt.user:  # draft_v9 on
+        values["enrichment"] = scrub(enrichment).text if enrichment else "(not given)"
     user = prompt.render_user(**values)
     request = LLMRequest(
         messages=(

@@ -342,7 +342,7 @@ def run_golden(
 
 
 STAGES = [
-    "copy index (eval only)", "draft", "retrieval", "suite model", "picker", "generate",
+    "copy index (eval only)", "draft", "enrich", "retrieval", "suite model", "picker", "generate",
     "collect", "model calls",
 ]  # fmt: skip
 
@@ -507,6 +507,10 @@ def config_snapshot(settings: Settings) -> dict[str, Any]:
         },
         "context.max_tokens": settings.context.max_tokens,
         "guides.use_in_generation": settings.guides.use_in_generation,
+        "scout.enabled": settings.scout.enabled,
+        "scout.scope_prompt": settings.scout.scope_prompt,
+        "rules.use": settings.rules.use,
+        "draft.enriched_prompt": settings.draft.enriched_prompt,
         "guides.framework": settings.guides.framework,
         "knowledge.use_in_draft": k.use_in_draft,
         "knowledge.use_in_generation": k.use_in_generation,
