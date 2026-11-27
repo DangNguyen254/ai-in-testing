@@ -118,8 +118,9 @@ default). "Measured" points into `MEASUREMENTS.md`.
 | LLM reranker | 10-05 | | not built (no trigger) | |
 | Conditional query rewrite | 10-08 | rewrite only when results are thin | not built (rule would catch 1 of 6) | PS |
 | Investigator (agent 1, `investigator_v1`-`v3`) | 10-22 .. 10-27 | read-only tools over the index; cheap-first outputs | off (2.5x cost) | 3.2 |
+| Scout (agent 1 rebuilt, CodeScout-style; P20) | 11-27 | scoping with read-only tools over the suite model, at most 15 targets, one read per target with a relevance cut, roles and member hints | planned (`scout.enabled`, off) | |
 | Suite map, known values | 10-23, 10-29 | per-area summaries and data values from code | kept (used by the draft and guides) | |
-| Area guides, framework guide, guides by Claude Code | 10-23 .. 11-02 | one strong-model call per area; sessions with tools | kept on (`guides.use_in_generation`) but **never ablated**; no visible effect | 3.2, 3.3 |
+| Area guides, framework guide, guides by Claude Code | 10-23 .. 11-02 | one strong-model call per area; sessions with tools | on in `config.yaml` (`guides.use_in_generation`; whether real runs had them is for P20 step 1) but **never ablated**; no visible effect. Built from the area's tests, the references included, so a warm run's guide may describe its reference. To be **replaced** by `guide_v4` (P20: meaning only, references left out) | 3.2, 3.3 |
 | Glossary (tracker → suite words) | 10-29 .. 11-11 | a Claude Code session builds and reviews it | kept | 3.3: no retrieval gain |
 | `knowledge.use_in_templates` | 11-11 | glossary markers count as the ticket's components | kept | 3.4 (replay 8 → 9) |
 | `knowledge.search_named_classes` | 11-11 | search a class the glossary names | off | 3.4 |
@@ -289,6 +290,18 @@ settings are history; runs now use the defaults plus the eval's oracle area.
   partly invisible; data outside JSON files and languages other than Python aren't supported.
 
 ### 4.4 Where the design goes next
+
+Since 2026-11-27, second plan (`PLANS.md` P20): two tracks feed one spec. A scout reads the
+suite model with read-only tools and keeps at most 15 checked targets, each with its role
+(structure: where the test goes, which members). The area guides, rebuilt as meaning only and
+tied to graph nodes, are distilled for the ticket and reviewed against the graph and the
+scout's code (meaning: the rules a ticket doesn't state). Code sorts the data fields by kind
+and asks the person only the scenario fields, each with a proposed value. The person edits the
+spec at the draft review; the writer takes it as is. The reason (MEASUREMENTS 3.21): the
+analysis is faithful to the ticket but places a real ticket poorly, and a real ticket holds
+little of its test's values.
+
+The P19 text below is kept for the record (its step 1, the analysis, is P20's input).
 
 Since 2026-11-27 (`PLANS.md` P19): more clues from the ticket, read against a summary of the
 codebase built from the suite model, checked and edited by the person in the draft review, and

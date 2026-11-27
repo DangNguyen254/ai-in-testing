@@ -8,7 +8,7 @@ project began. Start with the four files below; everything they were built from 
 
 | File | What it holds | Look here for |
 |---|---|---|
-| [PLANS.md](PLANS.md) | every plan from the build phases to today (P1-P19), each item with its status; the open items in one list | what was planned, what was done, what is left, **the current plan** (its last section) |
+| [PLANS.md](PLANS.md) | every plan from the build phases to today (P1-P20), each item with its status; the open items in one list | what was planned, what was done, what is left, **the current plan** (its last section) |
 | [DECISIONS.md](DECISIONS.md) | every recorded decision: date, who (the human, a rule, the work), why, and whether it still holds | why something is the way it is; what not to try again |
 | [MEASUREMENTS.md](MEASUREMENTS.md) | the ticket sets, the criteria and instruments; what was wrong with them and how it was fixed; every run and check with its numbers and reading | a number, a run, what a criterion means |
 | [DESIGN.md](DESIGN.md) | the original design; every design tried since, by stage, with its fate; how the direction changed; the design today and its switches | how the tool works, what exists and what is on |
@@ -25,6 +25,7 @@ the work to 2026-10-27 stays in `../PROJECT_STATUS.md`. Usage is in `../README.m
 | [integration-brief.md](integration-brief.md), [porting-checklist.md](porting-checklist.md) | connecting the tool to a real suite |
 | [golden-ticket-criteria.md](golden-ticket-criteria.md) | checking a candidate ticket for the training, validation and blind sets |
 | [blind-try-rubric.md](blind-try-rubric.md) | how the blind try is judged |
+| [research-findings.md](research-findings.md) | the human's research: CodeScout, TrajSpec, and how to combine them (the source of P20) |
 
 ## prompt/: prompts for a Claude Code session that reads the real suite
 

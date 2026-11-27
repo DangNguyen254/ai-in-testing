@@ -333,7 +333,7 @@ badly while looking well).
 Answered 11-25: free code-only changes are kept on a clean free check (CLAUDE.md, method
 point 4); style follows the area's own unless it is extreme (2e); index scope measured (1d).
 
-## P19. Current plan: clues first, the person edits, the writer chooses with them (2026-11-27)
+## P19. Clues first, the person edits, the writer chooses with them (2026-11-27; step 1 done, steps 2-3 taken into P20)
 
 From: two free checks (MEASUREMENTS 3.20). Outside its area no test holds much of a real
 reference's steps (0.34 at best), so a new area's steps can't be borrowed from anywhere. Warm,
@@ -346,8 +346,8 @@ and the person only edits; the planner is paused, not dropped.
 | Step | Item | Cost | Gate | Status |
 |---|---|---|---|---|
 | 1 | **Ticket analysis**: `draft_v8` with an optional `analysis` block in the same model call (the sorted ticket with quoted literals; feature words; mechanism: operation, object, kind of check, positive or negative; where: UI path, endpoints; context: identity, tenant, capability and settings, policy state, deployment; data; links; strength; questions), each item marked quoted, inferred or missing. To understand the codebase, the call also gets a summary **built from the suite model (the graph)**: per area, its base classes, the pages its tests reach, its data sections and kinds of check; and the glossary. Behind `draft.analysis`, off. A free script then scores how much of each reference the analysis names (literals, kind of check, pages or area, context) | under $0.10 (22 calls) | the analysis names a clear share of what the references use | done (MEASUREMENTS 3.21): faithful to the ticket (41 of its 50 reference values named), but a real ticket holds 7% of its reference's values; area right 4 of 9 real, page 1 of 4; no real ticket has feature words. Gate holds for what the ticket says, not for what the reference uses |
-| 2 | **The analysis to the writer**, as sourced facts (which steps, where, under what context, checked how); tests stay context only; code still builds shell, data, style. Behind a switch, prediction first | ~$2 warm + ~$2 cold | warm `c2u` up from 0.38 toward the 0.71 shown, no pair worse because of it; cold frame and data no worse | after 1 |
-| 3 | **The person's edit**: the draft review shows the analysis; the person corrects it before anything is searched or written; `run` uses the edited one (real use, not only the eval) | free, code | tests on the stand-in | after 1 |
+| 2 | **The analysis to the writer**, as sourced facts (which steps, where, under what context, checked how); tests stay context only; code still builds shell, data, style. Behind a switch, prediction first | ~$2 warm + ~$2 cold | warm `c2u` up from 0.38 toward the 0.71 shown, no pair worse because of it; cold frame and data no worse | **replaced** by P20 (the merged spec to the writer, P20 step 9) |
+| 3 | **The person's edit**: the draft review shows the analysis; the person corrects it before anything is searched or written; `run` uses the edited one (real use, not only the eval) | free, code | tests on the stand-in | **taken into** P20 step 8 (the person edits the spec and fills the fields) |
 | 4 | **The planner, revisited** (paused 11-27, not dropped): with the analysis as input, it looks up steps no context holds (mostly cold) and may write helpers from members it read; 12 minutes a ticket is acceptable if it pays | a run | its own prediction | decided after 2 |
 | 5 | **Blind try with minutes**: the mentor's accept / edit / reject and minutes against writing from scratch | the mentor's time | a milestone | after 2 holds |
 
@@ -359,6 +359,78 @@ often tickets bring feature words at all.
 Not in this plan: "covered" detection, a precedent as the base, word-based member pickers,
 written helpers (two verdicts failed, 3.16, 3.18), the page pick list (3.17). From P18, still
 open and kept for later: 1b data engines, 1e argument checks on test bodies, 4b a value score.
+
+## P20. Current plan: a scout on the graph and guides as checked rules; the person fills the fields (2026-11-27)
+
+From: P19 step 1 (MEASUREMENTS 3.21: the analysis is faithful to the ticket, but places a real
+ticket poorly, area 4 of 9 and page 1 of 4, and a real ticket holds 7% of its reference's
+values) and the human's research (`research-findings.md`: CodeScout and TrajSpec, and how to
+combine them). Two tracks feed one spec: **Track A**, a CodeScout-style scout over the suite
+model (structure: where the test goes, which members it uses), and **Track B**, the area guides
+rebuilt as rules and handled the TrajSpec way (meaning: the domain rules a ticket doesn't
+state). Values the ticket can't give are sorted by code, and the few that only a person can
+decide are asked, each with a proposed value. The P19 analysis stays the input.
+
+**Track A: the scout** (agent 1, investigation, rebuilt on the suite model; no new kind of agent)
+
+| Stage | What | Who |
+|---|---|---|
+| A0 graph | the suite model as built (classes, members, tests, edges, data entries) | code |
+| A1 scoping | reads the ticket, the analysis and the codebase summary; looks up the graph with read-only tools (the areas; a node by name: test, class, page, member; a node's outline: a test's resolved steps and data sections, a class's or page's members; who calls a member); returns at most 15 targets, each with why; code checks each exists | Haiku CLI, capped turns |
+| A2 per-target read | one call per target with its code sliced out (a test and its entry; a class or page with its members, also those no test uses yet); returns a relevance score, its role for the new test (frame, step, check, seed, data shape, none), which member for which draft line (checked to exist), names to open next (code resolves them; added once, within the 15), alternatives; below a threshold it is dropped | Haiku CLI, in parallel, capped |
+
+**Track B: guides as checked rules**
+
+| Stage | What | Who |
+|---|---|---|
+| B0 the guides, rebuilt (`guide_v4`) | meaning only, no paths and no lists the graph already has (classes, page chains, examples): **purpose** (what the area's tests prove); **rules** (domain rules and invariants, each tagged mechanism, required check or scope); **behaviours** (per helper or page action: what it asserts, waits for or returns, its side effects); **data meaning** (values that only work with another block, what each mode or action value does, which fields make a test that test and which are filler); **pitfalls**. Every item names the graph nodes it rests on; code drops a name the graph lacks. Written once per area by a strong model, **for the training areas first**; the other areas wait until P20 shows the guides help | Sonnet API, once per area |
+| B1 fetch | the guides of the areas Track A kept (and the analysis' area); no separate search | code |
+| B2 distill | the rules of that slice that apply to this ticket, sorted into mechanism, required behaviour and scope, each citing its guide item | Haiku CLI, 1 call |
+| B3 review | code first (every name in a rule must be in the graph); then one call checks each rule against Track A's code: supported, revised or dropped; a detail the code shows and the rule lacks is added, marked inferred | code + 1 call |
+
+The old guides (`guide_v3`) are not patched: their meaning sits inside path-based lists.
+Guides for the eval are built with **every training reference left out** (one build), and a cold
+run gets **no guide for its hidden area** (a new area has none), because a guide written from an
+area's tests describes those tests.
+
+**The values: fields sorted by kind (code), the person fills the rest**
+
+| Kind of field | Value from | Who |
+|---|---|---|
+| framework placeholders (`:tid`, tenant and user placeholders, the unique-name placeholder) | the area's entries | code |
+| filler (the same across the area's entries) | adapted from the surrounding tests: their usual value, not one whole entry copied | code |
+| markers | the values registered in the suite's `pytest.ini`, read by code; the neighbours' choice; the model picks from that list only when the ticket names one | code |
+| what the ticket states | the analysis' quoted literals | code |
+| **scenario fields** (values that differ between neighbouring entries) | **asked**: "fill in `<field>`; proposed: `<value>`", the proposal being the ticket's word, else the area's most common value for that field | the person, at the review |
+
+**Merge and hand-off:** code builds one spec: the analysis with its sources; Track A's targets
+with their roles and member hints, and its alternatives (against tunnel vision); Track B's
+reviewed rules; the fields to fill with their proposals; the questions. The person edits it at
+the draft review. The writer gets it as is and does not refine it (discovery kept apart from
+writing). Tests stay context only, each with its role; none is the base.
+
+**Fit:** the scoping loop is agent 1; every other stage is a single call checked by code;
+everything goes through `LLMClient` (no Claude Code features, no embeddings); code does no word
+ranking (the model chooses what to look up); every loop and fan-out has a cap from config. The
+planner stays paused; TrajSpec's first stage (an exploratory run whose log is kept and its
+output thrown away) could later be the planner's log.
+
+| Step | Item | Cost | Gate | Status |
+|---|---|---|---|---|
+| 1 | **Free checks** (masked counts): (a) the 22 references' values by kind (placeholder, filler, marker, in the ticket, scenario) and the scenario fields a test, i.e. the questions a person would face; (b) the guides on the real suite: built or not, for how many training areas, and in the generation context of past runs or not (the stand-in's config has `guides.use_in_generation: true`, DECISIONS 10-23 says off: the private config decides) | free | scenario fields a handful a test (median about 5 or fewer); otherwise the fields-to-fill idea is rethought | next |
+| 2 | **`guide_v4`**: schema, prompt, the check against the graph, a build that leaves given tests out; on the stand-in with the fake model | free, code | tests on the stand-in | |
+| 3 | **Track A**: the graph tools, scoping, per-target reads, the filter; behind `scout.enabled`, off; stand-in | free, code | tests on the stand-in | |
+| 4 | **Track B per ticket**: fetch, distill, review (code and one call); behind a switch, off; stand-in | free, code | tests on the stand-in | |
+| 5 | **Guides for the training areas**, all training references left out | ~$3-4, Sonnet API; **the human's yes** | most items keep their names after the check | |
+| 6 | **Scout pass**, warm then cold, scored free: the reference's area, pages and steps held by the kept targets, and the steps lost to the filter | ~$2 a pass; **yes** | area clearly above 4 of 9 real; warm steps held at or above the 0.71 of today's context with fewer chunks (about 14 now); cold steps above the 0.34 no other test holds | |
+| 7 | **Track B pass** (distill and review on the 22) and a handful of rules for the routine judge, its pass rule written first | under $0.20 + a verdict; **yes** | most rules survive the review; the judge calls them correct | |
+| 8 | **The fields to fill** (code) and **the person's edit** (P19 step 3): the spec and the fields in the draft review; `run` uses the edited spec | free, code | tests on the stand-in | |
+| 9 | **The merged spec to the writer**, warm and cold, prediction first. In the eval no person answers: the scenario fields keep their proposals (the tool alone); an oracle switch filling them from the reference measures what the person's answers are worth | ~$2 each + the scout; **yes** | warm `c2u` up from 0.38, no pair worse because of it; cold frame and data no worse | |
+| 10 | Held-out once (`val.json`); then the blind try with minutes (P19 step 5) | the mentor's time | a milestone | |
+
+Not in this plan: patching the old guides; guides for the other areas before step 9 holds; the
+planner (paused); "covered" detection, a precedent as the base, word-based member pickers,
+written helpers, the page pick list (as in P19).
 
 ## Open items in one list (2026-11-27)
 
@@ -378,8 +450,9 @@ Design:
 - A confirmed area for real use: the area / class pick list (P17 step 3); "nothing fits".
 - Data for a new area (P12 step 5): free check 11-25, 83% of the data blocks real outputs miss
   have the same key path in an entry elsewhere in the suite (calls: 19%); not built.
-- Members for real tickets: written helpers closed (3.16, 3.18); P19 steps 1-2 (the analysis to
-  the writer) and 4 (the planner) are the routes left.
+- Members for real tickets: written helpers closed (3.16, 3.18); P19 step 1 done (3.21); the
+  routes left are P20 (the scout and the guides as rules; it replaces P19 step 2) and the
+  planner (P19 step 4, paused).
 - Repair: retry timeouts (1d); NEEDS placeholders that end the test early (verdict v2 readability).
 - Why ta12 and ta16 got worse with the new drafts: ta16 followed another template; ta12's
   draft barely changed (draft or code drift; 4 runs with `draft_v6`, about $0.20, would settle it).

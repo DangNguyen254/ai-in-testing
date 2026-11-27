@@ -52,6 +52,10 @@ Sources: `PROJECT_STATUS.md` (PS), `CLAUDE.md`, and the files in `docs/archive/`
 | 11-27 | The planner is paused, not dropped: 12 minutes a ticket is acceptable if it pays; it may also write helpers from members it read | human | | holds |
 | 11-27 | No embeddings; no word matching for members: the model reads and understands, code decides what it is shown | human | | holds |
 | 11-27 | Product code tried only if it costs nothing (already in the container's copy); the codebase won't change | human | | holds |
+| 11-27 | **P20**: a CodeScout-style scout over the suite model (agent 1 rebuilt) and the area guides as rules handled the TrajSpec way (distilled for the ticket, reviewed against the graph and the scout's code), merged into one spec the person edits and the writer takes as is; replaces P19 step 2 | human | the research (`research-findings.md`); the analysis places real tickets poorly (area 4 of 9, page 1 of 4, MEASUREMENTS 3.21) | holds |
+| 11-27 | The guides are rebuilt, not patched (`guide_v4`): meaning only (purpose, rules, behaviours, data meaning, pitfalls), each item tied to graph nodes; no paths, nothing the graph already holds. For the training areas first; the others when P20 shows the guides help | human | the old guides mix meaning into path-based lists the graph now covers | holds |
+| 11-27 | Guides for the eval are built with every training reference left out; a cold run gets no guide for its hidden area | work | a guide written from an area's tests describes those tests | holds |
+| 11-27 | Values the ticket can't give are sorted by code (placeholders, filler adapted from the area's entries, markers from `pytest.ini`, the ticket's literals); only scenario fields go to the person, each with a proposed value | human | a real ticket holds 7% of its reference's values (MEASUREMENTS 3.21) | holds; P20 step 1 counts how many fields a test that leaves the person |
 
 ## 2. Models and cost
 
@@ -60,7 +64,7 @@ Sources: `PROJECT_STATUS.md` (PS), `CLAUDE.md`, and the files in `docs/archive/`
 | 10-05 | SDKs `anthropic` and `google-genai` approved; the Claude Code CLI is the default provider (no API key); Gemini config-only | human | | holds |
 | 10-06 | Sonnet for every LLM step; `step_models` kept but empty | human | Haiku for retrieval was worse, slower, not cheaper through the CLI | **replaced**: runs since 10-22 use Haiku 5.5 by environment; the stated target is a small model (11-19) |
 | 10-22 | Haiku 5.5 matches Sonnet 5.5 on the mechanical metrics; config default stays Sonnet, runs set Haiku | work | | holds |
-| 10-23 | Area guides: one strong-model call per area, a $50 ceiling, a budget guard before every call | work | | holds (guides off in generation since the design step) |
+| 10-23 | Area guides: one strong-model call per area, a $50 ceiling, a budget guard before every call | work | | holds ("guides off in generation since the design step" conflicts with `config.yaml`, where `guides.use_in_generation` is on: the private config decides, P20 step 1 checks it; `guide_v3` replaced by `guide_v4` 11-27) |
 | 10-23 | Opus guides don't beat Sonnet guides; Sonnet stays the guide model | work | twice the price for no gain | holds |
 | 11-13 | A stronger model for generation is dropped | work | `sonnet-generate`: no gain at ten times the cost | holds |
 | 11-25 | The tool keeps calling the model through the Claude Code CLI for now; no official conventions doc exists | human | no API available | holds |

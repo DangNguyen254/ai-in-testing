@@ -693,6 +693,14 @@ Reading:
   beyond the draft (mechanism, context, strength, an area half right), so its expected gain is
   small; its prediction is written before its run.
 
+Next (P20): a scout over the suite model for the placement, guides as checked rules for the
+domain decisions, and the scenario fields asked of the person with a proposal.
+
+**A caveat on past warm runs (found 11-27):** the area guides were built from the area's tests,
+the references included, so a warm run that had its area's guide in context may have been told
+about its reference. Whether real runs had guides is for P20 step 1 (the private config
+decides); P20's guides leave the references out.
+
 Found on the way: the summary's ties were ordered by set order, which changes with each
 process's hash seed, so the summary (part of the draft cache key) changed between runs and no
 draft was ever reused. Fixed (`07addd1`, ties by name, a test under three seeds).
