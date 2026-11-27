@@ -83,7 +83,16 @@ def scout(
         if canonical in seen or len(targets) >= cfg.max_targets:
             continue
         seen.add(canonical)
-        targets.append(Target(name=canonical, kind=kind, area=area, why=why, found_by="scope"))
+        targets.append(
+            Target(
+                name=canonical,
+                kind=kind,
+                area=area,
+                file_path=tools.file_of(canonical, kind),
+                why=why,
+                found_by="scope",
+            )
+        )
     _read_all(targets, ticket_json, brief, lines, tools, settings, client, result)
     explored: list[Target] = []
     for t in targets:  # one wave of the names the reads asked to open
@@ -97,6 +106,7 @@ def scout(
                     name=found[0],
                     kind=found[1],
                     area=found[2],
+                    file_path=tools.file_of(found[0], found[1]),
                     why=f"opened from {t.name}",
                     found_by="explore",
                 )

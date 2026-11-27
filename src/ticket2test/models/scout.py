@@ -65,6 +65,7 @@ class Target(BaseModel):
     name: str  # resolved, as the graph names it
     kind: TargetKind
     area: str  # the folder of its file
+    file_path: str = ""  # its file (a split area's sub-areas are files)
     why: str
     found_by: Literal["scope", "explore"]
     read: TargetRead | None = None
@@ -86,6 +87,14 @@ class ScoutResult(BaseModel):
     @property
     def kept(self) -> list[Target]:
         return [t for t in self.targets if t.kept]
+
+    def files(self) -> list[str]:
+        """The kept targets' files, most targets first (Track B looks their areas up)."""
+        counts: dict[str, int] = {}
+        for t in self.kept:
+            if t.file_path:
+                counts[t.file_path] = counts.get(t.file_path, 0) + 1
+        return sorted(counts, key=lambda f: (-counts[f], f))
 
     def areas(self) -> list[str]:
         """The kept targets' areas, most targets first."""

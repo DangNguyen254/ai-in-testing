@@ -120,10 +120,20 @@ def test_per_ticket_rules_are_distilled_then_reviewed(index: IndexData, tmp_path
     tools = GraphTools(model, index, settings)
     suite_map = build_map(index, settings)
     assert areas_for(["tests/rules"], suite_map) == ["rules"]
+    assert areas_for(["tests/rules/test_rules.py", "framework/pages/rules.py"], suite_map) == [
+        "rules"
+    ]
     read = TargetRead(relevance=3, role="step", role_in_ticket="adds the rule", uses=[],
                       explore=[], alternatives=[])  # fmt: skip
-    scouted = ScoutResult(targets=[Target(name=PAGE, kind="page", area="tests/rules", why="x",
-                                          found_by="scope", read=read, kept=True)])  # fmt: skip
+    scouted = ScoutResult(
+        targets=[
+            Target(name=PAGE, kind="page", area="framework/pages",
+                   file_path="framework/pages/rules.py", why="x", found_by="scope", read=read,
+                   kept=True),
+            Target(name=ADD, kind="test", area="tests/rules", file_path="tests/rules/test_rules.py",
+                   why="the same kind of test", found_by="scope", read=read, kept=True),
+        ]
+    )  # fmt: skip
     distill = {"rules": [
         {"text": "Publish after saving.", "dimension": "mechanism", "cites": "rules rule 1",
          "rests_on": ["RuleEditorPage"]},
@@ -180,3 +190,12 @@ def test_cli_estimate_for_a_sets_areas_with_its_tests_left_out(tmp_path: Path) -
     assert "| reports |" in result.output and "| rules |" not in result.output
     assert "Left out 2 test(s)" in result.output
     assert list((out / "runs").glob("estimate-*.json"))
+
+
+def test_a_split_areas_sub_area_is_found_by_its_file(index: IndexData) -> None:
+    """A large area is split into one sub-area per module, whose folders are the file itself."""
+    settings = Settings.model_validate({"map": {"max_tests_per_area": 5}})
+    suite_map = build_map(index, settings)
+    found = areas_for(["tests/rules/test_rules.py"], suite_map)
+    assert found == ["rules/test_rules"]
+    assert areas_for(["tests/rules"], suite_map) == []  # a folder can't name a module

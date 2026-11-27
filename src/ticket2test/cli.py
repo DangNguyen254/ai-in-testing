@@ -605,7 +605,6 @@ def rules(
     """Write area rules (`guide_v4`, meaning only) with the `guide` step's model, one call per
     area, within the guides budget (P20 Track B)."""
     from datetime import UTC, datetime
-    from pathlib import PurePosixPath
 
     from ticket2test.eval.generation import hidden_tests
     from ticket2test.eval.pairs import load_pair_set
@@ -632,13 +631,13 @@ def rules(
     wanted = list(area) if area else None
     if areas_of is not None:
         chunks = {c.id: c for c in index.chunks}
-        folders = [
-            str(PurePosixPath(chunks[i].file_path).parent)
+        files = [
+            chunks[i].file_path
             for pair in load_pair_set(areas_of).pairs
             for i in (manifest_test_to_chunk_id(t) for t in pair.tests)
             if i in chunks
         ]
-        found = areas_for(folders, build_map(without(index, left), settings))
+        found = areas_for(files, build_map(without(index, left), settings))
         wanted = sorted(set(wanted or []) | set(found))
     folder = out or rules_dir(repo_path, settings)
     try:

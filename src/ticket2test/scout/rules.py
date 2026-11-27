@@ -38,14 +38,15 @@ from ticket2test.security import scrub
 T = TypeVar("T", Distilled, Review)
 
 
-def areas_for(folders: list[str], suite_map: SuiteMap) -> list[str]:
-    """The suite-map areas holding these folders, in the folders' order."""
+def areas_for(paths: list[str], suite_map: SuiteMap) -> list[str]:
+    """The suite-map areas holding these paths (files or folders), in the paths' order. A split
+    area's sub-areas hold one file each, so pass files where they are known."""
     out: list[str] = []
-    for folder in folders:
+    for path in paths:
         for a in suite_map.areas:
-            if a.name not in out and any(
-                folder == f or folder.startswith(f + "/") for f in a.folders
-            ):
+            if a.name in out:
+                continue
+            if any(path == f or path.startswith(f + "/") for f in a.folders):
                 out.append(a.name)
     return out
 
@@ -62,7 +63,7 @@ def ticket_rules(
     client: LLMClient,
 ) -> TicketRules:
     cfg = settings.rules
-    names = areas_for(scouted.areas(), suite_map)
+    names = areas_for(scouted.files(), suite_map)
     guides = [g for n in names if (g := load_rules(folder, n)) is not None]
     result = TicketRules(areas=[g.area for g in guides])
     if not guides:

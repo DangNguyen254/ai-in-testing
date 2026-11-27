@@ -173,6 +173,15 @@ class GraphTools:
             return fn[0], "function", _folder(self.functions[fn[0]].file_path)
         return None
 
+    def file_of(self, canonical: str, kind: TargetKind) -> str:
+        if kind == "test":
+            return self.tests[canonical].file_path
+        if kind in ("class", "page"):
+            return self.classes[canonical].file_path
+        if kind == "member":
+            return self.classes[canonical.rsplit(".", 1)[0]].file_path
+        return self.functions[canonical].file_path
+
     def exists(self, name: str) -> bool:
         """A member, chain, class, test or function as a test would write it."""
         if self.resolve(name) is not None:
