@@ -852,6 +852,20 @@ tests of the same kind, not only members. The writer's loss is choosing among wh
 shown (0.71 shown, 0.38 made, 3.20), so more coverage is not the main lever; what the scout
 gives that retrieval doesn't is a role and a draft line per target, which step 9 tests.
 
+
+### 3.25 2026-11-27: the scout v2, warm (P20 step 6, rerun) — prediction
+
+Written before the run. Changes from 3.24, all general (from its diagnosis): the lookup
+resolves bare member names that name one member, pytest-style test ids and names copied from a
+find line; scoping (`scout_scope_v2`) asks first for the tests of the same kind and must make 3
+lookups before its targets count; the tracks read the ticket's steps from the analysis, not a
+draft (they run before it). Same tickets, same analyses, Haiku CLI.
+
+Prediction (real tickets): names the graph lacks fall from 26 to under 8; most tickets name a
+test; the reference's area is a kept target's on 6 or more of 9; the kept targets hold
+0.45-0.60 of its steps and add 0.10 or more to today's context (0.71 -> 0.80 or more); about
+15 calls a ticket.
+
 ---
 
 ## What the measurements say together (2026-11-25)
