@@ -649,6 +649,54 @@ Retrieval is not the main warm loss: the writer is shown about 0.71 of a real re
 steps (in about 14 chunks) and makes 0.38. The loss is choosing among what it is shown, which
 the draft can't steer: half of a real test is decisions the ticket doesn't state (3.7).
 
+
+### 3.21 2026-11-27: what the ticket analysis names (P19 step 1; `draft_v8`, warm)
+
+`.scratch/analysis_clues.py`, `analysis-clues.log` (22 calls, under $0.10; two tickets needed a
+second call: the CLI gave up once on the strict schema) and `analysis-clues-c.log` (the same
+drafts recounted, no calls). Warm: the codebase summary leaves out only the pair's hidden tests.
+A value counts as named when it appears, case and spacing aside, in the analysis' literals or
+data. Area: the reference's folder name inside the analysis' area. Page: a word of a page class
+the reference works on inside where or area.
+
+| | real (9) | reverse (11) | test-plan (2) |
+|---|---|---|---|
+| reference values (entries and code strings, 3+ chars) | 199 | 106 | 58 |
+| ... of those in the ticket at all | **14 (7%)** | 25 | 11 |
+| ... of those the analysis names (literals, data) | **13** (14 anywhere in it) | 20 (23) | 8 (11) |
+| area names the reference's folder | **4** | 5 | 2 |
+| where names its page (references with a page) | **1 of 4** | 7 of 7 | 0 of 2 |
+| context listed, references that seed state | 5 of 5 | 6 of 6 | 2 of 2 |
+| check kind agrees (small word list; crude) | 4 | 8 | 0 |
+| tickets with feature words | **0** | 3 | 0 |
+| clues quoted / inferred / missing | 212 / 62 / 52 | 225 / 60 / 62 | 59 / 13 / 10 |
+| quotes the ticket lacked (made inferred by code) | 4 | 4 | 2 |
+| questions for the person, a ticket | 5.7 | 5.3 | 6.5 |
+
+Reading:
+- **The analysis is faithful to the ticket.** It names 41 of the 50 reference values the
+  tickets hold in its literals and data (48 anywhere in it); 10 of 496 quotes were not the
+  ticket's words and code made them inferred.
+- **But a real ticket holds 7% of its reference's values.** The rest (paths, response fields,
+  seeds, names) are decisions the ticket doesn't state, as in 3.7. No reading of the ticket can
+  supply them; the analysis lists them as questions (about six a ticket), which is where the
+  person's edit (step 3) comes in.
+- **Relating the ticket to the codebase is weak on real tickets:** the right area 4 of 9, the
+  right page 1 of 4 (reverse tickets, written from their test, 7 of 7). The summary per area
+  is not enough for the model to place a real ticket.
+- **No real ticket introduces feature words** (0 of 9): the product code is not worth fetching
+  (P19, the human 11-27).
+- Context is listed whenever the reference seeds state, but only its presence is measured, not
+  its content; the check-kind count rests on a word list and is not read further.
+- Gate ("names a clear share of what the references use"): **holds for what the ticket says,
+  not for what the reference uses.** Step 2 can add to the writer only what the analysis adds
+  beyond the draft (mechanism, context, strength, an area half right), so its expected gain is
+  small; its prediction is written before its run.
+
+Found on the way: the summary's ties were ordered by set order, which changes with each
+process's hash seed, so the summary (part of the draft cache key) changed between runs and no
+draft was ever reused. Fixed (`07addd1`, ties by name, a test under three seeds).
+
 ---
 
 ## What the measurements say together (2026-11-25)
