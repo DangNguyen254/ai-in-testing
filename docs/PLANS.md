@@ -455,6 +455,12 @@ test uses, so each is weighed for that.
 
 Not adopted from the combining section: a separate "routing index", and the review "cross-checks
 every claim against the code" as written: our review did that and made the rules worse (3.26).
+The names-not-bodies warning reaches the area rules too (the human, 11-27): they were written by
+a model from code, so a rule may describe what a name suggests rather than what the code does;
+71% of the guide's own rules were true (3.26), not all. Turning the review off removes the step
+that did worse, not this risk: a verdict on tickets the judge hasn't seen is needed before the
+rules go into the draft, and a fact check by code (what a rule claims a helper asserts or waits
+for, against its syntax tree) is the kind of check that could replace the review.
 
 ## Open items in one list (2026-11-27)
 
