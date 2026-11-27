@@ -42,7 +42,7 @@ class ScoutTurn(_Frozen):
 
 
 class Use(_Frozen):
-    line: str = Field(max_length=8)  # the draft line's label (P1, S3, E)
+    line: str = Field(max_length=8)  # the ticket step's label (P1, A2, E1)
     member: str = Field(max_length=300)  # the member or test step this target gives that line
 
 
@@ -83,6 +83,7 @@ class ScoutResult(BaseModel):
     turns: int = 0
     llm_calls: int = 0
     read_failures: int = 0
+    sent_back: int = 0  # targets returned before scout.min_lookups lookups
 
     @property
     def kept(self) -> list[Target]:

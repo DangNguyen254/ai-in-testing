@@ -863,9 +863,10 @@ class ScoutSettings(_Section):
     Its calls use the ``investigate`` step's model."""
 
     enabled: bool = False
-    scope_prompt: str = "scout_scope_v1"
-    read_prompt: str = "scout_read_v1"
+    scope_prompt: str = "scout_scope_v2"
+    read_prompt: str = "scout_read_v2"
     max_turns: int = Field(default=8, ge=2, le=30)  # scoping turns; the last asks for the targets
+    min_lookups: int = Field(default=3, ge=0, le=20)  # before targets are accepted
     max_targets: int = Field(default=15, ge=1, le=40)  # read in all, explored ones included
     relevance_threshold: int = Field(default=2, ge=0, le=3)
     max_parallel: int = Field(default=4, ge=1, le=16)  # reads at once
@@ -884,8 +885,8 @@ class RulesSettings(_Section):
     prompt: str = "guide_v4"
     dir: Path | None = None  # default: <the guides folder>/rules (by the original repo's name)
     use: bool = False  # Track B per ticket
-    distill_prompt: str = "rules_distill_v1"
-    review_prompt: str = "rules_review_v1"
+    distill_prompt: str = "rules_distill_v2"
+    review_prompt: str = "rules_review_v2"
     max_rules_chars: int = Field(default=12000, ge=1000)  # the fetched guides, for distilling
     max_code_chars: int = Field(default=12000, ge=1000)  # the scout's code, for the review
 

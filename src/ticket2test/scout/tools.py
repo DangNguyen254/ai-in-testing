@@ -8,6 +8,7 @@ everywhere, and so are the classes of files that hold only hidden tests (a cold 
 from __future__ import annotations
 
 import json
+import re
 from collections import defaultdict
 from pathlib import PurePosixPath
 
@@ -150,16 +151,22 @@ class GraphTools:
     # ---- names -----------------------------------------------------------------------------
 
     def resolve(self, name: str) -> tuple[str, TargetKind, str] | None:
-        """(the graph's name, kind, area) for a name as the model wrote it, else None."""
-        n = name.strip().removesuffix("()")
-        if n.startswith(("test ", "class ", "page ", "member ", "function ")):
-            n = n.split(" ", 1)[1].strip()
+        """(the graph's name, kind, area) for a name as the model wrote it, else None.
+
+        Accepted: a name as the tools print it (a leading kind word and a trailing "(...)"
+        dropped); a test id, also written the pytest way (``file::Class::test``) or without its
+        file (``Class.test``, ``test``) when that names one test; ``Class`` or a qualname;
+        ``Class.member``; a function; a bare member name that names one member in the suite.
+        """
+        n = re.sub(r"\s*\([^()]*\)\s*$", "", name.strip()).strip().strip("`").removesuffix("()")
+        first = n.split(" ", 1)
+        if len(first) == 2 and first[0] in ("test", "class", "page", "member", "function"):
+            n = first[1].strip()
         if n in self.tests:
             return n, "test", _folder(self.tests[n].file_path)
-        tail = n.split("::")[-1]
-        tests = [t for t in self.tests.values() if t.id.endswith(tail) and "::" in n]
-        if len(tests) == 1:
-            return tests[0].id, "test", _folder(tests[0].file_path)
+        test = self._one_test(n)
+        if test is not None:
+            return test, "test", _folder(self.tests[test].file_path)
         for q in self._class_names(n):
             c = self.classes[q]
             return q, ("page" if c.layer == "page" else "class"), _folder(c.file_path)
@@ -171,7 +178,26 @@ class GraphTools:
         fn = [q for q in self.functions if q == n or _short(q) == n]
         if len(fn) == 1:
             return fn[0], "function", _folder(self.functions[fn[0]].file_path)
+        if n and not re.search(r"[.:/\s]", n):  # a bare member name, when it names one member
+            owners = [o for o, ms in self.members.items() if any(m.name == n for m in ms)]
+            if len(owners) == 1:
+                return f"{owners[0]}.{n}", "member", _folder(self.classes[owners[0]].file_path)
         return None
+
+    def _one_test(self, n: str) -> str | None:
+        """The one test a pytest-style id or a file-less ``Class.test`` / ``test`` names."""
+        if "::" in n:
+            head, *rest = n.split("::")
+            dotted = f"{head}::{'.'.join(rest)}"
+            if dotted in self.tests:
+                return dotted
+            tail = ".".join(rest)
+        else:
+            tail = n
+        if not tail or "/" in tail:
+            return None
+        hits = [t for t in self.tests if t.endswith("::" + tail) or t.endswith("." + tail)]
+        return hits[0] if len(hits) == 1 else None
 
     def file_of(self, canonical: str, kind: TargetKind) -> str:
         if kind == "test":

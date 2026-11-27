@@ -11,13 +11,11 @@ import pytest
 
 from tests.conftest import REPO_ROOT
 from tests.test_draft import _ticket as draft_ticket
-from tests.test_generate import _draft as generate_draft
 from tests.test_meter import PricedFake
 from ticket2test.config import Settings
 from ticket2test.guides.rules import check_rules, load_rules, rules_text, run_rules, without
 from ticket2test.index.indexer import IndexData, update_index
 from ticket2test.llm import FakeLLMClient
-from ticket2test.models.draft import TestCaseDraft
 from ticket2test.models.rules import RulesOutput
 from ticket2test.models.scout import ScoutResult, Target, TargetRead
 from ticket2test.models.ticket import Ticket
@@ -104,10 +102,6 @@ def _ticket() -> Ticket:
     return draft_ticket(title="Rule name kept", description="Add a rule and publish.")
 
 
-def _draft() -> TestCaseDraft:
-    return generate_draft(steps=["Add a rule", "Publish"])
-
-
 def test_per_ticket_rules_are_distilled_then_reviewed(index: IndexData, tmp_path: Path) -> None:
     settings = _settings(tmp_path)
     folder = tmp_path / "rules"
@@ -150,7 +144,7 @@ def test_per_ticket_rules_are_distilled_then_reviewed(index: IndexData, tmp_path
         "added": [{"text": "Read the name back.", "dimension": "check", "rests_on": [PAGE]}],
     }  # fmt: skip
     client = FakeLLMClient([json.dumps(distill), json.dumps(review)])
-    got = ticket_rules(_ticket(), _draft(), None, scouted, tools, suite_map, folder, settings,
+    got = ticket_rules(_ticket(), None, scouted, tools, suite_map, folder, settings,
                        client)  # fmt: skip
     assert got.areas == ["rules"] and got.llm_calls == 2
     assert [(r.source, r.text) for r in got.rules] == [
@@ -160,7 +154,7 @@ def test_per_ticket_rules_are_distilled_then_reviewed(index: IndexData, tmp_path
     assert any("rests only on" in d for d in got.dropped)
     assert any("unsupported" in d for d in got.dropped)
     # a cold eval: the hidden area has no guide, so nothing is fetched and no call is made
-    none = ticket_rules(_ticket(), _draft(), None, ScoutResult(), tools, suite_map, folder,
+    none = ticket_rules(_ticket(), None, ScoutResult(), tools, suite_map, folder,
                         settings, FakeLLMClient([]))  # fmt: skip
     assert none.areas == [] and none.rules == [] and none.llm_calls == 0
 

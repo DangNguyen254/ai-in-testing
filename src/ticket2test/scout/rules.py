@@ -19,19 +19,18 @@ from typing import TypeVar
 
 from ticket2test.config import Settings
 from ticket2test.draft.generator import ticket_prompt_json
-from ticket2test.generate.planner import draft_lines
 from ticket2test.guides.rules import load_rules, rules_text
 from ticket2test.llm.base import LLMClient, LLMError, LLMRequest, Message
 from ticket2test.llm.factory import model_name
 from ticket2test.llm.schema import strict_schema
 from ticket2test.llm.structured import StructuredOutputError, complete_structured
-from ticket2test.models.draft import TestCaseDraft, TicketAnalysis
+from ticket2test.models.draft import TicketAnalysis
 from ticket2test.models.rules import CheckedRule, Distilled, DistilledRule, Review, TicketRules
 from ticket2test.models.scout import ScoutResult
 from ticket2test.models.suite_map import SuiteMap
 from ticket2test.models.ticket import Ticket
 from ticket2test.prompts import load_prompt
-from ticket2test.scout.run import analysis_text
+from ticket2test.scout.run import analysis_text, ticket_steps
 from ticket2test.scout.tools import GraphTools
 from ticket2test.security import scrub
 
@@ -53,7 +52,6 @@ def areas_for(paths: list[str], suite_map: SuiteMap) -> list[str]:
 
 def ticket_rules(
     ticket: Ticket,
-    draft: TestCaseDraft,
     analysis: TicketAnalysis | None,
     scouted: ScoutResult,
     tools: GraphTools,
@@ -75,7 +73,7 @@ def ticket_rules(
             break
         text += ("\n\n" if text else "") + block
         used += len(block)
-    lines = scrub("\n".join(f"{label}. {t}" for label, t in draft_lines(draft))).text
+    lines = scrub(ticket_steps(ticket, analysis)).text
     distilled = _call(
         cfg.distill_prompt,
         Distilled,
@@ -84,7 +82,7 @@ def ticket_rules(
         result,
         ticket_json=scrub(ticket_prompt_json(ticket, settings.draft.max_comment_chars)).text,
         analysis=scrub(analysis_text(analysis)).text,
-        draft_lines=lines,
+        ticket_steps=lines,
         rules=scrub(text).text,
     )
     if distilled is None:
@@ -116,7 +114,7 @@ def ticket_rules(
         settings,
         client,
         result,
-        draft_lines=lines,
+        ticket_steps=lines,
         rules=scrub(numbered).text,
         code=code,
     )

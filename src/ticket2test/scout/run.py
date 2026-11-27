@@ -1,11 +1,16 @@
 """The scout (P20 Track A): scoping over the graph, then one read per target, then the cut.
 
-1. Scoping (agent 1, one conversation): the ticket, its analysis, the draft's lines and the
-   areas; one read-only lookup a turn (``GraphTools``); at most ``scout.max_turns`` turns, the
-   last asking for the targets. Code resolves every target in the graph; a name it lacks is
+The tracks enrich the ticket before the draft (P20's flow: ticket -> analysis -> the tracks ->
+draft -> retrieval -> writer), so they read the ticket, its analysis and the ticket's steps
+(``ticket_steps``), never a draft.
+
+1. Scoping (agent 1, one conversation): the ticket, its analysis, the ticket's steps and the
+   areas; one read-only lookup a turn (``GraphTools``); at least ``scout.min_lookups``
+   lookups before the targets are accepted; at most ``scout.max_turns`` turns, the last
+   asking for the targets. Code resolves every target in the graph; a name it lacks is
    dropped and counted.
 2. Reads (one call each, ``scout.max_parallel`` at once): the target's code sliced out; a
-   relevance score, a role, which member serves which draft line (code checks each exists),
+   relevance score, a role, which member serves which ticket step (code checks each exists),
    names to open next (resolved by code and read once, within ``scout.max_targets``), and
    alternatives.
 3. The cut: a target scored below ``scout.relevance_threshold`` is dropped.
@@ -18,12 +23,12 @@ from concurrent.futures import ThreadPoolExecutor
 
 from ticket2test.config import Settings
 from ticket2test.draft.generator import ticket_prompt_json
-from ticket2test.generate.planner import _fit, draft_lines
+from ticket2test.generate.planner import _fit
 from ticket2test.llm.base import LLMClient, LLMError, LLMRequest, Message
 from ticket2test.llm.factory import model_name
 from ticket2test.llm.schema import strict_schema
 from ticket2test.llm.structured import StructuredOutputError, complete_structured
-from ticket2test.models.draft import Clue, TestCaseDraft, TicketAnalysis
+from ticket2test.models.draft import Clue, TicketAnalysis
 from ticket2test.models.scout import ScoutResult, ScoutTurn, Target, TargetRead
 from ticket2test.models.ticket import Ticket
 from ticket2test.prompts import load_prompt
@@ -58,9 +63,24 @@ def analysis_text(analysis: TicketAnalysis | None) -> str:
     return "\n".join(rows)
 
 
+def ticket_steps(ticket: Ticket, analysis: TicketAnalysis | None) -> str:
+    """The ticket's steps, labelled for the reads' uses: the analysis' preconditions (P1..),
+    actions (A1..) and expected results (E1..); without an analysis, the ticket's own steps to
+    reproduce and expected result."""
+    rows: list[str] = []
+    if analysis is not None:
+        for prefix, clues in (("P", analysis.preconditions), ("A", analysis.action),
+                              ("E", analysis.expected)):  # fmt: skip
+            rows += [f"{prefix}{i}. {c.text}" for i, c in enumerate(clues, 1)]
+    if not rows:
+        rows = [f"A{i}. {step}" for i, step in enumerate(ticket.steps_to_reproduce, 1)]
+        if (ticket.expected or "").strip():
+            rows.append(f"E1. {ticket.expected}")
+    return "\n".join(rows) or "(the ticket gives no steps)"
+
+
 def scout(
     ticket: Ticket,
-    draft: TestCaseDraft,
     analysis: TicketAnalysis | None,
     tools: GraphTools,
     settings: Settings,
@@ -70,7 +90,7 @@ def scout(
     result = ScoutResult()
     ticket_json = scrub(ticket_prompt_json(ticket, settings.draft.max_comment_chars)).text
     brief = scrub(analysis_text(analysis)).text
-    lines = scrub("\n".join(f"{label}. {text}" for label, text in draft_lines(draft))).text
+    lines = scrub(ticket_steps(ticket, analysis)).text
     picks = _scope(ticket_json, brief, lines, tools, settings, client, result)
     targets: list[Target] = []
     seen: set[str] = set()
@@ -134,7 +154,7 @@ def _scope(
             content=prompt.render_user(
                 ticket_json=ticket_json,
                 analysis=brief,
-                draft_lines=lines,
+                ticket_steps=lines,
                 areas=tools.run("areas", "any", ""),
                 max_targets=str(cfg.max_targets),
                 max_turns=str(cfg.max_turns),
@@ -169,6 +189,18 @@ def _scope(
             "\n\nThis is your last turn: return the targets now (done true)." if left == 1 else ""
         )
         if turn.done:
+            looked = len(result.lookups)
+            if looked < cfg.min_lookups and left > 0:
+                result.sent_back += 1
+                messages.append(
+                    Message(
+                        role="user",
+                        content=f"Not accepted yet: the targets came after {looked} lookup(s); "
+                        f"make at least {cfg.min_lookups}. Check the area and look for the tests "
+                        "that do the same kind of thing, then return the targets." + last,
+                    )
+                )
+                continue
             result.stopped = "done"
             return last_targets
         if not turn.lookup:
@@ -207,7 +239,7 @@ def _read_all(
         user = prompt.render_user(
             ticket_json=ticket_json,
             analysis=brief,
-            draft_lines=lines,
+            ticket_steps=lines,
             kind=t.kind,
             name=t.name,
             why=scrub(t.why).text,

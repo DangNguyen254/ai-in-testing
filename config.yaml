@@ -413,16 +413,17 @@ rules:                           # P20 Track B: area guides as meaning only (gui
   prompt: guide_v4
   dir: null                      # default: <the guides folder>/rules (by the original repo's name)
   use: false                     # per ticket: distill the scout's areas' rules, review them against the code
-  distill_prompt: rules_distill_v1
-  review_prompt: rules_review_v1
+  distill_prompt: rules_distill_v2
+  review_prompt: rules_review_v2
   max_rules_chars: 12000         # the fetched rules guides, for distilling
   max_code_chars: 12000          # the scout's code, for the review
 
 scout:                           # P20 Track A: agent 1 rebuilt on the suite model (investigate step's model)
   enabled: false
-  scope_prompt: scout_scope_v1
-  read_prompt: scout_read_v1
+  scope_prompt: scout_scope_v2
+  read_prompt: scout_read_v2
   max_turns: 8                   # scoping turns; the last asks for the targets
+  min_lookups: 3                 # lookups before the targets are accepted
   max_targets: 15                # read in all, explored ones included
   relevance_threshold: 2         # 0-3; a target scored lower is dropped
   max_parallel: 4                # reads at once
