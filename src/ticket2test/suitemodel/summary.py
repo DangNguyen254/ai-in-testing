@@ -76,7 +76,11 @@ def codebase_summary(
         checks[area][kind] += 1
 
     def top(counter: Counter[str], n: int) -> str:
-        return ", ".join(name for name, _ in counter.most_common(n)) or "-"
+        # ties by name: most_common keeps insertion order, which comes from set order and so
+        # changes between processes (hash seeds); the summary must be the same every run, as
+        # it is part of the draft cache key and of what the model reads
+        ranked = sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))[:n]
+        return ", ".join(name for name, _ in ranked) or "-"
 
     lines: list[str] = []
     used = 0

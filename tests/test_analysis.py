@@ -4,6 +4,9 @@ codebase summary from the suite model, and the eval's cache key."""
 from __future__ import annotations
 
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -103,3 +106,40 @@ def test_the_codebase_summary_comes_from_the_suite_model(
     assert "smaller areas" in codebase_summary(model, index, settings, max_chars=10) or (
         codebase_summary(model, index, settings, max_chars=10) == ""
     )
+
+
+_PROBE = """
+import sys
+from pathlib import Path
+from tests.test_suitemodel import FILES
+from ticket2test.config import Settings
+from ticket2test.index.indexer import update_index
+from ticket2test.suitemodel.build import build_suite_model
+from ticket2test.suitemodel.summary import codebase_summary
+root = Path(sys.argv[1])
+for p, t in FILES.items():
+    (root / p).parent.mkdir(parents=True, exist_ok=True)
+    (root / p).write_text(t, encoding="utf-8")
+s = Settings.model_validate({"paths": {"cache_dir": str(root / "c")}})
+i = update_index(root, s)[0]
+print(codebase_summary(build_suite_model(i, s), i, s))
+"""
+
+
+def test_the_codebase_summary_is_the_same_in_every_process(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> None:
+    """Set order changes with the hash seed; the summary keys the draft cache and must not."""
+    outputs = set()
+    for seed in ("1", "3", "5"):
+        root = tmp_path_factory.mktemp(f"seed{seed}")
+        done = subprocess.run(
+            [sys.executable, "-c", _PROBE, str(root)],
+            capture_output=True,
+            text=True,
+            cwd=PROJECT,
+            env={**os.environ, "PYTHONHASHSEED": seed},
+            check=True,
+        )
+        outputs.add(done.stdout)
+    assert len(outputs) == 1
