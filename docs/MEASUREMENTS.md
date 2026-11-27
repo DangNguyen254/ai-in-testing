@@ -768,6 +768,32 @@ train.json --leave-out train.json`, totals only, `rules-estimate-2.log`): the 22
 in 12 areas (large areas are split into one sub-area per module); 31 linked tests left out;
 worst case $1.89 on Sonnet. The private config's `guide` step model is Haiku.
 
+
+### 3.23 2026-11-27: the training areas' rules built (P20 step 5; Sonnet API, $1.12)
+
+`ticket2test rules --areas-of train.json --leave-out train.json`, the `guide` step on Sonnet for
+this command (`rules-build.log`); counted by `.scratch/rules_counts.py` (`rules-counts.log`,
+counts only). 12 areas (the 22 references' sub-areas), 31 linked tests cut from the material.
+
+| | |
+|---|---|
+| built | 12 of 12; spent **$1.12** (worst case $1.89) |
+| items written | 310 |
+| ... rules (mechanism / check / scope) | 35 / 33 / 21 |
+| ... behaviours of helpers and page actions | 87 |
+| ... data notes | 27 |
+| ... fields (scenario / filler) | 36 / 21 |
+| ... pitfalls | 50 |
+| dropped by the name check | **1** |
+| items with no code name behind them | 0 |
+| guides naming a left-out reference's test | **0** |
+| paths or chains written (asked for none) | 1 |
+
+Reading: the gate (most items keep their names) holds, 309 of 310, and no guide names a
+left-out reference. But the name check only says a name exists (it also accepts data keys and
+values), not that the item is true: whether the rules are right is step 7's review and judge.
+One path slipped through despite the prompt; code could strip paths, not needed yet.
+
 ---
 
 ## What the measurements say together (2026-11-25)
