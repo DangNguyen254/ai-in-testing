@@ -485,7 +485,8 @@ def _one(
                 0,
             )
         else:
-            drafts, cached, calls = _drafts(ticket, client, settings, cache, reuse_drafts)
+            codebase = analysis_codebase(used_index, settings) if settings.draft.analysis else None
+            drafts, cached, calls = _drafts(ticket, client, settings, cache, reuse_drafts, codebase)
         result.draft_cached, result.llm_calls = cached, calls
         if judge:
             verdict, judge_calls = judge_draft(ticket, drafts, client, settings)
@@ -691,13 +692,32 @@ def hide_files(copy: Path, files: list[str], index: IndexData, settings: Setting
             (copy / name).unlink(missing_ok=True)
 
 
+def analysis_codebase(index: IndexData, settings: Settings) -> str:
+    """The codebase summary for the ticket analysis, from the suite model of ``index`` (in the
+    eval, the run's own copy: a cold copy has no tests of the hidden area to show)."""
+    from ticket2test.suitemodel.cache import model_for
+    from ticket2test.suitemodel.summary import codebase_summary
+
+    model = model_for(index, settings)
+    return codebase_summary(model, index, settings, max_chars=settings.draft.codebase_max_chars)
+
+
 def _drafts(
-    ticket: Ticket, client: LLMClient, settings: Settings, cache: EvalCache, reuse: bool
+    ticket: Ticket,
+    client: LLMClient,
+    settings: Settings,
+    cache: EvalCache,
+    reuse: bool,
+    codebase: str | None = None,
 ) -> tuple[DraftResult, bool, int]:
+    """``codebase``: the summary the analysis reads the ticket against (``draft.analysis``);
+    part of the cache key, so a cold copy's drafts never mix with a warm one's."""
     model = model_name(settings, "draft")
-    key = hashlib.sha256(
-        f"{ticket.model_dump_json()}|{settings.draft.prompt_version}|{model}".encode()
-    ).hexdigest()[:24]
+    version = settings.draft.prompt_version
+    if settings.draft.analysis:
+        digest = hashlib.sha256((codebase or "").encode()).hexdigest()[:12]
+        version = f"{settings.draft.analysis_prompt}+{digest}"
+    key = hashlib.sha256(f"{ticket.model_dump_json()}|{version}|{model}".encode()).hexdigest()[:24]
     path = cache.root / "drafts" / f"{key}.json"
     if reuse and path.is_file():
         return DraftResult.model_validate_json(path.read_text(encoding="utf-8")), True, 0
@@ -705,7 +725,7 @@ def _drafts(
         update={"draft": settings.draft.model_copy(update={"skeleton": "never"})}
     )
     drafts = generate_drafts(
-        ticket, client, no_skeleton, provider=settings.llm.provider, model=model
+        ticket, client, no_skeleton, provider=settings.llm.provider, model=model, codebase=codebase
     )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(drafts.model_dump_json(indent=2), encoding="utf-8")

@@ -546,6 +546,7 @@ def config_snapshot(settings: Settings) -> dict[str, Any]:
         "generate.area_scaffold": settings.generate.area_scaffold,
         "eval.oracle_steps": settings.eval.oracle_steps,
         "eval.oracle_pages": settings.eval.oracle_pages,
+        "draft.analysis": settings.draft.analysis,
     }
 
 

@@ -151,6 +151,13 @@ class DraftSettings(_Section):
     # in code), "always" (every ticket, to compare), or "never".
     skeleton: Literal["auto", "always", "never"] = "auto"
     skeleton_prompt: str = "skeleton_v2"
+    # The ticket analysis (P19 step 1, 2026-11-27): in the same call, the draft also returns the
+    # ticket sorted into sourced clues (quoted / inferred / missing): literals, feature words,
+    # mechanism, where, context, data, links, strength, questions, read against a summary of
+    # the codebase built from the suite model (``suitemodel/summary.py``). Off until measured.
+    analysis: bool = False
+    analysis_prompt: str = "draft_v8"
+    codebase_max_chars: int = Field(default=12000, ge=500)  # the summary's budget in the prompt
 
 
 class ClassVariantRule(_Section):

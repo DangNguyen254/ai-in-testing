@@ -39,6 +39,9 @@ draft:
   skeleton: auto                 # partial draft + open questions: auto (insufficient, or no explicit
                                  # steps/expected section in the ticket) | always | never
   skeleton_prompt: skeleton_v2
+  analysis: false                # the ticket analysis in the draft (sourced clues, a codebase summary)
+  analysis_prompt: draft_v8
+  codebase_max_chars: 12000
 
 markers:                       # generic placeholders; set real values per environment
   priorities: [p0, p1, p2, p3]  # first = highest

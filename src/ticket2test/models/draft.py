@@ -107,6 +107,53 @@ class DraftResponse(_Frozen):
         return self
 
 
+# --- The ticket analysis (P19 step 1, 2026-11-27) -------------------------------------------
+
+ClueSource = Literal["quoted", "inferred", "missing"]
+Outcome = Literal["positive", "negative", "unknown"]
+
+
+class Clue(_Frozen):
+    """One thing the ticket says or implies, with where it comes from."""
+
+    text: str  # the clue in plain words
+    source: ClueSource  # quoted: the ticket says it; inferred: read from it; missing: not said
+    quote: str  # the ticket's own words for a quoted clue ("" otherwise)
+
+
+class Mechanism(_Frozen):
+    """What the test does, independent of the feature's own names."""
+
+    operation: Clue  # add, edit, delete, search, configure, call an API, upload, ...
+    object_kind: Clue  # what it acts on (a rule, a setting, a user, a file, ...)
+    check_kind: Clue  # how success shows: a UI message, list contents, backend state, a status
+    outcome: Outcome  # positive (it works) or negative (it is refused, an error shows)
+
+
+class TicketAnalysis(_Frozen):
+    """The ticket sorted into sourced clues, for the person's review and the later steps."""
+
+    action: list[Clue]  # what the test does, in order
+    expected: list[Clue]  # what must be true afterwards
+    preconditions: list[Clue]
+    literals: list[Clue]  # names, numbers, paths, messages, status codes, quoted exactly
+    feature_words: list[str]  # new names the ticket introduces (no test may use them yet)
+    mechanism: Mechanism
+    area: Clue  # which part of the codebase summary it belongs to (usually inferred)
+    where: list[Clue]  # the UI path (menus, pages, buttons, labels), endpoints and methods
+    context: list[Clue]  # identity and role, tenant, capability and settings, policy, deployment
+    data: list[Clue]  # values the test needs; say which must be made unique
+    links: list[Clue]  # epic, related tickets and features, any existing test it names
+    strength: list[Clue]  # what tells success from the default; what must be enforced first
+    questions: list[str]  # what a person must answer (the ticket can't)
+
+
+class DraftAnalysisResponse(DraftResponse):
+    """The draft reply with the ticket analysis (``draft.analysis``)."""
+
+    analysis: TicketAnalysis
+
+
 # --- Partial draft skeleton (for tickets with insufficient info) ---------------------------
 
 CTX_TICKET_TEXT = "ticket_text"  # the ticket as sent to the LLM: numbers must come from it
@@ -209,6 +256,7 @@ class TestCaseDraft(_Frozen):
     prompt_version: str
     support: DraftSupport | None = None  # checked in code (draft/support.py)
     area: DraftArea | None = None  # where the test goes, proposed or confirmed (see DraftArea)
+    analysis: TicketAnalysis | None = None  # draft.analysis: the ticket's sourced clues
 
     @model_validator(mode="before")
     @classmethod
@@ -236,3 +284,5 @@ class DraftResult(_Frozen):
     # insufficient_info only: a partial draft with open questions (never generated from)
     skeleton: DraftSkeleton | None = None
     skeleton_prompt_version: str | None = None
+    analysis: TicketAnalysis | None = None  # draft.analysis (also on each draft)
+    quotes_unfound: int = Field(default=0, ge=0)  # "quoted" clues whose quote the ticket lacks

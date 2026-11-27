@@ -6,6 +6,7 @@ import json
 from typing import Any
 
 from ticket2test.config import Settings
+from ticket2test.draft.analysis import check_quotes
 from ticket2test.draft.support import support_for
 from ticket2test.knowledge.vocabulary import draft_vocabulary
 from ticket2test.llm.base import LLMClient, LLMRequest, Message
@@ -17,6 +18,7 @@ from ticket2test.models.draft import (
     CTX_PRIORITIES,
     CTX_SUITES,
     UNKNOWN,
+    DraftAnalysisResponse,
     DraftItem,
     DraftResponse,
     DraftResult,
@@ -37,8 +39,14 @@ def generate_drafts(
     provider: str,
     model: str,
     prompt: PromptTemplate | None = None,
+    codebase: str | None = None,
 ) -> DraftResult:
-    prompt = prompt or load_prompt(settings.draft.prompt_version, settings.paths.prompts_dir)
+    """``codebase``: the summary of the codebase (``suitemodel.summary``) the analysis reads the
+    ticket against (``draft.analysis``); "(not given)" when None."""
+    analysis = settings.draft.analysis
+    version = settings.draft.analysis_prompt if analysis else settings.draft.prompt_version
+    prompt = prompt or load_prompt(version, settings.paths.prompts_dir)
+    reply: type[DraftResponse] = DraftAnalysisResponse if analysis else DraftResponse
     base: dict[str, Any] = {
         "ticket_id": ticket.id,
         "prompt_version": prompt.version,
@@ -72,6 +80,8 @@ def generate_drafts(
         values["priority_guide"] = settings.draft.priority_guide
     if "{{vocabulary}}" in prompt.user:  # from draft_v4 on
         values["vocabulary"] = scrub(vocabulary.text).text if vocabulary.text else "(none)"
+    if "{{codebase}}" in prompt.user:  # draft_v8 on
+        values["codebase"] = scrub(codebase).text if codebase else "(not given)"
     user = prompt.render_user(**values)
     request = LLMRequest(
         messages=(
@@ -81,13 +91,13 @@ def generate_drafts(
         temperature=settings.llm.temperature,
         seed=settings.llm.seed,
         max_output_tokens=settings.llm.max_output_tokens,
-        json_schema=draft_schema(markers.priorities, markers.suites, components),
+        json_schema=draft_schema(markers.priorities, markers.suites, components, reply),
         model=model_name(settings, "draft"),
     )
     result = complete_structured(
         client,
         request,
-        DraftResponse,
+        reply,
         max_retries=settings.llm.max_retries_on_bad_json,
         context={CTX_PRIORITIES: markers.priorities, CTX_SUITES: markers.suites},
     )
@@ -98,8 +108,13 @@ def generate_drafts(
         {CTX_PRIORITIES: markers.priorities, CTX_SUITES: markers.suites},
     )
     response, output_redactions = _scrub_output(restored)
+    found, unfound = None, 0
+    if isinstance(response, DraftAnalysisResponse):
+        found, unfound = check_quotes(response.analysis, _plain(json.loads(ticket_scrub.text)))
     drafts = [
-        _to_stored(item, ticket, index, prompt.version, components)
+        _to_stored(item, ticket, index, prompt.version, components).model_copy(
+            update={"analysis": found}
+        )
         for index, item in enumerate(_primary_first(response.drafts), start=1)
     ]
     drafted = DraftResult(
@@ -109,6 +124,8 @@ def generate_drafts(
         drafts=drafts,
         attempts=result.attempts,
         redactions=ticket_scrub.redacted + output_redactions,
+        analysis=found,
+        quotes_unfound=unfound,
         **base,
     )
     mode = settings.draft.skeleton
@@ -164,11 +181,14 @@ def ticket_prompt_json(ticket: Ticket, max_comment_chars: int) -> str:
 
 
 def draft_schema(
-    priorities: list[str], suites: list[str], components: list[str] | None = None
+    priorities: list[str],
+    suites: list[str],
+    components: list[str] | None = None,
+    reply: type[DraftResponse] = DraftResponse,
 ) -> dict[str, Any]:
-    """Wire schema for DraftResponse, with the configured marker values as enums (components
+    """Wire schema for the draft reply, with the configured marker values as enums (components
     only when the suite's list is configured)."""
-    schema = strict_schema(DraftResponse)
+    schema = strict_schema(reply)
     markers = schema["properties"]["drafts"]["items"]["properties"]["markers"]["properties"]
     markers["priority"]["enum"] = list(priorities)
     markers["suite"]["enum"] = [*suites, UNKNOWN]
@@ -221,7 +241,18 @@ def _to_stored(
     )
 
 
-def _scrub_output(response: DraftResponse) -> tuple[DraftResponse, int]:
+def _plain(value: Any) -> str:
+    """Every string in the ticket's prompt JSON, joined: the text a quote must come from."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, dict):
+        return "\n".join(_plain(v) for v in value.values())
+    if isinstance(value, list):
+        return "\n".join(_plain(v) for v in value)
+    return ""
+
+
+def _scrub_output(response: DraftResponse) -> tuple[DraftResponse, int]:  # keeps its type
     """Run the secret scrubber over every string the LLM produced."""
     total = 0
 
@@ -238,4 +269,4 @@ def _scrub_output(response: DraftResponse) -> tuple[DraftResponse, int]:
         return value
 
     cleaned = walk(response.model_dump())
-    return (DraftResponse.model_validate(cleaned) if total else response), total
+    return (type(response).model_validate(cleaned) if total else response), total
