@@ -794,6 +794,20 @@ left-out reference. But the name check only says a name exists (it also accepts 
 values), not that the item is true: whether the rules are right is step 7's review and judge.
 One path slipped through despite the prompt; code could strip paths, not needed yet.
 
+
+### 3.24 2026-11-27: the scout on the training tickets, warm (P20 step 6) — prediction
+
+Written before the run. `.scratch/scout_pass.py` on `train.json` (warm: only the pair's linked
+and hidden tests left out), the P19 analysis drafts from the cache, Haiku CLI (`investigate`
+step), about 20 calls a ticket. Against: the analysis' area (4 of 9 real, 3.21), today's
+writer context (0.71 of a real reference's steps in about 14 chunks, 3.20).
+
+Prediction (real tickets): the reference's area is a kept target's on **6 or more of 9**; its
+pages kept for about half; the kept targets hold **0.55-0.70** of its steps in **8 or fewer**
+targets, and all targets read hold more (the cut loses some). Reverse tickets higher on all.
+The gate (P20 step 6): area clearly above 4 of 9; steps held at or above 0.71 with fewer
+chunks. Below 0.71 but with half the chunks is a mixed result, read with step 9.
+
 ---
 
 ## What the measurements say together (2026-11-25)
