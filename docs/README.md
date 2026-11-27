@@ -33,7 +33,7 @@ Pasted by the human into a session on another account; the session replies with 
 
 | Kept in view | File |
 |---|---|
-| Verdicts | [style-verdict-v2-prompt.md](prompt/style-verdict-v2-prompt.md) (current), [style-verdict-prompt.md](prompt/style-verdict-prompt.md) (v1) |
+| Verdicts | [style-verdict-v2-prompt.md](prompt/style-verdict-v2-prompt.md) (current), [style-verdict-prompt.md](prompt/style-verdict-prompt.md) (v1); [rules-verdict-prompt.md](prompt/rules-verdict-prompt.md) (P20's area rules, 11-27) |
 | Reverse-written tickets and drafts | [reverse-ticket-prompt.md](prompt/reverse-ticket-prompt.md), [reverse-draft-prompt.md](prompt/reverse-draft-prompt.md) |
 | Others (used once each; results in `MEASUREMENTS.md`) | `agent-upper-bound`, `area-survey`, `calibration-investigation`, `company-yaml`, `derivability-audit`, `design-review`, `equivalence`, `error-analysis`, `fresh-design`, `glossary`, `glossary-gaps`, `glossary-review`, `golden-set`, `guide-authoring`, `new-machine`, `pair-check`, `real-suite-conventions`, `step-truth`, `tool-gaps`, `validator-audit` (each `prompt/<name>-prompt.md`) |
 

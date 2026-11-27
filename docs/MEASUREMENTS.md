@@ -891,6 +891,33 @@ call in `run` (and the oracle's in the eval). What the scout gives beyond covera
 a ticket step per target (0.23 of a real reference's steps named for a step); whether that helps
 the draft and the writer choose is only measured end to end (step 9).
 
+
+### 3.26 2026-11-27: Track B on the training tickets (P20 step 7)
+
+`.scratch/rules_pass.py` (`rules-pass.log`): per ticket, the rules guides of the scout v2's kept
+targets' areas (3.25), distilled for the ticket and reviewed against the kept targets' code;
+Haiku CLI, 2 calls a ticket with a guide.
+
+| | real (9) | reverse (11) | test-plan (2) |
+|---|---|---|---|
+| tickets with a guide fetched | **5** | 9 | 2 |
+| rules kept | 36 (on 4 tickets) | 56 | 20 |
+| ... as the guide wrote them / revised by the review / added from the code | 17 / 6 / 13 | 20 / 15 / 21 | 9 / 4 / 7 |
+| ... mechanism / check / scope | 13 / 15 / 8 | 27 / 16 / 13 | 6 / 9 / 5 |
+| dropped: unknown names / unsupported by the code | 0 / 0 | 1 / 0 | 0 / 0 |
+
+Reading: on 4 real tickets the scout's kept targets sat in areas with no rules guide (only the
+12 training areas have one, and the scout found the reference's area 4 of 9, 3.25), so they got
+no rules. The review called no rule unsupported: either the rules agree with the code or the
+review is lenient; the verdict below tells which.
+
+**The verdict (pass rule written before the reply):** the routine judge checks the 36 rules of
+the 4 real tickets that have them (`docs/prompt/rules-verdict-prompt.md`, folder
+`rules-verdict`, built by `.scratch/rules_sheet.py`; each rule's source kept apart in
+`rules-verdict-key.json`): true / partly / false against the code, applies, needed, harm, and
+the important rules missing per ticket. **Pass: at least 70% `true`, at most 10% `harm yes`,
+at least 40% `needed yes`.** The rules go into the draft (step 9) only if all three hold.
+
 ---
 
 ## What the measurements say together (2026-11-25)
