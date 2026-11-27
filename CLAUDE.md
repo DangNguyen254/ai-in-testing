@@ -120,9 +120,12 @@ src/ticket2test/
                  # (incl. page-object property chains), pytest-id computation, BM25 index
   retrieve/      # query rewrite, BM25, grep, AST expansion, follow-up rounds
   suitemap/      # suite map: per-area summaries of the target suite from the index (no LLM)
-  guides/        # area guides: one strong-model call per area, budgeted; read by the generator
+  guides/        # area guides: one strong-model call per area, budgeted; read by the generator;
+                 # area rules (guide_v4, meaning only; P20)
   gaps/          # missing pieces: candidates from generated code and hints, checked by code
   proposals/     # agent 2: a proposed member per gap, checked by code, kept as a patch (opt-in)
+  scout/         # P20: agent 1 rebuilt on the suite model (graph tools, scoping, reads) and the
+                 # area rules per ticket (distilled, reviewed against the scout's code)
   generate/      # few-shot code generation + JSON entry assembly (base entry, per-variant changes)
   style/         # deterministic formatting of generated code and JSON to the suite's style rules
   validate/      # deterministic validators + repair loop

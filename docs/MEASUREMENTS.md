@@ -756,11 +756,17 @@ Reading:
 Reading: the guides exist for every training area and describe the references (classes named
 in 20 of 22), but **no eval run ever read one**. The eval runs each pair on a copy of the repo
 in a folder named after the pair, and the guides folder is looked up by the repo folder's name
-(`guides_dir`), so the copy finds none. (Read from the code; real use, on the repo itself, would
-find them.) So the guides were never measured, the "no visible effect" of DESIGN 2.2 says
+(`guides_dir`), so the copy finds none. Checked on the stand-in: a guide is found from the repo's
+own folder and not from a copy named like the eval's. Real use, on the repo itself, would find
+them; runs outside the eval (the early manual trials) may have read them. So the guides were never measured, the "no visible effect" of DESIGN 2.2 says
 nothing about them, and no past run was told about its reference. P20's guides must be looked
 up from the original repo's name, and be built with the references left out, since the old
 ones would leak.
+
+**(c) What building the training areas' rules costs** (`ticket2test rules --estimate --areas-of
+train.json --leave-out train.json`, totals only, `rules-estimate-2.log`): the 22 references sit
+in 12 areas (large areas are split into one sub-area per module); 31 linked tests left out;
+worst case $1.89 on Sonnet. The private config's `guide` step model is Haiku.
 
 ---
 

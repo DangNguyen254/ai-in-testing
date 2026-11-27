@@ -118,7 +118,8 @@ default). "Measured" points into `MEASUREMENTS.md`.
 | LLM reranker | 10-05 | | not built (no trigger) | |
 | Conditional query rewrite | 10-08 | rewrite only when results are thin | not built (rule would catch 1 of 6) | PS |
 | Investigator (agent 1, `investigator_v1`-`v3`) | 10-22 .. 10-27 | read-only tools over the index; cheap-first outputs | off (2.5x cost) | 3.2 |
-| Scout (agent 1 rebuilt, CodeScout-style; P20) | 11-27 | scoping with read-only tools over the suite model, at most 15 targets, one read per target with a relevance cut, roles and member hints | planned (`scout.enabled`, off) | |
+| Scout (agent 1 rebuilt, CodeScout-style; P20) | 11-27 | scoping with read-only tools over the suite model (`scout/tools.py`: areas, find, outline, callers), at most 15 targets, one read per target with a relevance cut, roles and member hints checked, one explore wave | built, off (`scout.enabled`); not wired into `run` or the eval | |
+| Area rules (`guide_v4`; P20 Track B) | 11-27 | meaning-only guides tied to graph names, built with given tests left out (`ticket2test rules`); per ticket distilled and reviewed against the scout's code (`scout/rules.py`) | built, off (`rules.use`); no rules built on the suite yet | |
 | Suite map, known values | 10-23, 10-29 | per-area summaries and data values from code | kept (used by the draft and guides) | |
 | Area guides, framework guide, guides by Claude Code | 10-23 .. 11-02 | one strong-model call per area; sessions with tools | on (`guides.use_in_generation`), but **no eval run ever read one** (the eval's repo copy is named after the pair and guides are looked up by the repo folder's name; MEASUREMENTS 3.22): never measured. Built from the area's tests, references included (they name the reference's class in 20 of 22). To be **replaced** by `guide_v4` (P20: meaning only, references left out) | 3.2, 3.3 |
 | Glossary (tracker → suite words) | 10-29 .. 11-11 | a Claude Code session builds and reviews it | kept | 3.3: no retrieval gain |
@@ -265,7 +266,7 @@ settings are history; runs now use the defaults plus the eval's oracle area.
 | Validation | `unseen_names` on (fixed 11-25: the assertion object's methods and decorator-injected attributes are not flagged) |
 | Proposals | off by default; on in the private config |
 | Seed floor, reuse switches 1-3, `use_in_templates`, guides, glossary, helper code in context, warning-started repair | on |
-| `keep_checks`, `new_class_helpers`, planner, investigator | off |
+| `keep_checks`, `new_class_helpers`, planner, investigator, `draft.analysis`, `scout.enabled`, `rules.use` | off |
 
 ### 4.2 Real use versus the eval
 
