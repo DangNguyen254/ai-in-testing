@@ -696,14 +696,71 @@ Reading:
 Next (P20): a scout over the suite model for the placement, guides as checked rules for the
 domain decisions, and the scenario fields asked of the person with a proposal.
 
-**A caveat on past warm runs (found 11-27):** the area guides were built from the area's tests,
-the references included, so a warm run that had its area's guide in context may have been told
-about its reference. Whether real runs had guides is for P20 step 1 (the private config
-decides); P20's guides leave the references out.
+**Past runs had no guide (checked 11-27, 3.22):** the guides would have described their
+references, but no yardstick run had one in its context, so none was told about its reference.
 
 Found on the way: the summary's ties were ordered by set order, which changes with each
 process's hash seed, so the summary (part of the draft cache key) changed between runs and no
 draft was ever reused. Fixed (`07addd1`, ties by name, a test under three seeds).
+
+
+### 3.22 2026-11-27: the values a person would be asked, and the guides (P20 step 1; free)
+
+**(a) The references' values by kind** (`.scratch/value_kinds.py`, `value-kinds.log`;
+`train.json`). A value is a leaf of the reference's entries (its key path, list positions
+folded), or a string constant of its test function. Its neighbours: the other tests of its
+folder, the pair's hidden ones left out. Each value gets the first kind that fits:
+placeholder; filler (the neighbours with that key mostly hold this value); in the ticket;
+scenario (a question for the person).
+
+| | real (9) | reverse (11) | test-plan (2) |
+|---|---|---|---|
+| data values | 263 | 108 | 120 |
+| ... filler (the area's usual value: code can adapt it) | **146 (56%)** | 57 | 89 |
+| ... placeholder | 4 | 8 | 2 |
+| ... in the ticket | 3 | 14 | 9 |
+| ... scenario: the area's most common value for the key is right | **2** | 10 | 2 |
+| ... scenario: the key is in the area, its usual value is another | **56** | 18 | 18 |
+| ... scenario: no neighbour has the key | **52** | 1 | 0 |
+| code strings | 93 | 54 | 11 |
+| ... in a neighbour test's code / scenario | 52 / 41 | 40 / 12 | 8 / 3 |
+| **questions a test** (scenario keys), median (max) | **2** (28) | 0 (7) | 8 (8) |
+| ... with the code strings | **5** (49) | 3 (7) | 10 (10) |
+| ... tests with 5 or fewer (data keys) | 8 of 9 | 9 of 11 | 0 of 2 |
+| marker values registered in the suite's `pytest.ini` | 21 of 32 | 33 of 47 | 8 of 10 |
+| markers equal to the area's majority | 20 of 24 | 30 of 36 | 4 of 6 |
+
+Reading:
+- **The gate holds**: a real test would leave the person a median of 2 data questions (5 with
+  its code strings); 8 of 9 real tests have 5 or fewer. One real test has 28 (49), a test with
+  a large block new to its area.
+- **Half the values can be adapted from the area** (56% of a real reference's data values are
+  the area's usual value for that key): the "adapt, not copy" route is real.
+- **The proposal from the area's usual value is almost never right** (2 of 58 real scenario
+  values whose key the area has): a scenario field is one the area varies, so its most common
+  value is the wrong guess. The proposal needs another source; to be checked free (step 8:
+  the nearest entry with the same key, the analysis' literals, the scout's targets).
+- **Markers**: the area's majority already matches 20 of 24 real markers; `pytest.ini` holds
+  two thirds of their values (not all are registered). Code chooses them; the model doesn't.
+
+**(b) The guides** (`.scratch/guides_check.py`, `guides-check-warm.log`, `guides-check-cold.log`):
+
+| | |
+|---|---|
+| guides on the suite | 135 built (1 framework guide) and 2 authored |
+| references whose file a built guide was built from | 22 of 22 |
+| ... whose class / test a guide names | 20 / 4 of 22 |
+| `guides.use_in_generation` in the yardstick reports (`warm-bundle`, `cold-bundle-values`) | on |
+| runs with a guide in the context | **0 of 44 warm, 0 of 44 cold** |
+
+Reading: the guides exist for every training area and describe the references (classes named
+in 20 of 22), but **no eval run ever read one**. The eval runs each pair on a copy of the repo
+in a folder named after the pair, and the guides folder is looked up by the repo folder's name
+(`guides_dir`), so the copy finds none. (Read from the code; real use, on the repo itself, would
+find them.) So the guides were never measured, the "no visible effect" of DESIGN 2.2 says
+nothing about them, and no past run was told about its reference. P20's guides must be looked
+up from the original repo's name, and be built with the references left out, since the old
+ones would leak.
 
 ---
 

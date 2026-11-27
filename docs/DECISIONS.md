@@ -64,7 +64,7 @@ Sources: `PROJECT_STATUS.md` (PS), `CLAUDE.md`, and the files in `docs/archive/`
 | 10-05 | SDKs `anthropic` and `google-genai` approved; the Claude Code CLI is the default provider (no API key); Gemini config-only | human | | holds |
 | 10-06 | Sonnet for every LLM step; `step_models` kept but empty | human | Haiku for retrieval was worse, slower, not cheaper through the CLI | **replaced**: runs since 10-22 use Haiku 5.5 by environment; the stated target is a small model (11-19) |
 | 10-22 | Haiku 5.5 matches Sonnet 5.5 on the mechanical metrics; config default stays Sonnet, runs set Haiku | work | | holds |
-| 10-23 | Area guides: one strong-model call per area, a $50 ceiling, a budget guard before every call | work | | holds ("guides off in generation since the design step" conflicts with `config.yaml`, where `guides.use_in_generation` is on: the private config decides, P20 step 1 checks it; `guide_v3` replaced by `guide_v4` 11-27) |
+| 10-23 | Area guides: one strong-model call per area, a $50 ceiling, a budget guard before every call | work | | holds; 11-27: the switch is on, but no eval run ever read a guide (the eval's repo copy is named after the pair, and guides are looked up by the repo folder's name; MEASUREMENTS 3.22), so the guides were never measured; `guide_v3` replaced by `guide_v4` (P20) |
 | 10-23 | Opus guides don't beat Sonnet guides; Sonnet stays the guide model | work | twice the price for no gain | holds |
 | 11-13 | A stronger model for generation is dropped | work | `sonnet-generate`: no gain at ten times the cost | holds |
 | 11-25 | The tool keeps calling the model through the Claude Code CLI for now; no official conventions doc exists | human | no API available | holds |
