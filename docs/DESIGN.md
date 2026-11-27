@@ -290,6 +290,16 @@ settings are history; runs now use the defaults plus the eval's oracle area.
 
 ### 4.4 Where the design goes next
 
+Since 2026-11-27 (`PLANS.md` P19): more clues from the ticket, read against a summary of the
+codebase built from the suite model, checked and edited by the person in the draft review, and
+given to the writer as sourced facts; similar tests stay context only. The reason (MEASUREMENTS
+3.20): warm, the writer is shown most of a reference's steps (0.71) and makes about half
+(0.38); cold, no other test holds them. The planner is paused for the steps no context holds.
+
+The P18 proposal of 11-25 below is kept for the record; its triage and contract parts are not
+being pursued now.
+
+
 Proposed 2026-11-25 (`PLANS.md` P18, waiting on the human): move the centre from "find
 similar tests and members, then write" to "triage the ticket, take the frame from the
 framework's consumers, ask the person the few decisions, and write against that". By stage:

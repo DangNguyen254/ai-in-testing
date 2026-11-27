@@ -48,6 +48,10 @@ Sources: `PROJECT_STATUS.md` (PS), `CLAUDE.md`, and the files in `docs/archive/`
 | 11-24 | **"Better" means follows the team's style**, readability and maintainability included (a teammate can read the test and its steps) | human | | holds |
 | 11-25 | Rust support (Phase 9) is out of scope | human | | holds |
 | 11-26 | **Reasonable output is kept**: a change whose added output a judge finds reasonable (it means something sensible for the ticket) and that makes nothing worse is kept, even when reference-match recall doesn't move; the verdict's pass rule is written before the reply | human | the reference-match criteria score a valid other route as zero (11-17: equivalent routes took C2 from 0.47 to 0.62) | holds; first use: the helper verdict (MEASUREMENTS 3.16) |
+| 11-27 | **P19**: clues first (a ticket analysis with a codebase summary from the suite model), the person edits, the writer chooses with them; tests are context only (no "covered", no precedent as the base) | human | warm the writer is shown 0.71 of a reference's steps and makes 0.38; cold no other test holds them (MEASUREMENTS 3.20) | holds |
+| 11-27 | The planner is paused, not dropped: 12 minutes a ticket is acceptable if it pays; it may also write helpers from members it read | human | | holds |
+| 11-27 | No embeddings; no word matching for members: the model reads and understands, code decides what it is shown | human | | holds |
+| 11-27 | Product code tried only if it costs nothing (already in the container's copy); the codebase won't change | human | | holds |
 
 ## 2. Models and cost
 
@@ -110,7 +114,7 @@ Sources: `PROJECT_STATUS.md` (PS), `CLAUDE.md`, and the files in `docs/archive/`
 | 11-18 | Scoring changed: a reference call counts as resolved or as written; checks recall, precisions added | work | the review: a new class scored about 0 | holds |
 | 11-18 | The code-built candidate list and the picker parked, not dropped | human | measured warm, old scorer, vague lines | **replaced** by the picker build (11-20..23) |
 | 11-18 | An implied expected result is written out and marked inferred for the person to confirm | human | | holds (not built) |
-| 11-19 | **The planner is dropped for real use**; run B kept as a reference only | human | about 12 minutes a ticket against 5-6; looked more without choosing better | holds |
+| 11-19 | **The planner is dropped for real use**; run B kept as a reference only | human | about 12 minutes a ticket against 5-6; looked more without choosing better | **replaced** 11-27: paused, not dropped (P19 step 4) |
 | 11-19 | Seed floor stays on after run A | work | prediction failed | holds |
 | 11-19 | The suite model combines what exists, definitions and a directed graph (not one or the other) | human | | holds (built 11-20) |
 | 11-19 | Restoring the suite copy's git history is not worth it | human | | holds |

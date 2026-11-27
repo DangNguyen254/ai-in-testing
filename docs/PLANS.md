@@ -289,7 +289,7 @@ quickly, each picked from a short list the tool proposes; the model writes the s
 | 4 | The real flow: picker wired for new areas; picks in `run`; blind try with the human's picks and minutes; the mentor's look | **open** |
 | aside | Label text of page objects; a looking-up generator; tool-written helpers | parked |
 
-## P18. Current plan: triage and contracts by code (2026-11-25; branch `triage-helpers`)
+## P18. Triage and contracts by code (2026-11-25; branch `triage-helpers`; replaced by P19 on 11-27)
 
 From: the measurements (members by words failed 14 ways; given members the writer reaches
 0.63; half of a real test is a person's decision; deployment wrong on 9 of 9 real; 83% of a new
@@ -333,10 +333,38 @@ badly while looking well).
 Answered 11-25: free code-only changes are kept on a clean free check (CLAUDE.md, method
 point 4); style follows the area's own unless it is extreme (2e); index scope measured (1d).
 
-## Open items in one list (2026-11-25)
+## P19. Current plan: clues first, the person edits, the writer chooses with them (2026-11-27)
+
+From: two free checks (MEASUREMENTS 3.20). Outside its area no test holds much of a real
+reference's steps (0.34 at best), so a new area's steps can't be borrowed from anywhere. Warm,
+the writer is shown 0.71 of a real reference's steps and makes 0.38: the loss is choosing among
+what it is shown, which the draft can't steer (half of a real test is decisions the ticket
+doesn't state, 3.7). And the human (11-26/27): stop matching words, let the model read and
+understand; tests are context only (no "covered", no precedent as the base); the tool proposes
+and the person only edits; the planner is paused, not dropped.
+
+| Step | Item | Cost | Gate | Status |
+|---|---|---|---|---|
+| 1 | **Ticket analysis**: `draft_v8` with an optional `analysis` block in the same model call (the sorted ticket with quoted literals; feature words; mechanism: operation, object, kind of check, positive or negative; where: UI path, endpoints; context: identity, tenant, capability and settings, policy state, deployment; data; links; strength; questions), each item marked quoted, inferred or missing. To understand the codebase, the call also gets a summary **built from the suite model (the graph)**: per area, its base classes, the pages its tests reach, its data sections and kinds of check; and the glossary. Behind `draft.analysis`, off. A free script then scores how much of each reference the analysis names (literals, kind of check, pages or area, context) | under $0.10 (22 calls) | the analysis names a clear share of what the references use | **next** |
+| 2 | **The analysis to the writer**, as sourced facts (which steps, where, under what context, checked how); tests stay context only; code still builds shell, data, style. Behind a switch, prediction first | ~$2 warm + ~$2 cold | warm `c2u` up from 0.38 toward the 0.71 shown, no pair worse because of it; cold frame and data no worse | after 1 |
+| 3 | **The person's edit**: the draft review shows the analysis; the person corrects it before anything is searched or written; `run` uses the edited one (real use, not only the eval) | free, code | tests on the stand-in | after 1 |
+| 4 | **The planner, revisited** (paused 11-27, not dropped): with the analysis as input, it looks up steps no context holds (mostly cold) and may write helpers from members it read; 12 minutes a ticket is acceptable if it pays | a run | its own prediction | decided after 2 |
+| 5 | **Blind try with minutes**: the mentor's accept / edit / reject and minutes against writing from scratch | the mentor's time | a milestone | after 2 holds |
+
+Product code (the application's own source: the exact keys, defaults and limits of a feature no
+test uses yet): tried only if it costs nothing, i.e. if it is already in the container's copy;
+the codebase won't change (the human, 11-27), so new features are unlikely. Step 1 counts how
+often tickets bring feature words at all.
+
+Not in this plan: "covered" detection, a precedent as the base, word-based member pickers,
+written helpers (two verdicts failed, 3.16, 3.18), the page pick list (3.17). From P18, still
+open and kept for later: 1b data engines, 1e argument checks on test bodies, 4b a value score.
+
+## Open items in one list (2026-11-27)
 
 Measurement and sets:
-- Held-out check (`val.json`), once per kept change; the blind try (six tickets) last.
+- Held-out check (`val.json`), once per kept change (the bundle's agreed 11-25); the blind try
+  with minutes after P19 step 2.
 - Ablation of the always-on context pieces (guides, glossary, helper code), open since 11-02.
 - Given-draft run (E4) and the draft score against reverse drafts (E5): E5's code part done
   11-25 (real deployment 0 of 9: a person's decision the draft guesses); the line-by-line part
@@ -350,15 +378,14 @@ Design:
 - A confirmed area for real use: the area / class pick list (P17 step 3); "nothing fits".
 - Data for a new area (P12 step 5): free check 11-25, 83% of the data blocks real outputs miss
   have the same key path in an entry elsewhere in the suite (calls: 19%); not built.
-- Members for real tickets: the area's own helpers (lever B) and members word matching can't find.
+- Members for real tickets: written helpers closed (3.16, 3.18); P19 steps 1-2 (the analysis to
+  the writer) and 4 (the planner) are the routes left.
 - Repair: retry timeouts (1d); NEEDS placeholders that end the test early (verdict v2 readability).
 - Why ta12 and ta16 got worse with the new drafts: ta16 followed another template; ta12's
   draft barely changed (draft or code drift; 4 runs with `draft_v6`, about $0.20, would settle it).
 - The project marker for a new area (no source found: a question for the person).
 
 Decisions waiting on the human:
-- The held-out check on `val.json` with the bundle + `area_values` + `unseen_names` (under $1);
-  then make them the default and merge branch `style`.
 - Renew the container's Claude CLI login before **2026-12-08**.
 - Approval to bring the code into the company environment (open since 10-26). The provider
   stays the Claude Code CLI (no API available) and there is no official conventions doc

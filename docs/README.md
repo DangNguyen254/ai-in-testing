@@ -8,7 +8,7 @@ project began. Start with the four files below; everything they were built from 
 
 | File | What it holds | Look here for |
 |---|---|---|
-| [PLANS.md](PLANS.md) | every plan from the build phases to today (P1-P17), each item with its status; the open items in one list | what was planned, what was done, what is left, **the current plan** (its last section) |
+| [PLANS.md](PLANS.md) | every plan from the build phases to today (P1-P19), each item with its status; the open items in one list | what was planned, what was done, what is left, **the current plan** (its last section) |
 | [DECISIONS.md](DECISIONS.md) | every recorded decision: date, who (the human, a rule, the work), why, and whether it still holds | why something is the way it is; what not to try again |
 | [MEASUREMENTS.md](MEASUREMENTS.md) | the ticket sets, the criteria and instruments; what was wrong with them and how it was fixed; every run and check with its numbers and reading | a number, a run, what a criterion means |
 | [DESIGN.md](DESIGN.md) | the original design; every design tried since, by stage, with its fate; how the direction changed; the design today and its switches | how the tool works, what exists and what is on |
