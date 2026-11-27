@@ -436,6 +436,26 @@ Not in this plan: patching the old guides; guides for the other areas before ste
 planner (paused); "covered" detection, a precedent as the base, word-based member pickers,
 written helpers, the page pick list (as in P19).
 
+### P20 candidates from the research (read 11-27 against the measurements; none decided)
+
+`research-findings.md` grew with six more sections. Read against where our runs lose (warm: the
+writer chooses 0.38 of the 0.71 it is shown, 3.20; cold: no other test holds the steps, 3.20;
+real tickets hold 7% of their tests' values, 3.21; the rules' review made rules worse, 3.26).
+The papers are about finding the code to fix for a bug; ours is finding the suite members a new
+test uses, so each is weighed for that.
+
+| Idea | What it fixes there | Our loss it would touch | Reading |
+|---|---|---|---|
+| Permutation self-consistency (shuffle the list, pick several times, vote; options as full text, no labels) | position bias when picking from a list | small: the picker picked well when the right list was shown (13 of 14, 3.10); the area pick from the summary's list (4 of 9) is one place it could help | cheap; worth a free-ish try on the area pick only if the area matters downstream (the eval gives the area by oracle, `run` by the person) |
+| Doc2Query / Doc2Query++ (per member, generated ticket-style phrases added to the BM25 index) | vocabulary mismatch in search | retrieval, which is not the main warm loss (0.60 retrieved, 0.71 shown); cold members no test uses | word matching at heart; phrases generated from names repeat the names (see the summarization paper), and BM25 already splits identifiers; costly per member. Not now |
+| RepoRift (enrich the query, write a throwaway code sketch, look each of its pieces up, vote) | one broad search missing parts | the scout's start: its targets in the wrong area (3.25) | the sketch's names are generic (ReCo's point), so lookups by them stay word matching; the scout already looks up by meaning. Maybe as a cheap seed list for scoping, later |
+| ReCo (rewrite the query and the code into one style for BM25) | style mismatch in BM25 | retrieval | two calls per function offline, BM25-only. Not now |
+| Code-Craft HCGS (bottom-up summaries along the call graph: leaves first, parents from their callees' summaries; 1-hop context at query time) | an orchestrator summarized alone misses what its helpers do | **the warm choosing loss**: the writer and the scout's reads see members by name and signature; a behaviour summary per member could let them choose by what it does. Also the guides' and the review's main fault (rules restating what helpers already do, 3.26) | the most promising of the six for us: a clear hypothesis on a measured loss. Cost depends on the members in reach (count pending, free). Summaries must be execution-grounded (next row) |
+| LLMs summarize from names, not bodies (adversarial names mislead every model) | a failure mode, not a method | every summary or check we ask a model for: the guides, the scout's reads, the review | a caution with support in our data: the review that read snippets added rules restating what helpers do (3.26); any summary prompt must trace the body (asserts, waits, state changes, callees) and flag a name that disagrees with its body |
+
+Not adopted from the combining section: a separate "routing index", and the review "cross-checks
+every claim against the code" as written: our review did that and made the rules worse (3.26).
+
 ## Open items in one list (2026-11-27)
 
 Measurement and sets:
