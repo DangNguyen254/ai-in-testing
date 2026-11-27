@@ -45,6 +45,7 @@ LLMStep = Literal[
     "plan",
     "pick",
     "picker",
+    "rules",
 ]
 
 
@@ -855,6 +856,40 @@ class Price(_Section):
     output_per_mtok: float = Field(ge=0)
 
 
+class ScoutSettings(_Section):
+    """The scout (P20 Track A; agent 1, investigation, rebuilt on the suite model): scoping with
+    read-only graph tools names at most ``max_targets`` targets; each is read on its own (its
+    code sliced out), scored 0-3 and given a role; below ``relevance_threshold`` it is dropped.
+    Its calls use the ``investigate`` step's model."""
+
+    enabled: bool = False
+    scope_prompt: str = "scout_scope_v1"
+    read_prompt: str = "scout_read_v1"
+    max_turns: int = Field(default=8, ge=2, le=30)  # scoping turns; the last asks for the targets
+    max_targets: int = Field(default=15, ge=1, le=40)  # read in all, explored ones included
+    relevance_threshold: int = Field(default=2, ge=0, le=3)
+    max_parallel: int = Field(default=4, ge=1, le=16)  # reads at once
+    max_tool_chars: int = Field(default=4000, ge=500)  # one tool output
+    max_transcript_chars: int = Field(default=40000, ge=4000)  # tool outputs kept in scoping
+    max_snippet_chars: int = Field(default=8000, ge=500)  # a target's code in its read
+    max_found: int = Field(default=20, ge=1)  # names a find returns
+
+
+class RulesSettings(_Section):
+    """Area rules (P20 Track B, ``guide_v4``): an area guide holding meaning only, built once per
+    area by the ``guide`` step's model within the ``guides`` budget; per ticket, the rules of the
+    scout's areas are distilled to those that apply and reviewed against the graph and the
+    scout's code (the ``rules`` step's model)."""
+
+    prompt: str = "guide_v4"
+    dir: Path | None = None  # default: <the guides folder>/rules (by the original repo's name)
+    use: bool = False  # Track B per ticket
+    distill_prompt: str = "rules_distill_v1"
+    review_prompt: str = "rules_review_v1"
+    max_rules_chars: int = Field(default=12000, ge=1000)  # the fetched guides, for distilling
+    max_code_chars: int = Field(default=12000, ge=1000)  # the scout's code, for the review
+
+
 class GuideSettings(_Section):
     """Area guides (guides/): one LLM call per area, written once by a strong model (the
     ``guide`` step's model) and read by the generator on every ticket in that area."""
@@ -992,6 +1027,8 @@ class Settings(BaseSettings):
     map: MapSettings = MapSettings()
     knowledge: KnowledgeSettings = KnowledgeSettings()
     guides: GuideSettings = GuideSettings()
+    rules: RulesSettings = RulesSettings()
+    scout: ScoutSettings = ScoutSettings()
     proposals: ProposalSettings = ProposalSettings()
     paths: PathSettings = PathSettings()
 

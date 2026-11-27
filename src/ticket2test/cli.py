@@ -572,6 +572,99 @@ def guides(
 
 
 @app.command()
+def rules(
+    ctx: typer.Context,
+    repo_path: Annotated[
+        Path | None, typer.Argument(help="Target repo (read-only; default: paths.repo).")
+    ] = None,
+    estimate: Annotated[
+        bool, typer.Option("--estimate", help="Show tokens and worst-case cost; no LLM calls.")
+    ] = False,
+    budget: Annotated[
+        float | None,
+        typer.Option(help="USD for this run (default and maximum: guides.max_budget_usd)."),
+    ] = None,
+    force: Annotated[
+        bool, typer.Option("--force", help="Rebuild rules that are up to date.")
+    ] = False,
+    area: Annotated[
+        list[str] | None, typer.Option("--area", help="Only these areas (repeatable).")
+    ] = None,
+    areas_of: Annotated[
+        Path | None,
+        typer.Option(help="Only the areas holding this pair set's reference tests."),
+    ] = None,
+    leave_out: Annotated[
+        Path | None,
+        typer.Option(help="Cut this pair set's linked and hidden tests from the material."),
+    ] = None,
+    out: Annotated[
+        Path | None, typer.Option(help="Rules directory (default: <guides folder>/rules).")
+    ] = None,
+) -> None:
+    """Write area rules (`guide_v4`, meaning only) with the `guide` step's model, one call per
+    area, within the guides budget (P20 Track B)."""
+    from datetime import UTC, datetime
+    from pathlib import PurePosixPath
+
+    from ticket2test.eval.generation import hidden_tests
+    from ticket2test.eval.pairs import load_pair_set
+    from ticket2test.eval.retrieval import manifest_test_to_chunk_id
+    from ticket2test.guides import BudgetError
+    from ticket2test.guides.render import render_run
+    from ticket2test.guides.rules import rules_dir, run_rules, without
+    from ticket2test.index.indexer import update_index
+    from ticket2test.llm.base import LLMError
+    from ticket2test.llm.factory import create_llm_client
+    from ticket2test.prompts import PromptError
+    from ticket2test.scout.rules import areas_for
+    from ticket2test.suitemap import build_map
+
+    state: AppState = ctx.obj
+    settings = state.settings
+    repo_path = _repo(state, repo_path)
+    index, _, _ = update_index(repo_path, settings)
+    left: set[str] = set()
+    if leave_out is not None:
+        for pair in load_pair_set(leave_out).pairs:
+            left |= {manifest_test_to_chunk_id(t) for t in pair.tests}
+            left |= hidden_tests(pair.hide, index)
+    wanted = list(area) if area else None
+    if areas_of is not None:
+        chunks = {c.id: c for c in index.chunks}
+        folders = [
+            str(PurePosixPath(chunks[i].file_path).parent)
+            for pair in load_pair_set(areas_of).pairs
+            for i in (manifest_test_to_chunk_id(t) for t in pair.tests)
+            if i in chunks
+        ]
+        found = areas_for(folders, build_map(without(index, left), settings))
+        wanted = sorted(set(wanted or []) | set(found))
+    folder = out or rules_dir(repo_path, settings)
+    try:
+        client = None if estimate else create_llm_client(settings, debug_log=state.debug_log)
+        run = run_rules(
+            index, settings, client, folder, budget_usd=budget, estimate_only=estimate,
+            force=force, areas=wanted, left_out=left,
+        )  # fmt: skip
+    except (BudgetError, PromptError) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    except LLMError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    runs = folder / "runs"
+    runs.mkdir(parents=True, exist_ok=True)
+    stem = f"{'estimate' if estimate else 'run'}-{datetime.now(UTC):%Y%m%dT%H%M%S}"
+    markdown = render_run(run)
+    (runs / f"{stem}.json").write_text(run.model_dump_json(indent=2), encoding="utf-8")
+    (runs / f"{stem}.md").write_text(markdown, encoding="utf-8")
+    typer.echo(markdown)
+    typer.echo(f"Left out {len(left)} test(s); areas {len(wanted) if wanted else 'all'}")
+    typer.echo(f"Wrote {runs / stem}.json and .md")
+
+
+@app.command()
 def search(
     ctx: typer.Context,
     query: Annotated[str, typer.Argument(help="Words or identifiers to search for.")],

@@ -409,6 +409,28 @@ guides:                          # area guides: one strong-model call per area (
     claude-sonnet-5-5: {input_per_mtok: 2.0, output_per_mtok: 10.0}
     claude-haiku-5-5: {input_per_mtok: 0.10, output_per_mtok: 0.50}
 
+rules:                           # P20 Track B: area guides as meaning only (guide_v4), built by the guide step's model
+  prompt: guide_v4
+  dir: null                      # default: <the guides folder>/rules (by the original repo's name)
+  use: false                     # per ticket: distill the scout's areas' rules, review them against the code
+  distill_prompt: rules_distill_v1
+  review_prompt: rules_review_v1
+  max_rules_chars: 12000         # the fetched rules guides, for distilling
+  max_code_chars: 12000          # the scout's code, for the review
+
+scout:                           # P20 Track A: agent 1 rebuilt on the suite model (investigate step's model)
+  enabled: false
+  scope_prompt: scout_scope_v1
+  read_prompt: scout_read_v1
+  max_turns: 8                   # scoping turns; the last asks for the targets
+  max_targets: 15                # read in all, explored ones included
+  relevance_threshold: 2         # 0-3; a target scored lower is dropped
+  max_parallel: 4                # reads at once
+  max_tool_chars: 4000           # one tool output
+  max_transcript_chars: 40000    # tool outputs kept in the scoping conversation
+  max_snippet_chars: 8000        # a target's code in its read
+  max_found: 20                  # names one find returns
+
 proposals:                       # agent 2: propose a missing member as a separate patch (opt-in)
   enabled: false
   prompt: proposal_v1
