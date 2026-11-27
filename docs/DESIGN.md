@@ -298,7 +298,9 @@ suite model with read-only tools and keeps at most 15 checked targets, each with
 tied to graph nodes, are distilled for the ticket and reviewed against the graph and the
 scout's code (meaning: the rules a ticket doesn't state). Code sorts the data fields by kind
 and asks the person only the scenario fields, each with a proposed value. The person edits the
-spec at the draft review; the writer takes it as is. The reason (MEASUREMENTS 3.21): the
+spec at the draft review; the writer takes it as is. The flow: ticket, analysis, the two
+tracks, then the draft, retrieval and the writer as before: the tracks enrich the ticket and
+replace no stage (the human, 11-27). The reason (MEASUREMENTS 3.21): the
 analysis is faithful to the ticket but places a real ticket poorly, and a real ticket holds
 little of its test's values.
 

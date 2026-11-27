@@ -403,11 +403,15 @@ area's tests describes those tests.
 | what the ticket states | the analysis' quoted literals | code |
 | **scenario fields** (values that differ between neighbouring entries) | **asked**: "fill in `<field>`; proposed: `<value>`", the proposal being the ticket's word, else the area's most common value for that field | the person, at the review |
 
-**Merge and hand-off:** code builds one spec: the analysis with its sources; Track A's targets
-with their roles and member hints, and its alternatives (against tunnel vision); Track B's
-reviewed rules; the fields to fill with their proposals; the questions. The person edits it at
-the draft review. The writer gets it as is and does not refine it (discovery kept apart from
-writing). Tests stay context only, each with its role; none is the base.
+**The flow (the human, 11-27): the tracks enrich the ticket; they replace nothing.**
+`ticket -> analysis -> Tracks A and B -> draft -> retrieval -> (the planner, when revisited) ->
+writer -> validation, repair`. The tracks run on the ticket and its analysis, before any draft;
+what they find (Track A's targets with their roles, which ticket step each serves, and the
+alternatives against tunnel vision; Track B's reviewed rules; the fields to fill with their
+proposals; the questions) goes with the ticket into the draft, and from there to retrieval and
+the writer, which stay as they are and can use it. The person edits it at the draft review.
+Discovery stays apart from writing: the writer doesn't refine it. Tests stay context only, each
+with its role; none is the base.
 
 **Fit:** the scoping loop is agent 1; every other stage is a single call checked by code;
 everything goes through `LLMClient` (no Claude Code features, no embeddings); code does no word
@@ -422,10 +426,10 @@ output thrown away) could later be the planner's log.
 | 3 | **Track A**: the graph tools, scoping, per-target reads, the filter; behind `scout.enabled`, off; stand-in | free, code | tests on the stand-in | **built** (`b85fadd`): `scout/tools.py` (areas, find, outline, callers; an eval's hidden tests and their files' classes left out), `scout/run.py` (scoping conversation, reads in parallel, the cut, one explore wave), `scout_scope_v1`, `scout_read_v1`; not wired into `run` or the eval yet |
 | 4 | **Track B per ticket**: fetch, distill, review (code and one call); behind a switch, off; stand-in | free, code | tests on the stand-in | **built** (`b85fadd`): `scout/rules.py`, `rules_distill_v1`, `rules_review_v1`, `rules.use` off |
 | 5 | **Guides for the training areas**, all training references left out; looked up by the original repo's name, not the eval copy's (3.22) | estimate (free, `rules --estimate`): **12 areas, 31 tests left out, worst case $1.89 on Sonnet** (about $0.10 on Haiku, the `guide` step's model in the private config); **the human's yes** | most items keep their names after the check | **done** (MEASUREMENTS 3.23): 12 of 12 built on Sonnet, $1.12; 309 of 310 items kept their names; no guide names a left-out reference |
-| 6 | **Scout pass**, warm then cold, scored free: the reference's area, pages and steps held by the kept targets, and the steps lost to the filter | ~$2 a pass; **yes** | area clearly above 4 of 9 real; warm steps held at or above the 0.71 of today's context with fewer chunks (about 14 now); cold steps above the 0.34 no other test holds | warm **done, gate not met** (MEASUREMENTS 3.24): area 4 of 9 real, steps 0.35 in 4 targets; as an addition to today's context 0.71 -> 0.79. Causes: the lookup misses bare member names and pytest-style ids; scoping names members, not similar tests. Cold not run |
+| 6 | **Scout pass**, warm then cold, scored free: what the enrichment brings, i.e. the reference's area, pages and steps in the kept targets, and what they add to today's writer context | ~$1-2 a pass; **yes** | area clearly above the analysis alone (4 of 9 real); its targets add steps today's context lacks; cold: steps beyond the 0.34 no other test holds | first warm pass (MEASUREMENTS 3.24): area 4 of 9 real, kept targets 0.35 of the steps, adding 0.07 to today's context (0.71 -> 0.79); causes: the lookup missed bare member names and pytest-style ids, scoping named members, not similar tests. Fixed (v2), **rerun warm** |
 | 7 | **Track B pass** (distill and review on the 22) and a handful of rules for the routine judge, its pass rule written first | under $0.20 + a verdict; **yes** | most rules survive the review; the judge calls them correct | |
 | 8 | **The fields to fill** (code) and **the person's edit** (P19 step 3): the spec and the fields in the draft review; `run` uses the edited spec. The proposal's source chosen by a free replay first (the area's usual value is right for 2 of 58, 3.22): the nearest entry with the same key, the analysis' literals, the scout's targets | free, code | tests on the stand-in; the replay picks the proposal source | |
-| 9 | **The merged spec to the writer**, warm and cold, prediction first. In the eval no person answers: the scenario fields keep their proposals (the tool alone); an oracle switch filling them from the reference measures what the person's answers are worth | ~$2 each + the scout; **yes** | warm `c2u` up from 0.38, no pair worse because of it; cold frame and data no worse | |
+| 9 | **The enriched ticket through the pipeline**: the draft reads the tracks' findings, then retrieval and the writer as today, warm and cold, prediction first. In the eval no person answers: the scenario fields keep their proposals (the tool alone); an oracle switch filling them from the reference measures what the person's answers are worth | ~$2 each + the scout; **yes** | warm `c2u` up from 0.38, no pair worse because of it; cold frame and data no worse | |
 | 10 | Held-out once (`val.json`); then the blind try with minutes (P19 step 5) | the mentor's time | a milestone | |
 
 Not in this plan: patching the old guides; guides for the other areas before step 9 holds; the

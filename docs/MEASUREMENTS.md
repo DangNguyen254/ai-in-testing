@@ -842,9 +842,11 @@ stopped by itself after about 5 turns):
 | **both** | **0.79** | 0.93 | 1.00 |
 | the scout adds (in its targets, not in the context) | 0.07 | 0.05 | 0 |
 
-Reading: the step 6 gate is **not met** as a replacement for retrieval (area 4 of 9, as the
-analysis alone; steps 0.35 against 0.71). As an addition it adds 0.07 of a real reference's
-steps in four targets. Two general fixes follow from the diagnosis, not from single tickets:
+Reading: the scout enriches the ticket before the draft; retrieval and the writer still run
+after it, so the comparison that counts is what it adds, not what it holds alone (corrected
+11-27: an earlier reading here judged it as a replacement for retrieval, which it was never
+meant to be). It found the reference's area no better than the analysis alone (4 of 9 real),
+and its four kept targets add 0.07 of a real reference's steps to today's context. Two general fixes follow from the diagnosis, not from single tickets:
 resolve bare member names that name one member and pytest-style test ids; ask scoping for the
 tests of the same kind, not only members. The writer's loss is choosing among what it is
 shown (0.71 shown, 0.38 made, 3.20), so more coverage is not the main lever; what the scout
