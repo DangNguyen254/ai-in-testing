@@ -795,7 +795,7 @@ values), not that the item is true: whether the rules are right is step 7's revi
 One path slipped through despite the prompt; code could strip paths, not needed yet.
 
 
-### 3.24 2026-11-27: the scout on the training tickets, warm (P20 step 6) — prediction
+### 3.24 2026-11-27: the scout on the training tickets, warm (P20 step 6)
 
 Written before the run. `.scratch/scout_pass.py` on `train.json` (warm: only the pair's linked
 and hidden tests left out), the P19 analysis drafts from the cache, Haiku CLI (`investigate`
@@ -807,6 +807,48 @@ pages kept for about half; the kept targets hold **0.55-0.70** of its steps in *
 targets, and all targets read hold more (the cut loses some). Reverse tickets higher on all.
 The gate (P20 step 6): area clearly above 4 of 9; steps held at or above 0.71 with fewer
 chunks. Below 0.71 but with half the chunks is a mixed result, read with step 9.
+
+
+**Result** (`scout-pass.log`; 22 tickets, about 12 calls each, no read failed, every scoping
+stopped by itself after about 5 turns):
+
+| | real (9) | reverse (11) | test-plan (2) |
+|---|---|---|---|
+| the reference's area is a kept target's | **4** (predicted 6+) | 10 | 2 |
+| ... any target's | 5 | 11 | 2 |
+| the reference's pages kept | 2 of 4 | 4 of 14 | 1 of 2 |
+| its steps held by the kept targets | **0.35** (predicted 0.55-0.70) | 0.61 | 0.31 |
+| ... by all targets read (before the cut) | 0.35 | 0.61 | 0.31 |
+| ... named for a draft line in a read's uses | 0.19 | 0.17 | 0.06 |
+| targets read / kept a ticket | 6.1 / 4.1 | 6.5 / 5.7 | 9.5 / 8.5 |
+| names scoping gave that the graph lacked | 26 | 17 | 5 |
+
+**Why** (`.scratch/scout_diag.py`, `scout-diag.log`, from the saved results, free):
+- The lookup missed names in common forms: on real tickets 21 of the 26 were bare member names
+  (no class), 13 of them naming one member only; on reverse tickets 14 of 17 were test ids
+  written the pytest way (`::` before the test). A lookup bug, not the model's.
+- Scoping names members and classes, not similar tests: real kept targets were 14 classes,
+  14 members, 2 pages and 6 tests; 5 of 9 real tickets named no test. A member shows one step,
+  a test a whole sequence, so the steps held stay low. It made about 4 lookups a ticket.
+- The relevance cut lost nothing (all read = kept).
+
+**As an addition to today's context** (`.scratch/scout_adds.py`, `scout-adds.log`; the
+`warm-bundle` runs' writer context plus the scout's kept targets; free):
+
+| | real | reverse | test-plan |
+|---|---|---|---|
+| in today's writer context | 0.71 | 0.88 | 1.00 |
+| the scout's kept targets | 0.35 | 0.61 | 0.31 |
+| **both** | **0.79** | 0.93 | 1.00 |
+| the scout adds (in its targets, not in the context) | 0.07 | 0.05 | 0 |
+
+Reading: the step 6 gate is **not met** as a replacement for retrieval (area 4 of 9, as the
+analysis alone; steps 0.35 against 0.71). As an addition it adds 0.07 of a real reference's
+steps in four targets. Two general fixes follow from the diagnosis, not from single tickets:
+resolve bare member names that name one member and pytest-style test ids; ask scoping for the
+tests of the same kind, not only members. The writer's loss is choosing among what it is
+shown (0.71 shown, 0.38 made, 3.20), so more coverage is not the main lever; what the scout
+gives that retrieval doesn't is a role and a draft line per target, which step 9 tests.
 
 ---
 
