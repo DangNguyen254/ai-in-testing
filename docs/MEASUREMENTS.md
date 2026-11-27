@@ -918,6 +918,22 @@ the 4 real tickets that have them (`docs/prompt/rules-verdict-prompt.md`, folder
 the important rules missing per ticket. **Pass: at least 70% `true`, at most 10% `harm yes`,
 at least 40% `needed yes`.** The rules go into the draft (step 9) only if all three hold.
 
+
+### 3.27 2026-11-27: the ticket enriched by the scout, end to end, warm (P20 step 9a) — prediction
+
+Written before the run. `ticket2test golden train.json --repeat 2`, the defaults plus
+`draft.analysis` and `scout.enabled` (rules off until their verdict passes, 3.26: one change at a
+time). The flow: the first draft gives the analysis (its drafts are not used), the scout reads
+the leave-one-out copy, the draft is written again with the findings (`draft_v9`), retrieval and
+the writer run as before with the findings in the writer's context. Against `warm-bundle`
+(3.20: real `c2u` 0.38, reverse 0.72).
+
+Prediction: real `c2u` from 0.38 to **0.42-0.48**; reverse from 0.72 to 0.75 or more; no pair
+worse in both runs because of it; validators and collect no worse. Reason: the scout adds 0.07
+of a real reference's steps to the context (3.25), and names a ticket step for 0.23 of them; the
+writer's loss is choosing (0.71 shown, 0.38 made), which the roles may help a little. If real
+`c2u` doesn't move, coverage plus roles isn't what the writer lacks.
+
 ---
 
 ## What the measurements say together (2026-11-25)
